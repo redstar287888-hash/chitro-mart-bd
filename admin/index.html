@@ -5473,5 +5473,256 @@ Return ONLY valid JSON:
     };
 })();
 </script>
+    <!-- CHITRO MART v3.9: Custom CSS Update Manager (Named Updates, Auto-Clear & Delete) -->
+<script>
+(function () {
+    let cssUpdates = [];
+    let editingCssId = '';
+    let cssMigrated = false;
+
+    function normalizeCssList(raw) {
+        if (Array.isArray(raw)) return raw.filter(x => x && typeof x === 'object');
+        if (raw && typeof raw === 'object') return Object.values(raw).filter(x => x && typeof x === 'object');
+        return [];
+    }
+
+    function compileCssUpdates(list) {
+        return (list || [])
+            .filter(item => item && item.active !== false && String(item.css || '').trim())
+            .map(item => `/* [Update: ${item.name || 'Custom CSS'}] */\n${String(item.css).trim()}`)
+            .join('\n\n');
+    }
+
+    function initOrSyncCssList() {
+        const s = storeData.settings || (storeData.settings = {});
+        const storedList = normalizeCssList(s.customCssList);
+        if (storedList.length > 0) {
+            cssUpdates = storedList;
+            cssMigrated = true;
+        } else if (!cssMigrated && s.customCss && String(s.customCss).trim()) {
+            cssUpdates = [{
+                id: 'cu_' + Date.now(),
+                name: 'Previous CSS Update',
+                css: String(s.customCss).trim(),
+                active: true,
+                time: 'আগের সেভ করা'
+            }];
+            s.customCssList = cssUpdates;
+            cssMigrated = true;
+        } else if (!s.customCssList) {
+            cssUpdates = [];
+        }
+    }
+
+    function buildCssManagerUI() {
+        const cssBox = document.getElementById('sCustomCss');
+        if (!cssBox || document.getElementById('cssManagerPanel')) return;
+        const fg = cssBox.closest('.fg');
+        if (!fg) return;
+
+        cssBox.rows = 5;
+        cssBox.placeholder = 'এখানে নতুন CSS কোড লিখুন বা পেস্ট করুন... (Add দিলেই ঘর খালি হয়ে নিচে সেভ হবে)';
+
+        const topRow = document.createElement('div');
+        topRow.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:7px;flex-wrap:wrap';
+        topRow.innerHTML = `
+            <input type="text" id="cssUpdName" placeholder="আপডেটের নাম লিখুন (যেমন: Mobile Fix, Platinum Color) *" style="flex:1;min-width:210px">
+            <span class="status-pill b-green" id="cssActiveBadge">0টি আপডেট লাইভ</span>
+        `;
+        cssBox.parentNode.insertBefore(topRow, cssBox);
+
+        const panel = document.createElement('div');
+        panel.id = 'cssManagerPanel';
+        panel.style.marginTop = '9px';
+        panel.innerHTML = `
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+                <button type="button" id="cssAddBtn" class="btn-sm b-green" style="padding:9px 16px;font-size:12.5px" onclick="addOrSaveCssUpdate()">
+                    <i class="fa-solid fa-plus-circle"></i> Add &amp; Apply Update
+                </button>
+                <button type="button" id="cssCancelEditBtn" class="btn-sm b-amber" style="display:none;padding:9px 12px" onclick="cancelCssEdit()">
+                    Cancel Edit
+                </button>
+                <small id="cssMgrHint" style="color:var(--muted);font-size:11.5px">বাটনে ক্লিক করলেই কোড সেভ হয়ে ঘরটি পরের আপডেটের জন্য খালি হয়ে যাবে।</small>
+            </div>
+            <div id="cssUpdateList" class="list-stack" style="max-height:320px"></div>
+        `;
+        fg.appendChild(panel);
+    }
+
+    function renderCssUpdateList() {
+        const listEl = document.getElementById('cssUpdateList');
+        const badge = document.getElementById('cssActiveBadge');
+        if (!listEl) return;
+
+        const activeCnt = cssUpdates.filter(x => x.active !== false).length;
+        if (badge) badge.textContent = `${activeCnt}টি আপডেট লাইভ`;
+
+        if (!cssUpdates.length) {
+            listEl.innerHTML = '<small style="color:var(--muted);padding:8px 2px">এখনো কোনো CSS আপডেট যোগ করা হয়নি। উপরে নাম ও কোড দিয়ে Add চাপুন।</small>';
+            return;
+        }
+
+        listEl.innerHTML = cssUpdates.map((item, idx) => {
+            const isOn = item.active !== false;
+            const lines = String(item.css || '').split('\n').length;
+            const preview = String(item.css || '').replace(/\s+/g, ' ').slice(0, 85);
+            return `
+            <div class="item-row" style="flex-direction:column;align-items:stretch;gap:6px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                    <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                        <b>#${idx + 1} • ${esc(item.name || 'Update')}</b>
+                        <span class="status-pill ${isOn ? 'b-green' : 'b-amber'}">${isOn ? 'Live ✓' : 'Paused'}</span>
+                        <small style="color:var(--muted)">${lines} lines • ${esc(item.time || '')}</small>
+                    </div>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap">
+                        <button type="button" class="btn-sm ${isOn ? 'b-amber' : 'b-green'}" onclick="toggleCssUpdate('${escAttr(item.id)}')">
+                            ${isOn ? '<i class="fa-solid fa-pause"></i> Off' : '<i class="fa-solid fa-play"></i> On'}
+                        </button>
+                        <button type="button" class="btn-sm b-blue" onclick="editCssUpdate('${escAttr(item.id)}')">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </button>
+                        <button type="button" class="btn-sm b-red" onclick="deleteCssUpdate('${escAttr(item.id)}')">
+                            <i class="fa-solid fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+                <code style="font-size:11px;color:var(--muted);background:var(--surface);padding:5px 8px;border-radius:6px;border:1px solid var(--border);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(preview)}</code>
+            </div>`;
+        }).join('');
+    }
+
+    function clearCssInputs() {
+        const n = document.getElementById('cssUpdName');
+        const c = document.getElementById('sCustomCss');
+        if (n) n.value = '';
+        if (c) c.value = '';
+        editingCssId = '';
+        const btn = document.getElementById('cssAddBtn');
+        const cBtn = document.getElementById('cssCancelEditBtn');
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-plus-circle"></i> Add &amp; Apply Update';
+        if (cBtn) cBtn.style.display = 'none';
+    }
+
+    window.addOrSaveCssUpdate = async function () {
+        const nameEl = document.getElementById('cssUpdName');
+        const cssEl = document.getElementById('sCustomCss');
+        const btn = document.getElementById('cssAddBtn');
+        const rawCss = (cssEl?.value || '').trim();
+        if (!rawCss) {
+            cssEl?.focus();
+            return showToast('আগে CSS কোড লিখুন বা পেস্ট করুন!');
+        }
+
+        const wasEditing = editingCssId;
+        const name = (nameEl?.value || '').trim() || `Update #${cssUpdates.length + 1}`;
+        const now = new Date().toLocaleString('bn-BD');
+
+        if (wasEditing) {
+            const idx = cssUpdates.findIndex(x => x.id === wasEditing);
+            if (idx > -1) {
+                cssUpdates[idx] = { ...cssUpdates[idx], name, css: rawCss, active: true, time: now };
+            }
+        } else {
+            cssUpdates.push({
+                id: 'cu_' + Date.now() + '_' + Math.floor(Math.random() * 99),
+                name,
+                css: rawCss,
+                active: true,
+                time: now
+            });
+        }
+
+        // ঘরের লেখা সাথে সাথে খালি করা যেন নতুন আপডেট দেওয়া যায়
+        clearCssInputs();
+        renderCssUpdateList();
+
+        if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...'; }
+        try {
+            await syncStoreToCloud();
+            showToast(wasEditing ? `✅ "${name}" আপডেট সেভ হয়েছে!` : `✅ "${name}" যোগ হয়ে লাইভ হয়েছে!`);
+        } catch (e) {
+            showToast('❌ সেভ করতে সমস্যা হয়েছে!');
+        } finally {
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-plus-circle"></i> Add &amp; Apply Update'; }
+        }
+    };
+
+    window.editCssUpdate = function (id) {
+        const item = cssUpdates.find(x => x.id === id);
+        if (!item) return;
+        editingCssId = id;
+        document.getElementById('cssUpdName').value = item.name || '';
+        document.getElementById('sCustomCss').value = item.css || '';
+        document.getElementById('cssAddBtn').innerHTML = '<i class="fa-solid fa-check"></i> Save Edited Update';
+        document.getElementById('cssCancelEditBtn').style.display = 'inline-flex';
+        document.getElementById('sCustomCss').focus();
+    };
+
+    window.cancelCssEdit = function () {
+        clearCssInputs();
+    };
+
+    window.toggleCssUpdate = async function (id) {
+        const item = cssUpdates.find(x => x.id === id);
+        if (!item) return;
+        item.active = item.active === false;
+        renderCssUpdateList();
+        await syncStoreToCloud();
+        showToast(item.active ? `✅ "${item.name}" চালু হয়েছে` : `⏸️ "${item.name}" বন্ধ রাখা হয়েছে`);
+    };
+
+    window.deleteCssUpdate = async function (id) {
+        const item = cssUpdates.find(x => x.id === id);
+        if (!item || !confirm(`"${item.name}" আপডেটটি কি ডিলিট করতে চান?`)) return;
+        cssUpdates = cssUpdates.filter(x => x.id !== id);
+        if (editingCssId === id) clearCssInputs();
+        renderCssUpdateList();
+        await syncStoreToCloud();
+        showToast(`🗑️ "${item.name}" ডিলিট হয়ে লাইভ সাইট থেকে সরে গেছে!`);
+    };
+
+    // মূল syncStoreToCloud ও saveAllCms হুক করা যাতে ঘর খালি থাকলেও আগের আপডেট না মুছে যায়
+    const prevSyncCss = window.syncStoreToCloud;
+    window.syncStoreToCloud = async function () {
+        if (!storeData.settings) storeData.settings = {};
+        storeData.settings.customCssList = cssUpdates;
+        storeData.settings.customCss = compileCssUpdates(cssUpdates);
+        return await prevSyncCss();
+    };
+
+    const prevSaveAllCms = window.saveAllCms;
+    window.saveAllCms = async function (e) {
+        const pendingCss = (document.getElementById('sCustomCss')?.value || '').trim();
+        if (pendingCss) {
+            const pName = (document.getElementById('cssUpdName')?.value || '').trim() || `Update #${cssUpdates.length + 1}`;
+            cssUpdates.push({
+                id: 'cu_' + Date.now(),
+                name: pName,
+                css: pendingCss,
+                active: true,
+                time: new Date().toLocaleString('bn-BD')
+            });
+            clearCssInputs();
+        }
+        return await prevSaveAllCms(e);
+    };
+
+    const prevPopulateCms = window.populateCmsForm;
+    window.populateCmsForm = function () {
+        prevPopulateCms();
+        buildCssManagerUI();
+        initOrSyncCssList();
+        if (!editingCssId && document.getElementById('sCustomCss')) {
+            document.getElementById('sCustomCss').value = '';
+        }
+        renderCssUpdateList();
+    };
+
+    buildCssManagerUI();
+    initOrSyncCssList();
+    if (document.getElementById('sCustomCss')) document.getElementById('sCustomCss').value = '';
+    renderCssUpdateList();
+})();
+</script>
 </body>
 </html>
