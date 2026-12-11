@@ -6337,30 +6337,15 @@
   renderProducts();
 })();
 </script>
-<!-- ================= CHITRO MART BD: ZERO-FLICKER & INSTANT IMAGE ENGINE ================= -->
+ <!-- ================= CHITRO MART BD: INSTANT PROGRESSIVE SPEED BOOSTER ================= -->
 <link rel="preconnect" href="https://mohasagor.com" crossorigin>
 <link rel="dns-prefetch" href="https://mohasagor.com">
 <meta name="referrer" content="no-referrer-when-downgrade">
 
 <style>
-  /* পেজ যেন রিফ্রেশে লাফ না দেয় (Stable Layout) */
-  #productContainer {
-    min-height: 800px;
-  }
-  /* ছবি আসার সময় কোনো অদৃশ্য ভাব থাকবে না—সরাসরি ছবি লোড হবে */
-  .product-img {
-    background: #f1f5f9;
-    min-height: 175px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .product-img img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
+  #productContainer { min-height: 600px; }
+  .product-img { background: #f1f5f9; min-height: 175px; }
+  .product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cm-auto-loader-wrap {
     grid-column: 1 / -1;
     text-align: center;
@@ -6376,39 +6361,57 @@
 </style>
 
 <script>
-(function fixChitroFlickerAndImages() {
+(function initChitroProgressiveSpeed() {
+  const IDB_NAME = "cm_progressive_db_v4";
+  const IDB_STORE = "store_cache";
   const PAGE_SIZE = 24; 
   let renderedCount = PAGE_SIZE;
   let autoScrollObserver = null;
   let isLoadingNext = false;
 
-  // ১. localStorage ক্র্যাশ হওয়া আটকাতে সেইফগার্ড (Quota Error বন্ধ)
-  const _origSetItem = localStorage.setItem;
-  localStorage.setItem = function(key, val) {
+  function openIdb() {
+    return new Promise((resolve) => {
+      if (!window.indexedDB) return resolve(null);
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  async function idbGet(key) {
+    const db = await openIdb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  async function idbSet(key, val) {
+    const db = await openIdb();
+    if (!db) return;
     try {
-      _origSetItem.apply(this, arguments);
-    } catch (e) {
-      // ৩ MB সাইজ হলে localStorage ক্র্যাশ না করে নিরাপদে এড়িয়ে যাবে
-    }
-  };
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(val, key);
+    } catch (e) {}
+  }
 
-  // ২. ছবি ফেইল হলে ব্যাকআপ দেখাবে
-  window.cmImgFallback = function(imgEl, fallbackUrl) {
-    if (fallbackUrl && imgEl.src !== fallbackUrl) {
-      imgEl.src = fallbackUrl;
-    } else {
-      imgEl.src = "https://placehold.co/500x500/0f172a/f59e0b?text=CHITRO+MART";
-    }
-  };
-
-  // ৩. স্মুথ রেন্ডারার (কোনো ফ্লিকার বা লাফ মারা নেই)
+  // রেন্ডারার
   window.renderProducts = function() {
     const c = $('productContainer');
     if (!c) return;
 
     if (!storeData.products.length) {
       if (!hasCloudLoaded) return;
-      c.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size:34px;margin-bottom:8px"></i><p>এখনো কোনো প্রোডাক্ট নেই</p></div>`;
+      c.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size:34px;margin-bottom:8px"></i><p>পণ্য লোড হচ্ছে...</p></div>`;
       return;
     }
 
@@ -6433,8 +6436,6 @@
       const isW = wishlist.includes(p.id);
       const sz = extractSizes(p);
       const imgs = getProductImages(p);
-      const primaryImg = imgs[0] || '';
-      const backupImg = imgs[1] || '';
       const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
       const revs = p.reviews || [];
       const avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
@@ -6443,11 +6444,11 @@
       return `<div class="product-card cm-fade-in">${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}
         <button class="wish-heart-btn ${isW ? 'active' : ''}" onclick="toggleWishlist('${p.id}')" aria-label="Add to Wishlist"><i class="fa-${isW ? 'solid' : 'regular'} fa-heart"></i></button>
         <div class="product-img" onclick="openDetailsModal('${p.id}')">
-          <img src="${primaryImg}" 
+          <img src="${imgs[0] || ''}" 
                alt="${autoAlt}" 
                referrerpolicy="no-referrer"
                loading="${idx < 8 ? 'eager' : 'lazy'}"
-               onerror="cmImgFallback(this, '${backupImg}')">
+               onerror="this.src='https://placehold.co/500x500/0f172a/f59e0b?text=CHITRO+MART'">
           ${imgs.length > 1 ? `<span class="multi-img-badge">${imgs.length} ছবি</span>` : ''}
         </div>
         <h4 class="product-title" onclick="openDetailsModal('${p.id}')">${esc(p.name)}</h4>
@@ -6494,24 +6495,54 @@
   const _origHandleSearch = window.handleSearchInput;
   window.handleSearchInput = function() { renderedCount = PAGE_SIZE; _origHandleSearch(); };
 
-  // ৪. ডাবল ডাউনলোড বন্ধ করে সিঙ্গেল ফাস্ট লোড
+  // ২-টায়ার আল্ট্রা-ফাস্ট লোডার
   window.loadStoreFromCloud = async function() {
-    try {
-      let res = await fetch(`/api/store?t=${Date.now()}`);
-      if (!res.ok) res = await fetch(`${FB_URL}/store.json?t=${Date.now()}`);
-      if (res.ok) {
-        const cloud = await res.json();
-        if (cloud && typeof cloud === 'object') {
-          storeData = normalizeStore(cloud);
-          applySettings(true);
-          renderAll();
+    // ক) যদি ফোনে আগে থেকেই ক্যাশ থাকে -> ০.০৫ সেকেন্ডেই দেখিয়ে দেবে
+    const cachedIdb = await idbGet("store_data");
+    if (cachedIdb && cachedIdb.products?.length) {
+      storeData = cachedIdb;
+      hasCloudLoaded = true;
+      hasCachedStore = true;
+      applySettings(true);
+      renderAll();
+    }
+
+    // খ) নতুন ফোনের জন্য: প্রথমে শুধু ফাস্ট ফাইল (৪০ KB) আনবে -> ০.২ সেকেন্ডে স্ক্রিনে চলে আসবে!
+    if (!cachedIdb || !cachedIdb.products?.length) {
+      try {
+        let fastRes = await fetch("/api/store?fast=1");
+        if (fastRes.ok) {
+          const fastData = await fastRes.json();
+          if (fastData && fastData.products?.length) {
+            storeData = normalizeStore(fastData);
+            hasCloudLoaded = true;
+            applySettings(true);
+            renderAll(); // নতুন কাস্টমার সাথে সাথে ৪৮টি প্রোডাক্ট পেয়ে গেল!
+          }
         }
-      }
-    } catch (e) {}
-    hasCloudLoaded = true;
+      } catch (e) {}
+    }
+
+    // গ) ব্যাকগ্রাউন্ডে গোপনে পুরো ৩,০০০ প্রোডাক্টের ফাইল লোড করে মেমোরিতে রেখে দেবে
+    setTimeout(async () => {
+      try {
+        let fullRes = await fetch("/api/store");
+        if (!fullRes.ok) fullRes = await fetch(`${FB_URL}/store.json`);
+        if (fullRes.ok) {
+          const fullData = await fullRes.json();
+          if (fullData && typeof fullData === "object") {
+            storeData = normalizeStore(fullData);
+            await idbSet("store_data", storeData);
+            hasCloudLoaded = true;
+            // ব্যাকগ্রাউন্ডে পুরো ৩০০০ প্রোডাক্ট রেডি (কোনো ফ্লিকার ছাড়া)
+            if ($('searchInput')?.value) renderProducts();
+          }
+        }
+      } catch (e) {}
+    }, 600);
   };
 
-  renderProducts();
+  loadStoreFromCloud();
 })();
 </script>
 </body>
