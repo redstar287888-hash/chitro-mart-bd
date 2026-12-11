@@ -5898,5 +5898,68 @@ Return ONLY valid JSON:
   };
 })();
 </script>
+    <!-- ================= CHITRO MART BD: MOHASAGOR ORDER PUSH BUTTON PATCH ================= -->
+<script>
+(function patchAdminMohasagorOrderPush() {
+  // অর্ডার লিস্টে সবুজ বাটনটি যুক্ত করার ফাংশন
+  window.pushOrderToMohasagor = async function(oid) {
+    const pass = prompt("মহাসাগরে অর্ডার পাঠাতে আপনার Admin Password দিন:");
+    if (!pass) return;
+    const orderObj = adminOrders[oid];
+    if (!orderObj) return showToast("অর্ডার পাওয়া যায়নি!");
+
+    showToast("মহাসাগরে অর্ডার পাঠানো হচ্ছে...");
+    try {
+      const res = await fetch("/api/mohasagor/order/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ adminPass: pass, order: orderObj })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        alert("❌ মহাসাগর অর্ডার গ্রহণ করেনি:\n" + (json.error || JSON.stringify(json.details || '')));
+        return;
+      }
+      showToast("🚀 সফলভাবে মহাসাগরে অর্ডার চলে গেছে!");
+      await refreshAllLive();
+    } catch (e) {
+      alert("❌ নেটওয়ার্ক এরর: " + e.message);
+    }
+  };
+
+  // রেন্ডার অর্ডারে বাটনটি ইনজেক্ট করা
+  const _origRenderOrdersList = window.renderOrdersList;
+  if (typeof _origRenderOrdersList === 'function') {
+    window.renderOrdersList = function() {
+      _origRenderOrdersList();
+      // প্রতিটি অর্ডারের রো-তে বাটন বসানো
+      const stack = document.getElementById('admOrderList');
+      if (!stack) return;
+      // অর্ডারের কার্ডগুলোতে বাটন যুক্ত করার জন্য লাইভ চেক
+      document.querySelectorAll('#admOrderList .item-row').forEach(row => {
+        if (row.querySelector('.btn-mohasagor-push')) return;
+        const text = row.innerHTML;
+        const match = text.match(/#([A-Za-z0-9_-]+)/);
+        if (match && match[1]) {
+          const oid = match[1];
+          const o = adminOrders[oid];
+          if (o) {
+            const actsDiv = row.querySelector('div:first-child div:last-child') || row.querySelector('div[style*="flex"]');
+            if (actsDiv && !actsDiv.querySelector('.btn-mohasagor-push')) {
+              const pushBtn = document.createElement('button');
+              pushBtn.type = 'button';
+              pushBtn.className = 'btn-sm b-green btn-mohasagor-push';
+              pushBtn.innerHTML = o.mohasagorSynced ? '✓ মহাসাগরে পাঠানো হয়েছে' : '🚀 মহাসাগরে পাঠান';
+              if (o.mohasagorSynced) pushBtn.style.opacity = '0.7';
+              pushBtn.onclick = () => pushOrderToMohasagor(oid);
+              actsDiv.insertBefore(pushBtn, actsDiv.firstChild);
+            }
+          }
+        }
+      });
+    };
+  }
+})();
+</script>
 </body>
 </html>
