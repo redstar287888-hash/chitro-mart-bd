@@ -5724,5 +5724,179 @@ Return ONLY valid JSON:
     renderCssUpdateList();
 })();
 </script>
+    <!-- ================= CHITRO MART BD: ADMIN TRACKING & AUTO-RESET UPGRADE ================= -->
+<style>
+  .tr-action-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+  }
+  .tr-mini-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: 0.15s;
+  }
+  .tr-mini-btn:hover { background: var(--surface); border-color: var(--primary); color: var(--primary); }
+  .tr-mini-btn.red:hover { border-color: #ef4444; color: #ef4444; }
+  .tr-cust-quick-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+  }
+</style>
+
+<script>
+(function upgradeAdminTrackingModal() {
+  let origOrderSnapshot = { status: '', courier: '', code: '', location: '', note: '' };
+
+  // ১. মডাল ওপেন হলে অরিজিনাল লেখার স্ন্যাপশট নিয়ে রাখা (যাতে যেকোনো সময় ফিরিয়ে আনা যায়)
+  const _origOpenTrackEditModal = window.openTrackEditModal;
+  window.openTrackEditModal = function(oid) {
+    if (typeof _origOpenTrackEditModal === 'function') _origOpenTrackEditModal(oid);
+
+    const o = adminOrders[oid] || {};
+    origOrderSnapshot = {
+      status: o.status || 'Pending',
+      courier: o.courier || '',
+      code: o.trackingCode || '',
+      location: o.currentLocation || '',
+      note: ''
+    };
+
+    injectTrackModalHelpers(oid, o);
+  };
+
+  // ২. পপআপের ভেতরে কুইক বাটন ও অটো-রিসেট কন্ট্রোল বসানো
+  function injectTrackModalHelpers(oid, o) {
+    const modalB = document.querySelector('#trackEditModal .modal-b');
+    if (!modalB) return;
+
+    // কাস্টমার কুইক কল ও WhatsApp বার
+    let quickBar = document.getElementById('trCustBar');
+    if (!quickBar) {
+      quickBar = document.createElement('div');
+      quickBar.id = 'trCustBar';
+      quickBar.className = 'tr-cust-quick-bar';
+      const form = modalB.querySelector('form');
+      if (form) modalB.insertBefore(quickBar, form);
+    }
+    const cleanPhone = String(o.customerPhone || '').replace(/[^0-9]/g, '');
+    const waPhone = cleanPhone.startsWith('01') ? '88' + cleanPhone : cleanPhone;
+    quickBar.innerHTML = `
+      <div><b>#${esc(oid)}</b> • ${esc(o.customerName || 'Customer')} (${esc(o.customerPhone || '')})</div>
+      <div style="display:flex;gap:6px">
+        <a href="tel:${cleanPhone}" class="btn-sm b-blue" style="text-decoration:none"><i class="fa-solid fa-phone"></i> Call</a>
+        <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('আসসালামু আলাইকুম ' + (o.customerName||'') + ', Chitro Mart BD থেকে আপনার অর্ডার #' + oid + ' প্রসঙ্গে যোগাযোগ করছি।')}" target="_blank" class="btn-sm b-green" style="text-decoration:none"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+      </div>
+    `;
+
+    // লোকেশন ঘরের উপরে "মুছে ফেলুন" ও "আগের লেখা ফিরিয়ে আনুন" বাটন
+    const locInput = document.getElementById('trLocation');
+    if (locInput && !document.getElementById('trLocActions')) {
+      const fg = locInput.closest('.fg');
+      const bar = document.createElement('div');
+      bar.id = 'trLocActions';
+      bar.className = 'tr-action-bar';
+      bar.innerHTML = `
+        <label style="margin:0;font-weight:700">পণ্য এখন কোথায় আছে (Current Location) *</label>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="tr-mini-btn red" onclick="trClearLocation()"><i class="fa-solid fa-eraser"></i> মুছে ফেলুন (Reset)</button>
+          <button type="button" class="tr-mini-btn" onclick="trRestoreLocation()"><i class="fa-solid fa-rotate-left"></i> আগের লেখা (Restore)</button>
+        </div>
+      `;
+      fg.insertBefore(bar, locInput);
+      const oldLbl = fg.querySelector('label:not(.tr-action-bar label)');
+      if (oldLbl) oldLbl.remove();
+    }
+
+    // অটো-রিসেট টিকবক্স
+    if (!document.getElementById('trAutoResetCheck')) {
+      const submitBtn = modalB.querySelector('button[type="submit"]');
+      const optWrap = document.createElement('div');
+      optWrap.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:10px 0 12px;font-size:12px;flex-wrap:wrap;gap:6px';
+      optWrap.innerHTML = `
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="trAutoResetCheck" checked style="width:auto">
+          <span>আপডেট করার পর ফর্ম অটো রিসেট রাখুন</span>
+        </label>
+        <button type="button" class="tr-mini-btn" onclick="trRestoreAll()"><i class="fa-solid fa-rotate"></i> সব আগের অবস্থায় নিন</button>
+      `;
+      if (submitBtn) submitBtn.parentNode.insertBefore(optWrap, submitBtn);
+    }
+  }
+
+  // ৩. অ্যাকশন ফাংশনসমূহ (রিসেট ও রিস্টোর)
+  window.trClearLocation = function() {
+    const locInp = document.getElementById('trLocation');
+    if (locInp) {
+      locInp.value = '';
+      locInp.focus();
+      showToast('লোকেশন ঘর খালি করা হয়েছে');
+    }
+  };
+
+  window.trRestoreLocation = function() {
+    const locInp = document.getElementById('trLocation');
+    if (locInp) {
+      locInp.value = origOrderSnapshot.location || '';
+      showToast('আগের সেভ করা লোকেশন ফিরিয়ে আনা হয়েছে');
+    }
+  };
+
+  window.trRestoreAll = function() {
+    document.getElementById('trStatus').value = origOrderSnapshot.status || 'Pending';
+    document.getElementById('trCourier').value = origOrderSnapshot.courier || '';
+    document.getElementById('trCode').value = origOrderSnapshot.code || '';
+    document.getElementById('trLocation').value = origOrderSnapshot.location || '';
+    document.getElementById('trNote').value = '';
+    showToast('সব তথ্য আগের সেভ করা অবস্থায় ফিরে গেছে!');
+  };
+
+  // ৪. স্মার্ট কুইক চিপস (স্ট্যাটাস এবং লোকেশন দুটোই একসাথে আপডেট করবে)
+  window.setQuickLoc = function(st, loc) {
+    if (st) document.getElementById('trStatus').value = st;
+    if (loc) document.getElementById('trLocation').value = loc;
+  };
+
+  // ৫. সেভ হওয়ার পর অটো রিসেট হ্যান্ডলার
+  const _origSaveOrderTrackingUpdate = window.saveOrderTrackingUpdate;
+  window.saveOrderTrackingUpdate = async function(e) {
+    e.preventDefault();
+    const shouldReset = document.getElementById('trAutoResetCheck')?.checked !== false;
+
+    // মূল সেভ সম্পাদন
+    if (typeof _origSaveOrderTrackingUpdate === 'function') {
+      await _origSaveOrderTrackingUpdate(e);
+    }
+
+    // অটো রিসেট যদি টিক দেওয়া থাকে
+    if (shouldReset) {
+      const locInp = document.getElementById('trLocation');
+      const noteInp = document.getElementById('trNote');
+      if (locInp) locInp.value = '';
+      if (noteInp) noteInp.value = '';
+    }
+  };
+})();
+</script>
 </body>
 </html>
