@@ -5,6 +5,9 @@
   const AI_WORKER_URL = "https://chitro-ai.redstar287888.workers.dev";
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const cmpAudio = new Audio();
+  cmpAudio.defaultPlaybackRate = 1.22;
+  cmpAudio.playbackRate = 1.22;
+  cmpAudio.preservesPitch = true;
 
   let recognition = null;
   let isCallActive = false;
@@ -15,10 +18,10 @@
   let callClockTimer = null;
   let speakFallbackTimer = null;
   let restartTimer = null;
+  let speechSilenceTimer = null;
   let lastMatchedProducts = [];
 
   function mountChatbotUI() {
-    // আগে থেকে কোনো ভাঙা/পুরোনো বট থাকলে মুছে পরিষ্কার করবে
     ['cmAiLauncher', 'cmVoicePanel', 'cmpLauncher', 'cmpPanel', 'cmpStyles'].forEach(id => {
       document.getElementById(id)?.remove();
     });
@@ -82,7 +85,7 @@
       .cmp-bdet{background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1!important}
       .cmp-bcrt{background:#7e22ce;color:#fff}
       .cmp-bord{background:#0ea646;color:#fff}
-      .cmp-heard{font-size:11.5px;color:#d8b4fe;font-style:italic;padding:3px 12px 6px;display:none}
+      .cmp-heard{font-size:11.5px;color:#86efac;font-weight:600;padding:4px 12px 6px;display:none;background:rgba(34,197,94,.08)}
       .cmp-foot{padding:9px 10px;background:rgba(6,3,16,.85);border-top:1px solid rgba(192,132,252,.2);display:flex;gap:7px;align-items:center}
       .cmp-foot input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(192,132,252,.3);color:#fff;padding:8px 12px;border-radius:50px;font-size:12px;outline:none}
       .cmp-foot input::placeholder{color:#a78bfa;opacity:.8}
@@ -147,7 +150,7 @@
       <div class="cmp-body" id="cmpBody"></div>
       <div class="cmp-heard" id="cmpHeard"></div>
       <form class="cmp-foot" id="cmpFootForm">
-        <input type="text" id="cmpInput" placeholder="বাংলা বা Banglish-এ লিখুন অথবা কথা বলুন..." autocomplete="off">
+        <input type="text" id="cmpInput" placeholder="বাংলা বা Banglish-এ লিখুন অথবা বলুন..." autocomplete="off">
         <button type="submit" class="cmp-send-btn" aria-label="Send"><i class="fa-solid fa-paper-plane"></i></button>
       </form>`;
 
@@ -173,32 +176,33 @@
   const safeEsc = (s) => (typeof esc === 'function' ? esc(s) : String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
   const safePrice = (n) => (typeof formatPrice === 'function' ? formatPrice(n) : Number(n || 0).toLocaleString('en-IN'));
 
+  /* Speech-Recognition Bengali Mishearing & Banglish Synonyms */
   const SYNONYMS = [
-    ['হুডি', 'hoodie', 'hoody', 'hudi', 'hudie', 'উডি', 'জ্যাকেট', 'jacket', 'jaket', 'jkt', 'sweater', 'soyetar', 'winter', 'shiter', 'shit', 'শীত', 'শীতের', 'sweatshirt'],
-    ['ঘড়ি', 'watch', 'wach', 'whatch', 'wacth', 'ghori', 'ghory', 'gori', 'ওয়াচ', 'ওয়াচ', 'smart watch', 'smartwatch', 'casio', 'rado', 'rolex', 'clock', 'timepiece'],
-    ['প্যান্ট', 'pant', 'pants', 'pents', 'pent', 'গ্যাবার্ডিন', 'gabardine', 'gabardin', 'trouser', 'trowser', 'ট্রাউজার', 'jeans', 'জিন্স', 'joggers', 'jogger', 'cargo', 'পাজামা'],
-    ['শার্ট', 'shirt', 'shart', 'tshirt', 't-shirt', 't shirt', 'polo', 'টিশার্ট', 'টি শার্ট', 'jersey', 'জার্সি', 'genji', 'গেঞ্জি'],
-    ['পাঞ্জাবি', 'panjabi', 'punjabi', 'panjaby', 'কাতুয়া', 'katua', 'katuwa', 'kurta', 'কুর্তা', 'koti', 'কটি'],
-    ['শাড়ি', 'saree', 'sharee', 'shari', 'sari', 'threepiece', 'three piece', '3 piece', 'থ্রি পিস', 'kurti', 'কুর্তি', 'borka', 'abaya', 'বোরকা', 'hijab', 'হিজাব', 'orna', 'ওড়না'],
-    ['জুতা', 'juta', 'jota', 'shoe', 'shoes', 'sho', 'sneaker', 'sneakers', 'sandal', 'স্যান্ডেল', 'loafer', 'slipper'],
-    ['ব্যাগ', 'bag', 'beg', 'backpack', 'ব্যাকপ্যাক', 'wallet', 'moneybag', 'মানিব্যাগ', 'belt', 'বেল্ট'],
-    ['ফোন', 'মোবাইল', 'smartphone', 'phone', 'mobile', 'mobail', 'ল্যাপটপ', 'laptop', 'gadget', 'গ্যাজেট', 'gadgets'],
-    ['হেডফোন', 'headphone', 'hedphone', 'hedfon', 'earphone', 'earbuds', 'earbud', 'buds', 'ইয়ারবাডস', 'airpods', 'airpod', 'neckband', 'speaker', 'স্পিকার', 'bluetooth'],
-    ['ফ্যান', 'fan', 'বাতাস', 'কুলার', 'cooler', 'লাইট', 'lamp', 'light', 'ল্যাম্প', 'torch'],
+    ['হুডি', 'হুদি', 'উডি', 'খুদি', 'hoodie', 'hoody', 'hudi', 'hudie', 'জ্যাকেট', 'জেকেট', 'jacket', 'jaket', 'jkt', 'sweater', 'winter', 'shiter', 'শীত', 'শীতের', 'sweatshirt'],
+    ['ঘড়ি', 'ঘড়ি', 'ঘরি', 'গড়ি', 'গড়ি', 'গরি', 'খড়ি', 'watch', 'wach', 'whatch', 'wacth', 'ghori', 'ghory', 'gori', 'ওয়াচ', 'ওয়াচ', 'ওয়াজ', 'ওয়াজ', 'smart watch', 'smartwatch', 'casio', 'rado', 'rolex', 'clock', 'timepiece'],
+    ['প্যান্ট', 'পেন্ট', 'প্যান', 'pant', 'pants', 'pents', 'pent', 'গ্যাবার্ডিন', 'gabardine', 'gabardin', 'trouser', 'trowser', 'ট্রাউজার', 'jeans', 'জিন্স', 'joggers', 'jogger', 'cargo', 'পাজামা'],
+    ['শার্ট', 'সার্ট', 'shirt', 'shart', 'tshirt', 't-shirt', 't shirt', 'polo', 'টিশার্ট', 'টি শার্ট', 'টি-শার্ট', 'jersey', 'জার্সি', 'genji', 'গেঞ্জি'],
+    ['পাঞ্জাবি', 'পাঞ্জাবী', 'panjabi', 'punjabi', 'panjaby', 'কাতুয়া', 'কাতুয়া', 'katua', 'katuwa', 'kurta', 'কুর্তা', 'কটি', 'koti'],
+    ['শাড়ি', 'শাড়ী', 'শারি', 'saree', 'sharee', 'shari', 'sari', 'threepiece', 'three piece', '3 piece', 'থ্রি পিস', 'থ্রিপিস', 'kurti', 'কুর্তি', 'borka', 'abaya', 'বোরকা', 'hijab', 'হিজাব', 'orna', 'ওড়না'],
+    ['জুতা', 'জুতো', 'জোতা', 'সু', 'সুজ', 'juta', 'jota', 'shoe', 'shoes', 'sho', 'sneaker', 'sneakers', 'sandal', 'স্যান্ডেল', 'loafer', 'slipper'],
+    ['ব্যাগ', 'বেগ', 'bag', 'beg', 'backpack', 'ব্যাকপ্যাক', 'wallet', 'moneybag', 'মানিব্যাগ', 'belt', 'বেল্ট'],
+    ['ফোন', 'মোবাইল', 'স্মার্টফোন', 'smartphone', 'phone', 'mobile', 'mobail', 'ল্যাপটপ', 'laptop', 'gadget', 'গ্যাজেট', 'gadgets'],
+    ['হেডফোন', 'হেড ফোন', 'headphone', 'hedphone', 'hedfon', 'earphone', 'earbuds', 'earbud', 'buds', 'ইয়ারবাডস', 'ইয়ারবাডস', 'এয়ারবাডস', 'airpods', 'airpod', 'neckband', 'speaker', 'স্পিকার', 'bluetooth'],
+    ['ফ্যান', 'ফেন', 'fan', 'বাতাস', 'কুলার', 'cooler', 'লাইট', 'lamp', 'light', 'ল্যাম্প', 'torch'],
     ['পানি', 'ফিল্টার', 'purifier', 'purifire', 'water', 'বোতল', 'bottle', 'botol', 'flask', 'dispenser', 'kettle'],
     ['ট্রিমার', 'trimmer', 'trimer', 'nose', 'shaver', 'razor', 'দাঁড়ি'],
-    ['বাচ্চা', 'বেবি', 'baby', 'babu', 'baccha', 'bacha', 'bachader', 'kids', 'kid', 'toy', 'toys', 'khelna', 'খেলনা', 'robot', 'talking tom'],
+    ['বাচ্চা', 'বাচ্চাদের', 'বেবি', 'baby', 'babu', 'baccha', 'bacha', 'bachader', 'kids', 'kid', 'toy', 'toys', 'khelna', 'খেলনা', 'robot', 'talking tom'],
     ['ছেলেদের', 'mens', 'men', 'boys', 'boy', 'gents', 'cheleder', 'ছেলে'],
-    ['মেয়েদের', 'womens', 'women', 'ladies', 'lady', 'meyeder', 'meye', 'jewelry', 'jewellery', 'ring', 'angti', 'আংটি', 'churi', 'চুড়ি', 'nose pin', 'nosepin', 'earring', 'দুল'],
+    ['মেয়েদের', 'মেয়েদের', 'womens', 'women', 'ladies', 'lady', 'meyeder', 'meye', 'jewelry', 'jewellery', 'ring', 'angti', 'আংটি', 'churi', 'চুড়ি', 'চুরি', 'nose pin', 'nosepin', 'earring', 'দুল'],
     ['চার্জার', 'charger', 'charjar', 'battery', 'ব্যাটারি', 'cable', 'powerbank', 'power bank', 'adapter', 'selfie', 'সেলফি'],
     ['ক্রিম', 'cream', 'krim', 'facewash', 'face wash', 'perfume', 'ator', 'আতর', 'beauty', 'soap', 'সাবান', 'lipstick', 'serum', 'makeup', 'চশমা', 'sunglass', 'glass'],
     ['খাবার', 'food', 'foods', 'মধু', 'honey', 'খেজুর', 'dates', 'তেল', 'oil', 'gift', 'গিফট']
   ].map(grp => grp.map(w => normText(w)));
 
   const STOP_WORDS = new Set([
-    'দেখাও','দেখান','দেখব','দেখবো','দাও','দিন','আছে','আসে','কত','কতো','দাম','এই','ওই','একটা','একটি','কোনো','কোন','ভালো','কিছু','নিয়ে','জন্য','চাই','করবো','করব','বলো','বলেন','করতে','কী','কি','টা','টি','গুলো','গুলা','আমি','আমার','তুমি','তোমার','আপনি','আপনার','ভাই','ভাইয়া','আপু','সব','নাকি','হবে','হয়','না','হ্যাঁ','কোথায়','কবে','কেন','কিভাবে','কথা','বুঝে','বুঝো','পারো','পারবা',
-    'ami','amar','amake','amk','tumi','tomar','tumar','apni','apnar','apnake','akta','ekta','ekti','kono','kon','kichu','kisu','ache','ase','achey','hobe','hoy','korbo','koro','korun','korte','chai','chay','lagbe','dorkar','dekhao','dekhaw','dekha','dekhan','dekhte','dekhbo','dao','daw','din','koto','dam','taka','tk','bhalo','valo','sundor','kom','beshi','ei','oi','eta','oita','seta','gulo','gula','ta','ti','ke','ki','keno','kivabe','kibhabe','kothay','kokhon','kobe','vai','bhai','bhaiya','apu','sob','shob','naki','na','ha','ji','hmm','ar','er','o','niye','jonno','jonyo','sathe','theke','mon','diye','kore','parbo','paro','parba','korba','bolen','bolo','bol','kotha','bujho','bujhe','bujhte','docan','dokane','store','please','plz','pls','r','e','te',
-    'show','me','need','want','give','find','search','for','the','is','are','can','you','help','all','price','buy','best','nice','good','have','any','bro','sis','hello','hi','under','below','within','in','with','from','about','tell'
+    'দেখাও','দেখান','দেখো','দেখব','দেখবো','দেখতে','দাও','দিন','দেন','আছে','আসে','কত','কতো','দাম','এই','ওই','এটা','ওটা','সেটা','যেটা','একটা','একটি','একটায়','আরেকটা','কোনো','কোন','ভালো','ভাল','কিছু','নিয়ে','জন্য','চাই','করবো','করব','করো','করুন','বলো','বলেন','করতে','কী','কি','টা','টি','গুলো','গুলা','আমি','আমার','আমাকে','তুমি','তোমার','আপনি','আপনার','আপনাকে','ভাই','ভাইয়া','আপু','সব','নাকি','হবে','হয়','না','হ্যাঁ','কোথায়','কবে','কেন','কিভাবে','কথা','বুঝে','বুঝো','পারো','পারবা','একটু','দয়া','করে','অনেক','নতুন','সুন্দর','পণ্য','প্রোডাক্ট','জিনিস','দোকান','দোকানে',
+    'ami','amar','amake','amk','tumi','tomar','tumar','apni','apnar','apnake','akta','ekta','ekti','kono','kon','kichu','kisu','ache','ase','achey','hobe','hoy','korbo','koro','korun','korte','chai','chay','lagbe','dorkar','dekhao','dekhaw','dekha','dekhan','dekhte','dekhbo','dao','daw','din','koto','dam','taka','tk','bhalo','valo','sundor','kom','beshi','ei','oi','eta','oita','seta','gulo','gula','ta','ti','ke','ki','keno','kivabe','kibhabe','kothay','kokhon','kobe','vai','bhai','bhaiya','apu','sob','shob','naki','na','ha','ji','hmm','ar','er','o','niye','jonno','jonyo','sathe','theke','mon','diye','kore','parbo','paro','parba','korba','bolen','bolo','bol','kotha','bujho','bujhe','bujhte','docan','dokane','store','please','plz','pls','r','e','te','ektu','arekta',
+    'show','me','need','want','give','find','search','for','the','is','are','can','you','help','all','price','buy','best','nice','good','have','any','bro','sis','hello','hi','under','below','within','in','with','from','about','tell','product','products'
   ].map(w => normText(w)));
 
   function banglishPhonetic(w) {
@@ -347,6 +351,10 @@
       const url = `${AI_WORKER_URL}?tts=${encodeURIComponent(chunks[idx])}`;
       idx++;
       cmpAudio.src = url;
+      cmpAudio.defaultPlaybackRate = 1.22;
+      cmpAudio.playbackRate = 1.22;
+      cmpAudio.preservesPitch = true;
+      cmpAudio.onplay = () => { cmpAudio.playbackRate = 1.22; };
       cmpAudio.onended = playNext;
       cmpAudio.onerror = playNext;
       cmpAudio.play().catch(onDone);
@@ -367,13 +375,14 @@
     };
 
     if (isSpeakerMuted) {
-      if (typeof afterDone === 'function') setTimeout(finishSpeaking, 900);
+      if (typeof afterDone === 'function') setTimeout(finishSpeaking, 700);
       else startListeningLoop();
       return;
     }
 
     const speechText = cleanTextForBanglaSpeech(text);
     isBotSpeaking = true;
+    clearTimeout(speechSilenceTimer);
     try { if (recognition) recognition.abort(); } catch (e) {}
     try { cmpAudio.pause(); } catch (e) {}
     setPanelState('speaking', 'বাংলায় কথা বলছে...');
@@ -389,21 +398,23 @@
       const utter = new SpeechSynthesisUtterance(speechText);
       utter.voice = bnVoice;
       utter.lang = bnVoice.lang || 'bn-BD';
-      utter.rate = 1.03;
-      utter.pitch = 1.08;
+      utter.rate = 1.18; // স্বাভাবিক ও দ্রুত গতি
+      utter.pitch = 1.1;
       utter.onend = finishSpeaking;
       utter.onerror = () => playCloudBanglaTTS(speechText, finishSpeaking);
       window.speechSynthesis.speak(utter);
 
-      const maxWait = Math.min(14000, Math.max(2500, speechText.length * 105));
+      const maxWait = Math.min(11000, Math.max(2000, speechText.length * 85));
       speakFallbackTimer = setTimeout(finishSpeaking, maxWait);
     } catch (e) {
       playCloudBanglaTTS(speechText, finishSpeaking);
     }
   }
 
+  /* Patients Continuous Listening: waits 1.4s after you finish speaking! */
   function startListeningLoop() {
     clearTimeout(restartTimer);
+    clearTimeout(speechSilenceTimer);
     if (!isCallActive || isBotSpeaking || isMicMuted) {
       if (isMicMuted && isCallActive) setPanelState('', 'মাইক মিউট করা আছে');
       return;
@@ -418,35 +429,52 @@
       recognition = new SpeechRec();
       recognition.lang = 'bn-BD';
       recognition.interimResults = true;
-      recognition.continuous = false;
+      recognition.continuous = true; // কথা বলার মাঝে কেটে দেবে না!
       recognition.maxAlternatives = 1;
-      let finalTranscript = '';
+
+      let committedText = '';
+      let latestInterim = '';
+
+      const submitBufferedSpeech = () => {
+        clearTimeout(speechSilenceTimer);
+        const fullCmd = (committedText + ' ' + latestInterim).trim();
+        committedText = '';
+        latestInterim = '';
+        if (elHeard()) elHeard().style.display = 'none';
+        if (fullCmd) {
+          try { recognition.abort(); } catch (e) {}
+          handleIntent(fullCmd);
+        }
+      };
 
       recognition.onstart = () => {
         if (!isCallActive || isBotSpeaking) return;
-        setPanelState('listening', 'কল কানেক্টেড • শুনছি...');
+        setPanelState('listening', 'কল কানেক্টেড • মন দিয়ে শুনছি...');
       };
 
       recognition.onresult = (event) => {
         if (!isCallActive || isBotSpeaking) return;
-        let interim = '';
+        let finalChunk = '';
+        let interimChunk = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const t = event.results[i][0].transcript;
-          if (event.results[i].isFinal) finalTranscript += t + ' ';
-          else interim += t;
+          if (event.results[i].isFinal) finalChunk += t + ' ';
+          else interimChunk += t;
         }
+        if (finalChunk) committedText = (committedText + ' ' + finalChunk).trim();
+        latestInterim = interimChunk.trim();
+
+        const preview = (committedText + ' ' + latestInterim).trim();
         const h = elHeard();
         if (h) {
-          const preview = (finalTranscript + interim).trim();
           h.style.display = preview ? 'block' : 'none';
-          h.textContent = preview ? `🎙️ "${preview}"` : '';
+          h.textContent = preview ? `🎙️ শুনছি: "${preview}"` : '';
         }
-        if (finalTranscript.trim()) {
-          const cmd = finalTranscript.trim();
-          finalTranscript = '';
-          if (h) h.style.display = 'none';
-          try { recognition.stop(); } catch (e) {}
-          handleIntent(cmd);
+
+        // ইউজার কথা শেষ করে ১.৪ সেকেন্ড চুপ থাকলেই প্রসেস করবে
+        clearTimeout(speechSilenceTimer);
+        if (preview) {
+          speechSilenceTimer = setTimeout(submitBufferedSpeech, 1400);
         }
       };
 
@@ -463,9 +491,14 @@
       };
 
       recognition.onend = () => {
+        const leftover = (committedText + ' ' + latestInterim).trim();
+        if (leftover && isCallActive && !isBotSpeaking) {
+          submitBufferedSpeech();
+          return;
+        }
         if (elHeard()) elHeard().style.display = 'none';
         if (isCallActive && !isBotSpeaking && !isMicMuted) {
-          restartTimer = setTimeout(startListeningLoop, 260);
+          restartTimer = setTimeout(startListeningLoop, 280);
         }
       };
 
@@ -501,29 +534,31 @@
     const s = typeof getSettings === 'function' ? getSettings() : {};
     const products = (typeof storeData !== 'undefined' && Array.isArray(storeData.products)) ? storeData.products : [];
 
+    // 1. End Call
     if (/(bye|goodbye|cut call|disconnect|rakhchi|rakho|rakhsi|কল কাট|রাখছি|রাখো|বাই|বন্ধ কর)/i.test(low)) {
-      const msg = 'ধন্যবাদ! চিত্র মার্ট বিডির সাথে থাকার জন্য কৃতজ্ঞতা। ভালো থাকবেন!';
+      const msg = 'ধন্যবাদ! ভালো থাকবেন!';
       appendMsg('bot', msg);
-      speakReply('ধন্যবাদ! ভালো থাকবেন।', () => window.cmpEndCall(true));
+      speakReply(msg, () => window.cmpEndCall(true));
       return;
     }
 
+    // 2. Store Quick Intents
     if (/(deliver|delivar|charge|charj|shipping|courier|khoroch|koy din|koydin|koto din|kotodin|kobe pabo|dhakar baire|dhakar vitore|ডেলিভারি|চার্জ|কুরিয়ার|কত দিন|কবে পাব)/i.test(low)) {
-      const msg = `ঢাকা, গাজীপুর ও নারায়ণগঞ্জের ভেতরে ডেলিভারি চার্জ ${s.dhakaCharge || 70} টাকা এবং সারা বাংলাদেশের বাকি ৬১ জেলায় ${s.outsideCharge || 130} টাকা। ২৪ থেকে ৭২ ঘণ্টার মধ্যে হোম ডেলিভারি পাবেন।`;
+      const msg = `ঢাকার ভেতরে চার্জ ${s.dhakaCharge || 70} টাকা এবং বাইরে ${s.outsideCharge || 130} টাকা। ২৪ থেকে ৭২ ঘণ্টায় ডেলিভারি পাবেন।`;
       appendMsg('bot', msg);
       speakReply(msg);
       return;
     }
 
     if (/(payment|pay\b|bkash|bikash|nagad|nogod|cod|cash on|ogrim|advance|পেমেন্ট|বিকাশ|নগদ|ক্যাশ অন|অগ্রিম)/i.test(low)) {
-      const msg = `আপনি সম্পূর্ণ ক্যাশ অন ডেলিভারিতে পণ্য হাতে পেয়ে টাকা দিতে পারবেন। চাইলে বিকাশ বা নগদ (${s.bkash || '01999928788'}) নম্বরেও পেমেন্ট করতে পারবেন।`;
+      const msg = `ক্যাশ অন ডেলিভারিতে পণ্য হাতে পেয়ে টাকা দিতে পারবেন, অথবা বিকাশ ও নগদ (${s.bkash || '01999928788'}) নম্বরেও পেমেন্ট করতে পারবেন।`;
       appendMsg('bot', msg);
       speakReply(msg);
       return;
     }
 
     if (/(return|ferot|exchange|bodol|warranty|garanti|original|naki copy|quality kemon|রিটার্ন|ফেরত|বদল|অরিজিনাল|কোয়ালিটি)/i.test(low)) {
-      const msg = `আমাদের প্রতিটি পণ্য যাচাই করে পাঠানো হয়। পণ্য হাতে পেয়ে কোনো সমস্যা দেখলে ৩ দিনের মধ্যে হোয়াটসঅ্যাপ বা লাইভ চ্যাটে জানালে সহজ এক্সচেঞ্জ বা রিটার্ন পাবেন।`;
+      const msg = `পণ্য হাতে পেয়ে কোনো সমস্যা দেখলে ৩ দিনের মধ্যে জানালে সহজ এক্সচেঞ্জ বা রিটার্ন পাবেন।`;
       appendMsg('bot', msg);
       speakReply(msg);
       return;
@@ -531,7 +566,7 @@
 
     if (/(track|order kothay|parcel kothay|ট্র্যাক|অর্ডার কোথায়)/i.test(low)) {
       if (typeof openTrackSearchModal === 'function') openTrackSearchModal();
-      const msg = `অর্ডার ট্র্যাক করার বক্স খুলে দিয়েছি। আপনার অর্ডার আইডি দিয়ে লাইভ লোকেশন দেখতে পারবেন।`;
+      const msg = `অর্ডার ট্র্যাক করার বক্স খুলে দিয়েছি।`;
       appendMsg('bot', msg);
       speakReply(msg);
       return;
@@ -562,12 +597,13 @@
     }
 
     if (/(whatsapp|contact|helpline|jogajog|call korbo|number daw|হোয়াটসঅ্যাপ|যোগাযোগ|হেল্পলাইন)/i.test(low)) {
-      const msg = `সরাসরি সাহায্যের জন্য আমাদের হোয়াটসঅ্যাপ নম্বর ${s.whatsapp || '01767068529'}-এ মেসেজ বা কল করতে পারেন।`;
+      const msg = `সাহায্যের জন্য আমাদের হোয়াটসঅ্যাপ নম্বর ${s.whatsapp || '01767068529'}-এ যোগাযোগ করতে পারেন।`;
       appendMsg('bot', msg);
       speakReply(msg);
       return;
     }
 
+    // 3. Follow-ups
     if (lastMatchedProducts.length && /(detail|bistarito|size|spec|bornona|prothom|1st|first|ditiyo|2nd|second|3rd|third|ei tar|etar|eta dekhao|ডিটেইল|বিস্তারিত|সাইজ|বর্ণনা|প্রথম|দ্বিতীয়|তৃতীয়)/i.test(low)) {
       let targetIdx = 0;
       if (/ditiyo|2nd|second|দ্বিতীয়|দুই/i.test(low)) targetIdx = 1;
@@ -577,9 +613,8 @@
       if (p) {
         if (typeof openDetailsModal === 'function') openDetailsModal(p.id);
         const sz = typeof extractSizes === 'function' ? extractSizes(p) : [];
-        const szTxt = sz.length ? `এটির সাইজ আছে ${sz.join(', ')}।` : '';
-        const specTxt = (p.shortSpec || p.spec || '').slice(0, 110);
-        const msg = `${p.name}-এর দাম ${p.price} টাকা। ${szTxt} ${specTxt}। স্ক্রিনে বিস্তারিত খুলে দিয়েছি।`;
+        const szTxt = sz.length ? `সাইজ আছে ${sz.join(', ')}।` : '';
+        const msg = `${p.name}-এর দাম ${p.price} টাকা। ${szTxt} স্ক্রিনে বিস্তারিত খুলে দিয়েছি।`;
         appendMsg('bot', msg);
         speakReply(msg);
         return;
@@ -589,12 +624,13 @@
     if (lastMatchedProducts.length && /(add to cart|cart e|কার্টে যোগ|কার্টে রাখ|কার্টে দাও)/i.test(low)) {
       const p = lastMatchedProducts[0];
       if (typeof addToCart === 'function') addToCart(p.id);
-      const msg = `${p.name} আপনার কার্টে যোগ করা হয়েছে।`;
+      const msg = `${p.name} কার্টে যোগ করা হয়েছে।`;
       appendMsg('bot', msg);
       speakReply(msg);
       return;
     }
 
+    // 4. Smart Product Search (Strict Name/Category matching -> NO random unrelated products!)
     const isOrderIntent = /(order korbo|kivabe order|order dite|kinbo|nibo|eta nibo|buy korbo|অর্ডার কর|কীভাবে অর্ডার|কিনব|নিব)/i.test(low);
     const { rawTokens, expanded } = expandQueryTokens(text);
     const productTokensOnly = expanded.filter(t => !['order','kinbo','nibo','buy','kivabe'].includes(t));
@@ -603,11 +639,11 @@
       if (lastMatchedProducts.length) {
         const p = lastMatchedProducts[0];
         if (typeof openOrderModal === 'function') openOrderModal(p.id);
-        const msg = `${p.name} অর্ডার করার ফর্ম খুলে দিয়েছি! নাম, নম্বর ও ঠিকানা দিয়ে অর্ডার কনফার্ম করুন।`;
+        const msg = `অর্ডার ফর্ম খুলে দিয়েছি! নাম, নম্বর ও ঠিকানা দিয়ে অর্ডার কনফার্ম করুন।`;
         appendMsg('bot', msg);
         speakReply(msg);
       } else {
-        const msg = `যেকোনো পণ্যের অর্ডার বাটনে ক্লিক করে নাম, মোবাইল নম্বর ও ঠিকানা দিলেই অর্ডার হয়ে যাবে! কোন পণ্যটি অর্ডার করতে চান বলুন?`;
+        const msg = `পছন্দের পণ্যের অর্ডার বাটনে ক্লিক করে নাম, নম্বর ও ঠিকানা দিলেই অর্ডার হয়ে যাবে! কী অর্ডার করবেন বলুন?`;
         appendMsg('bot', msg);
         speakReply(msg);
       }
@@ -624,7 +660,7 @@
       results = products.filter(p => Number(p.price) <= maxBudget);
       if (productTokensOnly.length) {
         const narrowed = results.filter(p => {
-          const hay = normText(`${p.name || ''} ${p.category || ''} ${p.shortSpec || ''} ${p.spec || ''}`);
+          const hay = normText(`${p.name || ''} ${p.category || ''}`);
           return productTokensOnly.some(t => tokenMatchesText(hay, t));
         });
         if (narrowed.length) results = narrowed;
@@ -637,14 +673,15 @@
       for (const p of products) {
         const nameLow = normText(p.name || '');
         const catLow = normText(p.category || '');
-        const specLow = normText(`${p.shortSpec || ''} ${p.spec || ''} ${p.sku || ''}`);
+        const specLow = normText(`${p.shortSpec || ''} ${p.sku || ''}`);
         let score = 0;
+        let nameOrCatHit = false;
         for (const t of productTokensOnly) {
-          if (tokenMatchesText(nameLow, t)) score += 6;
-          else if (tokenMatchesText(catLow, t)) score += 5;
-          else if (tokenMatchesText(specLow, t)) score += 2;
+          if (tokenMatchesText(nameLow, t)) { score += 8; nameOrCatHit = true; }
+          else if (tokenMatchesText(catLow, t)) { score += 6; nameOrCatHit = true; }
+          else if (tokenMatchesText(specLow, t)) { score += 2; }
         }
-        if (score >= 2) scored.push({ p, score });
+        if (nameOrCatHit && score >= 5) scored.push({ p, score });
       }
       scored.sort((a, b) => isCheapest ? (a.p.price - b.p.price) : (b.score - a.score));
       results = scored.map(x => x.p);
@@ -666,12 +703,13 @@
       }
 
       const first = top[0];
-      const msg = `আপনার জন্য ${results.length}টি পণ্য পেয়েছি! প্রথমটির দাম মাত্র ${first.price} টাকা। বিস্তারিত দেখতে নিচের বাটনে ক্লিক করুন।`;
+      const msg = `${results.length}টি পণ্য পেয়েছি! প্রথমটির দাম ${first.price} টাকা। নিচের কার্ডে বিস্তারিত দেখুন।`;
       appendMsg('bot', msg, top);
       speakReply(msg);
       return;
     }
 
+    // 5. Real Gemini AI via Cloudflare Worker
     if (AI_WORKER_URL) {
       showTyping();
       setPanelState('speaking', 'AI ভাবছে...');
@@ -685,13 +723,13 @@
     }
 
     if (/(hello|hi\b|hey\b|hlw|salam|assalam|kemon acho|kemon aso|kmn acho|kmn aso|valo acho|bhalo aso|হ্যালো|হাই|সালাম|কেমন আছো|কেমন আছেন)/i.test(low)) {
-      const msg = `ওয়ালাইকুম আসসালাম, আমি ভালো আছি! বলুন আজকে আপনাকে কীভাবে সাহায্য করতে পারি?`;
+      const msg = `ওয়ালাইকুম আসসালাম, ভালো আছি! বলুন কী সাহায্য করতে পারি?`;
       appendMsg('bot', msg);
       speakReply(msg);
       return;
     }
 
-    const fallbackMsg = `আমি আপনার কথা বুঝতে পেরেছি! আপনি কোন পণ্য খুঁজছেন (যেমন: ঘড়ি, হুডি, প্যান্ট, পাঞ্জাবি, হেডফোন) বা কী জানতে চান বলুন—আমি সাথে সাথে সাহায্য করছি।`;
+    const fallbackMsg = `দুঃখিত, "${text}" বুঝতে পারিনি। কোন পণ্য দেখতে চান (যেমন: ঘড়ি, হুডি, প্যান্ট) আবার বলুন!`;
     appendMsg('bot', fallbackMsg);
     speakReply(fallbackMsg);
   }
@@ -719,7 +757,7 @@
     if (elBody()) elBody().innerHTML = '';
     startCallClock();
 
-    const greet = 'হ্যালো! চিত্র মার্ট বিডিতে স্বাগতম। আমি চিত্রা, আপনাকে সব ধরনের সাহায্য করতে পারব। বলুন, কী দেখতে বা জানতে চান?';
+    const greet = 'হ্যালো! চিত্র মার্ট বিডিতে স্বাগতম। বলুন, কী দেখতে বা জানতে চান?';
     appendMsg('bot', greet);
     speakReply(greet);
   };
@@ -730,6 +768,7 @@
     clearInterval(callClockTimer);
     clearTimeout(speakFallbackTimer);
     clearTimeout(restartTimer);
+    clearTimeout(speechSilenceTimer);
     try { if (recognition) recognition.abort(); } catch (e) {}
     if (!skipAudio && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (e) {}
@@ -747,6 +786,7 @@
       btn.innerHTML = isMicMuted ? '<i class="fa-solid fa-microphone-slash"></i>' : '<i class="fa-solid fa-microphone"></i>';
     }
     if (isMicMuted) {
+      clearTimeout(speechSilenceTimer);
       try { if (recognition) recognition.abort(); } catch (e) {}
       setPanelState('', 'মাইক মিউট করা আছে');
     } else if (!isBotSpeaking) {
