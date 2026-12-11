@@ -27,7 +27,7 @@
     .btn-amber { background: #f59e0b; color: #0f172a; }
     .btn-red { background: #ef4444; color: #fff; }
     .btn:disabled { opacity: .6; cursor: not-allowed; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
     .prog-wrap { background: #e2e8f0; border-radius: 50px; height: 14px; overflow: hidden; margin: 12px 0 6px; display: none; }
     .prog-bar { background: linear-gradient(90deg, #0ea646, #10b981); height: 100%; width: 0%; transition: width .2s; }
     .log { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 12px; font-size: 12px; max-height: 240px; overflow-y: auto; font-family: monospace; white-space: pre-wrap; margin-top: 10px; }
@@ -39,7 +39,6 @@
 </head>
 <body>
 <div class="wrap">
-  <!-- Login Box -->
   <div class="card" id="loginCard" style="max-width:420px;margin:50px auto;text-align:center">
     <h1>🔐 Mohasagor Sync Portal</h1>
     <p class="sub">আপনার Chitro Mart BD-এর Admin Password দিয়ে প্রবেশ করুন</p>
@@ -50,11 +49,10 @@
     <p id="loginErr" style="color:#dc2626;font-size:12.5px;margin-top:8px;display:none"></p>
   </div>
 
-  <!-- Main Dashboard -->
   <div id="mainApp" style="display:none">
     <div class="card">
       <h1>🚀 CHITRO MART BD — মহাসাগর প্রোডাক্ট সিঙ্ক</h1>
-      <p class="sub">এখান থেকে মেইন HTML-এ হাত না দিয়েই সব প্রোডাক্ট আপনার সাইটে আনতে পারবেন।</p>
+      <p class="sub">লিমিট এলে এটি নিজে থেকেই অপেক্ষা করে প্রতি ১০ পেজ পর পর আপনার সাইটে সেভ করবে।</p>
       <div class="grid">
         <div class="stat"><b id="stTotal">0</b><span>মোট লাইভ প্রোডাক্ট</span></div>
         <div class="stat"><b id="stManual">0</b><span>আপনার নিজের প্রোডাক্ট</span></div>
@@ -109,14 +107,20 @@
 
     <div class="card">
       <h2>📦 প্রোডাক্ট আনুন (Sync Actions)</h2>
+      <div style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <label style="margin:0">শুরুর পেজ নম্বর:</label>
+        <input type="number" id="startPageIn" value="1" min="1" style="width:95px">
+        <small style="color:#64748b">(প্রথমবার 1 রাখুন; মাঝপথে থামালে পরের পেজ থেকে চালু হবে)</small>
+      </div>
       <div class="actions">
         <button class="btn btn-blue" id="btnTest" onclick="testOnePage()">🔍 ১ পেজ টেস্ট করুন</button>
         <button class="btn btn-green" id="btnFull" onclick="runSync(false)">📥 আগের সব প্রোডাক্ট আনুন (Full Sync)</button>
         <button class="btn btn-amber" id="btnNew" onclick="runSync(true)">⚡ নতুন ও আপডেট প্রোডাক্ট আনুন</button>
+        <button class="btn btn-red" id="btnStop" onclick="stopNow()" style="display:none">⏹️ থামান</button>
         <button class="btn btn-red" id="btnClear" onclick="removeAllMohasagor()">🗑️ মহাসাগর প্রোডাক্ট সরান</button>
       </div>
       <div class="prog-wrap" id="progWrap"><div class="prog-bar" id="progBar"></div></div>
-      <div id="statusText" style="font-size:13px;font-weight:600;color:#0ea646;margin-top:6px"></div>
+      <div id="statusText" style="font-size:13.5px;font-weight:700;color:#0ea646;margin-top:6px"></div>
       <div class="preview-list" id="previewList"></div>
       <div class="log" id="logBox">লগ এখানে দেখাবে...</div>
     </div>
@@ -128,10 +132,18 @@ const FB_URL = "https://chitro-mart-bd-default-rtdb.firebaseio.com";
 let ADMIN_PASS = "";
 let LAST_SYNC_ISO = "";
 let isRunning = false;
+let stopRequested = false;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function log(msg) {
   const b = document.getElementById("logBox");
   b.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + b.textContent;
+}
+
+function stopNow() {
+  stopRequested = true;
+  document.getElementById("statusText").textContent = "⏹️ থামানো হচ্ছে (চলমান পেজটি সেভ হওয়া পর্যন্ত অপেক্ষা করুন)...";
 }
 
 function togglePriceFields() {
@@ -151,6 +163,12 @@ async function doLogin(e) {
     const res = await fetch("/api/mohasagor?page=1", { headers: { "x-admin-pass": p } });
     if (res.status === 401) {
       err.textContent = "❌ ভুল পাসওয়ার্ড! আপনার Admin Panel-এর পাসওয়ার্ড দিন।";
+      err.style.display = "block";
+      return;
+    }
+    const text = await res.text();
+    if (text.trim().startsWith("<")) {
+      err.textContent = "❌ সার্ভার ফাংশন পাওয়া যায়নি (functions/api/mohasagor.js চেক করুন)।";
       err.style.display = "block";
       return;
     }
@@ -208,7 +226,7 @@ async function saveConfigOnly() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cfg)
   });
-  log("✅ দাম ও লাভের নিয়ম সেভ হয়েছে (অটো-সিঙ্ক ওয়ার্কারও এটাই ব্যবহার করবে)।");
+  log("✅ দাম ও লাভের নিয়ম সেভ হয়েছে।");
 }
 
 function calcPrice(buy, suggested, cfg) {
@@ -243,7 +261,7 @@ function calcPrice(buy, suggested, cfg) {
 }
 
 function stripHtml(html) {
-  return String(html || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 450);
+  return String(html || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 260);
 }
 
 function normalizeImgUrl(u) {
@@ -308,7 +326,6 @@ function mapProduct(raw, cfg) {
 
   return {
     available,
-    updatedAt: raw.updated_at || "",
     product: {
       id: "ms_" + code,
       name: String(raw.name || raw.product_name || raw.title || ("Product " + code)).trim(),
@@ -321,7 +338,7 @@ function mapProduct(raw, cfg) {
       category: String(cat).trim() || "General",
       isHot: true,
       image: imgList[0],
-      images: imgList.slice(0, 4),
+      images: imgList.slice(0, 3),
       reviews: []
     }
   };
@@ -331,13 +348,84 @@ function toDhakaIso(ms) {
   return new Date(ms + 6 * 3600 * 1000).toISOString().slice(0, 19) + "+06:00";
 }
 
-async function fetchMohasagorPage(page, updatedSince = "") {
-  const q = new URLSearchParams({ page: String(page) });
-  if (updatedSince) q.set("updated_since", updatedSince);
-  const res = await fetch(`/api/mohasagor?${q.toString()}`, { headers: { "x-admin-pass": ADMIN_PASS } });
-  const json = await res.json();
-  if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
-  return extractItemsAndMeta(json);
+function getWaitSecFromErr(msg, status) {
+  const m = String(msg || "").match(/(\d+)\s*(?:সেকেন্ড|sec|second)/i);
+  if (m) return Math.min(120, Math.max(15, Number(m[1]) + 4));
+  if (status === 429 || /অনেকবার|rate|too many|limit/i.test(String(msg || ""))) return 55;
+  return 0;
+}
+
+async function fetchPageWithAutoWait(page, updatedSince = "") {
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    if (stopRequested) throw new Error("ব্যবহারকারী থামিয়েছেন");
+    const q = new URLSearchParams({ page: String(page) });
+    if (updatedSince) q.set("updated_since", updatedSince);
+    const res = await fetch(`/api/mohasagor?${q.toString()}`, { headers: { "x-admin-pass": ADMIN_PASS } });
+    const json = await res.json();
+    if (res.ok && json.ok) return extractItemsAndMeta(json);
+
+    const errMsg = json.error || `HTTP ${res.status}`;
+    const waitSec = getWaitSecFromErr(errMsg, res.status);
+    if (waitSec > 0 && attempt < 6) {
+      log(`⏳ পেজ ${page}-এ লিমিট এসেছে ("${errMsg}")। ${waitSec} সেকেন্ড পর অটো আবার চেষ্টা হবে...`);
+      for (let s = waitSec; s > 0; s--) {
+        if (stopRequested) throw new Error("ব্যবহারকারী থামিয়েছেন");
+        document.getElementById("statusText").textContent = `⏳ মহাসাগরের বিরতি: ${s} সেকেন্ড পর পেজ ${page} থেকে অটো চলবে... (সাইট বন্ধ করবেন না)`;
+        await sleep(1000);
+      }
+      continue;
+    }
+    throw new Error(errMsg);
+  }
+}
+
+async function saveBatchToFirebase(rawItems, cfg, resetOldMs) {
+  if (!rawItems.length) return { total: 0, added: 0, removed: 0 };
+  const stRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
+  const store = (await stRes.json()) || {};
+  const existingProds = Array.isArray(store.products) ? store.products : Object.values(store.products || {});
+  const existingCats = Array.isArray(store.categories) ? store.categories : Object.values(store.categories || {});
+
+  const manualProds = existingProds.filter(p => !String(p.id || "").startsWith("ms_"));
+  const msMap = new Map();
+  if (!resetOldMs) {
+    existingProds.filter(p => String(p.id || "").startsWith("ms_")).forEach(p => msMap.set(p.id, p));
+  }
+
+  let added = 0, removed = 0;
+  const newCatImgMap = new Map();
+
+  for (const raw of rawItems) {
+    const mapped = mapProduct(raw, cfg);
+    if (!mapped) continue;
+    if (!mapped.available) {
+      if (msMap.has(mapped.product.id)) { msMap.delete(mapped.product.id); removed++; }
+    } else {
+      msMap.set(mapped.product.id, mapped.product);
+      added++;
+      if (cfg.autoCat && !newCatImgMap.has(mapped.product.category)) {
+        newCatImgMap.set(mapped.product.category, mapped.product.image);
+      }
+    }
+  }
+
+  if (cfg.autoCat) {
+    const hasCat = new Set(existingCats.map(c => String(c.name || "").toLowerCase()));
+    for (const [catName, catImg] of newCatImgMap.entries()) {
+      if (!hasCat.has(catName.toLowerCase())) {
+        existingCats.push({ id: "c_ms_" + Date.now() + "_" + existingCats.length, name: catName, bg: "#f8fafc", image: catImg });
+        hasCat.add(catName.toLowerCase());
+      }
+    }
+  }
+
+  const finalProds = [...manualProds, ...Array.from(msMap.values())];
+  await fetch(`${FB_URL}/store.json`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ products: finalProds, categories: existingCats, updatedAt: Date.now() })
+  });
+  return { total: finalProds.length, added, removed };
 }
 
 async function testOnePage() {
@@ -346,9 +434,9 @@ async function testOnePage() {
   document.getElementById("previewList").innerHTML = "";
   log("🔍 ১ নম্বর পেজ টেস্ট করা হচ্ছে...");
   try {
-    const { items, lastPage } = await fetchMohasagorPage(1);
-    log(`✅ সফল! মোট পেজ পাওয়া গেছে: ${lastPage}টি (প্রতি পেজে ~${items.length}টি প্রোডাক্ট)।`);
-    const previewHtml = items.slice(0, 4).map(r => mapProduct(r, cfg)).filter(Boolean).map(m => `
+    const { items, lastPage } = await fetchPageWithAutoWait(1);
+    log(`✅ সফল! মোট পেজ: ${lastPage}টি (প্রতি পেজে ~${items.length}টি প্রোডাক্ট)।`);
+    document.getElementById("previewList").innerHTML = items.slice(0, 4).map(r => mapProduct(r, cfg)).filter(Boolean).map(m => `
       <div class="p-item">
         <img src="${m.product.image}">
         <div>
@@ -357,7 +445,6 @@ async function testOnePage() {
           <small style="color:#64748b"> • ${m.product.category} • SKU: ${m.product.sku}</small>
         </div>
       </div>`).join("");
-    document.getElementById("previewList").innerHTML = previewHtml;
   } catch (e) {
     log("❌ টেস্ট ব্যর্থ: " + e.message);
   }
@@ -369,100 +456,82 @@ async function runSync(onlyUpdated) {
     alert("আগে অন্তত একবার 'আগের সব প্রোডাক্ট আনুন (Full Sync)' করুন!");
     return;
   }
+
   isRunning = true;
+  stopRequested = false;
   setButtonsDisabled(true);
   const cfg = getCurrentCfg();
   const progWrap = document.getElementById("progWrap");
   const progBar = document.getElementById("progBar");
   const stText = document.getElementById("statusText");
   progWrap.style.display = "block";
-  progBar.style.width = "2%";
+
+  let startPage = onlyUpdated ? 1 : Math.max(1, Number(document.getElementById("startPageIn").value) || 1);
+  let isFirstFreshBatch = !onlyUpdated && startPage === 1;
 
   try {
     const syncStartedAt = toDhakaIso(Date.now() - 5 * 60 * 1000);
     const updatedParam = onlyUpdated ? LAST_SYNC_ISO : "";
-    log(onlyUpdated ? `⚡ নতুন/আপডেট প্রোডাক্ট খোঁজা হচ্ছে (${updatedParam} থেকে)...` : "📥 মহাসাগর থেকে আগের সব প্রোডাক্ট আনা শুরু হচ্ছে...");
+    log(onlyUpdated ? `⚡ নতুন/আপডেট প্রোডাক্ট আনা হচ্ছে...` : `📥 পেজ ${startPage} থেকে মহাসাগর প্রোডাক্ট আনা শুরু হচ্ছে...`);
 
-    const first = await fetchMohasagorPage(1, updatedParam);
-    const totalPages = Math.max(1, first.lastPage);
-    let rawAll = [...first.items];
-    progBar.style.width = Math.round((1 / totalPages) * 100) + "%";
-    stText.textContent = `পেজ 1 / ${totalPages} লোড হয়েছে (${rawAll.length}টি প্রোডাক্ট)`;
+    const first = await fetchPageWithAutoWait(startPage, updatedParam);
+    const totalPages = Math.max(startPage, first.lastPage);
+    let batchRaw = [...first.items];
+    let totalSavedThisRun = 0;
 
-    for (let p = 2; p <= totalPages; p++) {
-      const next = await fetchMohasagorPage(p, updatedParam);
-      rawAll.push(...next.items);
+    progBar.style.width = Math.round((startPage / totalPages) * 100) + "%";
+    stText.textContent = `পেজ ${startPage} / ${totalPages} আনা হয়েছে...`;
+
+    for (let p = startPage + 1; p <= totalPages; p++) {
+      if (stopRequested) break;
+      await sleep(1400); // লিমিট কমাতে প্রতি পেজের মাঝে ছোট বিরতি
+      const next = await fetchPageWithAutoWait(p, updatedParam);
+      batchRaw.push(...next.items);
+
       progBar.style.width = Math.round((p / totalPages) * 100) + "%";
-      stText.textContent = `পেজ ${p} / ${totalPages} লোড হয়েছে (${rawAll.length}টি প্রোডাক্ট)`;
-    }
+      stText.textContent = `পেজ ${p} / ${totalPages} লোড হয়েছে...`;
 
-    log(`📦 মোট ${rawAll.length}টি প্রোডাক্ট পাওয়া গেছে। Firebase-এ সেভ হচ্ছে...`);
-
-    const stRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
-    const store = (await stRes.json()) || {};
-    const existingProds = Array.isArray(store.products) ? store.products : Object.values(store.products || {});
-    const existingCats = Array.isArray(store.categories) ? store.categories : Object.values(store.categories || {});
-
-    // আপনার নিজের ম্যানুয়াল প্রোডাক্টগুলো আলাদা রাখি যেন একটিও না হারায়
-    const manualProds = existingProds.filter(p => !String(p.id || "").startsWith("ms_"));
-    const msMap = new Map();
-    if (onlyUpdated) {
-      existingProds.filter(p => String(p.id || "").startsWith("ms_")).forEach(p => msMap.set(p.id, p));
-    }
-
-    let addedOrUpdated = 0, removed = 0;
-    const newCatImgMap = new Map();
-
-    for (const raw of rawAll) {
-      const mapped = mapProduct(raw, cfg);
-      if (!mapped) continue;
-      if (!mapped.available) {
-        if (msMap.has(mapped.product.id)) {
-          msMap.delete(mapped.product.id);
-          removed++;
-        }
-      } else {
-        msMap.set(mapped.product.id, mapped.product);
-        addedOrUpdated++;
-        if (cfg.autoCat && !newCatImgMap.has(mapped.product.category)) {
-          newCatImgMap.set(mapped.product.category, mapped.product.image);
-        }
+      // প্রতি ১০ পেজ পর পর Firebase-এ সেভ করবে
+      if (batchRaw.length >= 450 || p === totalPages) {
+        stText.textContent = `💾 পেজ ${p}/${totalPages} পর্যন্ত Firebase-এ সেভ হচ্ছে...`;
+        const res = await saveBatchToFirebase(batchRaw, cfg, isFirstFreshBatch);
+        isFirstFreshBatch = false;
+        totalSavedThisRun += res.added;
+        batchRaw = [];
+        if (!onlyUpdated) document.getElementById("startPageIn").value = p < totalPages ? p + 1 : 1;
+        log(`💾 সেভ হয়েছে (পেজ ${p}/${totalPages}) — সাইটে মোট লাইভ প্রোডাক্ট এখন: ${res.total}টি!`);
+        await loadDashboardState();
       }
     }
 
-    if (cfg.autoCat) {
-      const hasCat = new Set(existingCats.map(c => String(c.name || "").toLowerCase()));
-      for (const [catName, catImg] of newCatImgMap.entries()) {
-        if (!hasCat.has(catName.toLowerCase())) {
-          existingCats.push({ id: "c_ms_" + Date.now() + "_" + existingCats.length, name: catName, bg: "#f8fafc", image: catImg });
-          hasCat.add(catName.toLowerCase());
-        }
-      }
+    // যদি প্রথম পেজেই শেষ হয় বা বাকি কিছু থাকে
+    if (batchRaw.length > 0) {
+      const res = await saveBatchToFirebase(batchRaw, cfg, isFirstFreshBatch);
+      totalSavedThisRun += res.added;
+      log(`💾 সেভ হয়েছে — সাইটে মোট লাইভ প্রোডাক্ট এখন: ${res.total}টি!`);
     }
 
-    const finalProds = [...manualProds, ...Array.from(msMap.values())];
-    await fetch(`${FB_URL}/store.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ products: finalProds, categories: existingCats, updatedAt: Date.now() })
-    });
-
-    LAST_SYNC_ISO = syncStartedAt;
-    const nowTxt = new Date().toLocaleString("bn-BD");
-    await fetch(`${FB_URL}/mohasagorConfig.json`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.assign(cfg, { lastSyncIso: LAST_SYNC_ISO, lastSyncText: nowTxt }))
-    });
-
-    stText.textContent = `✅ সম্পন্ন! ${addedOrUpdated}টি প্রোডাক্ট আপডেট হয়েছে${removed ? `, ${removed}টি স্টক-আউট সরানো হয়েছে` : ""}।`;
-    log(`✅ Firebase আপডেট সম্পন্ন! মোট লাইভ প্রোডাক্ট: ${finalProds.length}টি।`);
+    if (!stopRequested) {
+      LAST_SYNC_ISO = syncStartedAt;
+      const nowTxt = new Date().toLocaleString("bn-BD");
+      await fetch(`${FB_URL}/mohasagorConfig.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign(cfg, { lastSyncIso: LAST_SYNC_ISO, lastSyncText: nowTxt }))
+      });
+      if (!onlyUpdated) document.getElementById("startPageIn").value = 1;
+      stText.textContent = `✅ সম্পূর্ণ সফল! ${totalSavedThisRun}টি প্রোডাক্ট আপনার সাইটে লাইভ হয়ে গেছে!`;
+      log(`🎉 পুরো কাজ সম্পন্ন! আপনার মেইন সাইট এখন চেক করতে পারেন।`);
+    } else {
+      stText.textContent = `⏹️ থামানো হয়েছে। পরেরবার শুরুর পেজ ${document.getElementById("startPageIn").value} থেকেই চলবে।`;
+    }
     await loadDashboardState();
   } catch (e) {
     stText.textContent = "❌ সমস্যা হয়েছে: " + e.message;
     log("❌ এরর: " + e.message);
   } finally {
     isRunning = false;
+    stopRequested = false;
     setButtonsDisabled(false);
   }
 }
@@ -493,6 +562,7 @@ function setButtonsDisabled(flag) {
   ["btnTest", "btnFull", "btnNew", "btnClear"].forEach(id => {
     document.getElementById(id).disabled = flag;
   });
+  document.getElementById("btnStop").style.display = flag ? "inline-flex" : "none";
 }
 </script>
 </body>
