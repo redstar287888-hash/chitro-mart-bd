@@ -26,6 +26,7 @@
     .btn-blue { background: #0284c7; color: #fff; }
     .btn-amber { background: #f59e0b; color: #0f172a; }
     .btn-purple { background: #7c3aed; color: #fff; }
+    .btn-teal { background: #0d9488; color: #fff; }
     .btn-red { background: #ef4444; color: #fff; }
     .btn:disabled { opacity: .6; cursor: not-allowed; }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
@@ -87,9 +88,9 @@
         <div>
           <label>Smart Rounding</label>
           <select id="cfgRound">
+            <option value="none">একদম Exact (আসল দাম)</option>
             <option value="9">শেষ ডিজিট ৯ (যেমন ৭৪৯)</option>
             <option value="10">১০-এর গুণিতক (যেমন ৭৫০)</option>
-            <option value="none">একদম Exact</option>
           </select>
         </div>
       </div>
@@ -118,6 +119,7 @@
         <button class="btn btn-green" id="btnFull" onclick="runSync(false)">📥 আগের সব প্রোডাক্ট আনুন (Full Sync)</button>
         <button class="btn btn-amber" id="btnNew" onclick="runSync(true)">⚡ নতুন ও আপডেট প্রোডাক্ট আনুন</button>
         <button class="btn btn-purple" id="btnFixCat" onclick="fixBrokenCategories()">🔧 ভাঙা ক্যাটাগরি ঠিক করুন (')</button>
+        <button class="btn btn-teal" id="btnFixPrice" onclick="fixOneTakaPrices()">💰 ১ টাকা ও Old Price ঠিক করুন</button>
         <button class="btn btn-red" id="btnStop" onclick="stopNow()" style="display:none">⏹️ থামান</button>
         <button class="btn btn-red" id="btnClear" onclick="removeAllMohasagor()">🗑️ মহাসাগর প্রোডাক্ট সরান</button>
       </div>
@@ -235,30 +237,38 @@ async function saveConfigOnly() {
 function calcPrice(buy, suggested, cfg) {
   let sell = 0;
   if (cfg.mode === "suggested" && suggested > 0) {
-    sell = suggested;
-  } else if (buy > 0) {
-    if (cfg.mode === "fixed") sell = buy + cfg.val;
-    else if (cfg.mode === "pct") sell = buy * (1 + cfg.val / 100);
-    else if (cfg.mode === "slab") {
-      const rules = (cfg.slabs || "").split(",").map(s => s.trim()).filter(Boolean);
-      for (const r of rules) {
-        const [lim, adj] = r.split(":").map(x => x.trim());
-        if (!lim || !adj) continue;
-        if (lim.toLowerCase() === "max" || buy <= Number(lim)) {
-          sell = adj.endsWith("%") ? buy * (1 + parseFloat(adj) / 100) : buy + parseFloat(adj);
-          break;
-        }
-      }
-      if (!sell) sell = buy + 250;
-    }
+    sell = Math.round(suggested);
   } else {
-    sell = suggested || 100;
+    if (buy > 0) {
+      if (cfg.mode === "fixed") sell = buy + cfg.val;
+      else if (cfg.mode === "pct") sell = buy * (1 + cfg.val / 100);
+      else if (cfg.mode === "slab") {
+        const rules = (cfg.slabs || "").split(",").map(s => s.trim()).filter(Boolean);
+        for (const r of rules) {
+          const [lim, adj] = r.split(":").map(x => x.trim());
+          if (!lim || !adj) continue;
+          if (lim.toLowerCase() === "max" || buy <= Number(lim)) {
+            sell = adj.endsWith("%") ? buy * (1 + parseFloat(adj) / 100) : buy + parseFloat(adj);
+            break;
+          }
+        }
+        if (!sell) sell = buy + 250;
+      }
+    } else {
+      sell = suggested || 100;
+    }
+    sell = Math.max(10, Math.round(sell));
+    if (cfg.round === "10") sell = Math.round(sell / 10) * 10;
+    else if (cfg.round === "9") sell = Math.max(9, Math.round(sell / 10) * 10 - 1);
   }
-  sell = Math.max(10, Math.round(sell));
-  if (cfg.round === "10") sell = Math.round(sell / 10) * 10;
-  else if (cfg.round === "9") sell = Math.max(9, Math.round(sell / 10) * 10 - 1);
 
-  let oldPrice = suggested > sell ? Math.round(suggested) : (cfg.oldPct > 0 ? Math.round((sell * (1 + cfg.oldPct / 100)) / 10) * 10 : null);
+  sell = Math.max(10, Math.round(sell));
+  let oldPrice = null;
+  if (cfg.mode !== "suggested" && suggested > sell + 10) {
+    oldPrice = Math.round(suggested);
+  } else if (cfg.oldPct > 0) {
+    oldPrice = Math.round((sell * (1 + cfg.oldPct / 100)) / 10) * 10;
+  }
   if (oldPrice && oldPrice <= sell) oldPrice = null;
   return { price: sell, oldPrice };
 }
@@ -471,8 +481,49 @@ async function fixBrokenCategories() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ products: prods, categories: cleanCats, updatedAt: Date.now() })
     });
-    stText.textContent = `✅ ঠিক হয়ে গেছে! এখন আপনার মেইন সাইট রিফ্রেশ করে Men's / Women's / Others চেক করুন!`;
+    stText.textContent = `✅ ক্যাটাগরি ঠিক হয়ে গেছে! মেইন সাইট রিফ্রেশ করে দেখুন।`;
     log(`🔧 ${fixed}টি জায়গায় (') সরিয়ে ক্যাটাগরি ঠিক করা হয়েছে।`);
+    await loadDashboardState();
+  } catch (e) {
+    stText.textContent = "❌ সমস্যা: " + e.message;
+  } finally {
+    isRunning = false;
+    setButtonsDisabled(false);
+  }
+}
+
+async function fixOneTakaPrices() {
+  if (isRunning) return;
+  isRunning = true;
+  setButtonsDisabled(true);
+  const cfg = getCurrentCfg();
+  const stText = document.getElementById("statusText");
+  stText.textContent = "💰 সব প্রোডাক্টের ১ টাকা ও Old Price ঠিক করা হচ্ছে...";
+  try {
+    const stRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
+    const store = (await stRes.json()) || {};
+    const prods = Array.isArray(store.products) ? store.products : Object.values(store.products || {});
+    let fixed = 0;
+
+    prods.forEach(p => {
+      if (!String(p.id || "").startsWith("ms_")) return;
+      const price = Number(p.price) || 0;
+      const oldP = Number(p.oldPrice) || 0;
+      if (oldP > price && (oldP - price) <= 5) {
+        p.price = oldP;
+        p.oldPrice = cfg.oldPct > 0 ? Math.round((p.price * (1 + cfg.oldPct / 100)) / 10) * 10 : null;
+        if (p.oldPrice && p.oldPrice <= p.price) p.oldPrice = null;
+        fixed++;
+      }
+    });
+
+    await fetch(`${FB_URL}/store.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ products: prods, updatedAt: Date.now() })
+    });
+    stText.textContent = `✅ ${fixed}টি প্রোডাক্টের ১ টাকা ও Old Price ঠিক হয়ে গেছে! মেইন সাইট রিফ্রেশ করুন।`;
+    log(`💰 ${fixed}টি প্রোডাক্টের দাম আসল দামে (যেমন 689 -> 690, Old Price +${cfg.oldPct}%) ঠিক করা হয়েছে।`);
     await loadDashboardState();
   } catch (e) {
     stText.textContent = "❌ সমস্যা: " + e.message;
@@ -611,7 +662,7 @@ async function removeAllMohasagor() {
 }
 
 function setButtonsDisabled(flag) {
-  ["btnTest", "btnFull", "btnNew", "btnFixCat", "btnClear"].forEach(id => {
+  ["btnTest", "btnFull", "btnNew", "btnFixCat", "btnFixPrice", "btnClear"].forEach(id => {
     document.getElementById(id).disabled = flag;
   });
   document.getElementById("btnStop").style.display = flag ? "inline-flex" : "none";
