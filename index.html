@@ -7196,6 +7196,65 @@
   }
   function removeTyping() { document.getElementById('cmpTypingNode')?.remove(); }
 
+ const cmpAudio = new Audio();
+
+  function getBestBengaliVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    return (
+      voices.find(v => /bn[-_]?bd/i.test(v.lang)) ||
+      voices.find(v => /bn[-_]?in/i.test(v.lang)) ||
+      voices.find(v => /^bn/i.test(v.lang)) ||
+      voices.find(v => /bengali|bangla|বাংলা/i.test(v.name || '')) ||
+      null
+    );
+  }
+
+  function cleanTextForBanglaSpeech(t) {
+    return String(t || '')
+      .replace(/[*_`#📞🎙️⌚🧥👖💸🚚📍✨]/g, '')
+      .replace(/৳/g, ' টাকা ')
+      .replace(/\bDetails\b/gi, 'বিস্তারিত')
+      .replace(/\bOrder\b/gi, 'অর্ডার')
+      .replace(/\bWatch\b/gi, 'ঘড়ি')
+      .replace(/\bHoodie\b/gi, 'হুডি')
+      .replace(/\bPant\b/gi, 'প্যান্ট')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function splitBanglaChunks(text, maxLen = 175) {
+    const parts = text.split(/(?<=[।!?.,])\s+/);
+    const chunks = [];
+    let cur = '';
+    for (const p of parts) {
+      if ((cur + ' ' + p).trim().length <= maxLen) {
+        cur = (cur + ' ' + p).trim();
+      } else {
+        if (cur) chunks.push(cur);
+        cur = p.slice(0, maxLen);
+      }
+    }
+    if (cur) chunks.push(cur);
+    return chunks.length ? chunks : [text.slice(0, maxLen)];
+  }
+
+  function playCloudBanglaTTS(speechText, onDone) {
+    if (!AI_WORKER_URL) { onDone(); return; }
+    const chunks = splitBanglaChunks(speechText);
+    let idx = 0;
+    const playNext = () => {
+      if (!isCallActive || isSpeakerMuted || idx >= chunks.length) { onDone(); return; }
+      const url = `${AI_WORKER_URL}?tts=${encodeURIComponent(chunks[idx])}`;
+      idx++;
+      cmpAudio.src = url;
+      cmpAudio.onended = playNext;
+      cmpAudio.onerror = playNext;
+      cmpAudio.play().catch(onDone);
+    };
+    playNext();
+  }
+
   function speakReply(text, afterDone) {
     clearTimeout(speakFallbackTimer);
     if (!isCallActive) return;
@@ -7208,39 +7267,45 @@
       else startListeningLoop();
     };
 
-    if (isSpeakerMuted || !('speechSynthesis' in window)) {
+    if (isSpeakerMuted) {
       if (typeof afterDone === 'function') setTimeout(finishSpeaking, 900);
       else startListeningLoop();
       return;
     }
 
+    const speechText = cleanTextForBanglaSpeech(text);
     isBotSpeaking = true;
     try { if (recognition) recognition.abort(); } catch (e) {}
-    setPanelState('speaking', 'কথা বলছে...');
+    try { cmpAudio.pause(); } catch (e) {}
+    setPanelState('speaking', 'বাংলায় কথা বলছে...');
+
+    const bnVoice = getBestBengaliVoice();
+
+    // যদি ব্রাউজারে বাংলা ভয়েস না থাকে (যেমন Windows Chrome), তাহলে Cloudflare বাংলা অডিও চালাবে!
+    if (!bnVoice) {
+      playCloudBanglaTTS(speechText, finishSpeaking);
+      return;
+    }
 
     try {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'bn-BD';
-      utter.rate = 1.05;
-      utter.pitch = 1.1;
-
-      const voices = window.speechSynthesis.getVoices();
-      const bnVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('bn'));
-      if (bnVoice) utter.voice = bnVoice;
+      const utter = new SpeechSynthesisUtterance(speechText);
+      utter.voice = bnVoice;
+      utter.lang = bnVoice.lang || 'bn-BD';
+      utter.rate = 1.03;
+      utter.pitch = 1.08;
 
       utter.onend = finishSpeaking;
-      utter.onerror = finishSpeaking;
+      utter.onerror = () => playCloudBanglaTTS(speechText, finishSpeaking);
       window.speechSynthesis.speak(utter);
 
-      const maxWait = Math.min(13000, Math.max(2400, text.length * 100));
+      const maxWait = Math.min(14000, Math.max(2500, speechText.length * 105));
       speakFallbackTimer = setTimeout(finishSpeaking, maxWait);
     } catch (e) {
-      speakFallbackTimer = setTimeout(finishSpeaking, 1500);
+      playCloudBanglaTTS(speechText, finishSpeaking);
     }
-  }
-
-  function startListeningLoop() {
+  }  
+    {
     clearTimeout(restartTimer);
     if (!isCallActive || isBotSpeaking || isMicMuted) {
       if (isMicMuted && isCallActive) setPanelState('', 'মাইক মিউট করা আছে');
