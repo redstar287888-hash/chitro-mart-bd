@@ -25,6 +25,7 @@
     .btn-green { background: #0ea646; color: #fff; }
     .btn-blue { background: #0284c7; color: #fff; }
     .btn-amber { background: #f59e0b; color: #0f172a; }
+    .btn-purple { background: #7c3aed; color: #fff; }
     .btn-red { background: #ef4444; color: #fff; }
     .btn:disabled { opacity: .6; cursor: not-allowed; }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
@@ -116,6 +117,7 @@
         <button class="btn btn-blue" id="btnTest" onclick="testOnePage()">🔍 ১ পেজ টেস্ট করুন</button>
         <button class="btn btn-green" id="btnFull" onclick="runSync(false)">📥 আগের সব প্রোডাক্ট আনুন (Full Sync)</button>
         <button class="btn btn-amber" id="btnNew" onclick="runSync(true)">⚡ নতুন ও আপডেট প্রোডাক্ট আনুন</button>
+        <button class="btn btn-purple" id="btnFixCat" onclick="fixBrokenCategories()">🔧 ভাঙা ক্যাটাগরি ঠিক করুন (')</button>
         <button class="btn btn-red" id="btnStop" onclick="stopNow()" style="display:none">⏹️ থামান</button>
         <button class="btn btn-red" id="btnClear" onclick="removeAllMohasagor()">🗑️ মহাসাগর প্রোডাক্ট সরান</button>
       </div>
@@ -135,6 +137,7 @@ let isRunning = false;
 let stopRequested = false;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const cleanTextSafe = s => String(s || "").replace(/['"`\\]/g, "").replace(/\s+/g, " ").trim();
 
 function log(msg) {
   const b = document.getElementById("logBox");
@@ -291,8 +294,9 @@ function extractItemsAndMeta(apiJson) {
 }
 
 function mapProduct(raw, cfg) {
-  const code = String(raw.product_code ?? raw.code ?? raw.sku ?? raw.id ?? "").trim();
-  if (!code) return null;
+  const rawCode = String(raw.product_code ?? raw.code ?? raw.sku ?? raw.id ?? "").trim();
+  const safeCode = rawCode.replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!safeCode) return null;
   const available = raw.available !== false && raw.available !== 0 && raw.status !== 0 && raw.status !== "inactive";
   const buy = Number(raw.sale_price ?? raw.reseller_price ?? raw.wholesale_price ?? 0);
   const sug = Number(raw.price ?? raw.regular_price ?? raw.retail_price ?? 0);
@@ -319,23 +323,24 @@ function mapProduct(raw, cfg) {
       .join(", ");
   }
 
-  const cat = (raw.category && (raw.category.name || raw.category.category_name)) ||
-              raw.category_name ||
-              (typeof raw.category === "string" ? raw.category : "") ||
-              "General";
+  const rawCat = (raw.category && (raw.category.name || raw.category.category_name)) ||
+                 raw.category_name ||
+                 (typeof raw.category === "string" ? raw.category : "") ||
+                 "General";
+  const cat = cleanTextSafe(rawCat) || "General";
 
   return {
     available,
     product: {
-      id: "ms_" + code,
-      name: String(raw.name || raw.product_name || raw.title || ("Product " + code)).trim(),
-      sku: code.toUpperCase(),
+      id: "ms_" + safeCode,
+      name: String(raw.name || raw.product_name || raw.title || ("Product " + safeCode)).trim(),
+      sku: safeCode.toUpperCase(),
       shortSpec: sizes ? `Sizes: ${sizes}` : (available ? "In Stock" : "Out of Stock"),
       sizes,
       spec: stripHtml(raw.details || raw.description || raw.product_details || raw.short_description || ""),
       price,
       oldPrice,
-      category: String(cat).trim() || "General",
+      category: cat,
       isHot: true,
       image: imgList[0],
       images: imgList.slice(0, 3),
@@ -410,7 +415,7 @@ async function saveBatchToFirebase(rawItems, cfg, resetOldMs) {
   }
 
   if (cfg.autoCat) {
-    const hasCat = new Set(existingCats.map(c => String(c.name || "").toLowerCase()));
+    const hasCat = new Set(existingCats.map(c => cleanTextSafe(c.name).toLowerCase()));
     for (const [catName, catImg] of newCatImgMap.entries()) {
       if (!hasCat.has(catName.toLowerCase())) {
         existingCats.push({ id: "c_ms_" + Date.now() + "_" + existingCats.length, name: catName, bg: "#f8fafc", image: catImg });
@@ -426,6 +431,55 @@ async function saveBatchToFirebase(rawItems, cfg, resetOldMs) {
     body: JSON.stringify({ products: finalProds, categories: existingCats, updatedAt: Date.now() })
   });
   return { total: finalProds.length, added, removed };
+}
+
+async function fixBrokenCategories() {
+  if (isRunning) return;
+  isRunning = true;
+  setButtonsDisabled(true);
+  const stText = document.getElementById("statusText");
+  stText.textContent = "🔧 ভাঙা ক্যাটাগরিগুলো ঠিক করা হচ্ছে...";
+  try {
+    const stRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
+    const store = (await stRes.json()) || {};
+    const prods = Array.isArray(store.products) ? store.products : Object.values(store.products || {});
+    const cats = Array.isArray(store.categories) ? store.categories : Object.values(store.categories || {});
+
+    let fixed = 0;
+    prods.forEach(p => {
+      const oldC = p.category || "";
+      const newC = cleanTextSafe(oldC) || "General";
+      if (oldC !== newC) { p.category = newC; fixed++; }
+      if (p.id && /['"`\\]/.test(p.id)) p.id = p.id.replace(/['"`\\]/g, "");
+    });
+
+    const seen = new Set();
+    const cleanCats = [];
+    cats.forEach(c => {
+      const oldN = c.name || "";
+      const newN = cleanTextSafe(oldN);
+      if (oldN !== newN) fixed++;
+      c.name = newN;
+      if (newN && !seen.has(newN.toLowerCase())) {
+        seen.add(newN.toLowerCase());
+        cleanCats.push(c);
+      }
+    });
+
+    await fetch(`${FB_URL}/store.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ products: prods, categories: cleanCats, updatedAt: Date.now() })
+    });
+    stText.textContent = `✅ ঠিক হয়ে গেছে! এখন আপনার মেইন সাইট রিফ্রেশ করে Men's / Women's / Others চেক করুন!`;
+    log(`🔧 ${fixed}টি জায়গায় (') সরিয়ে ক্যাটাগরি ঠিক করা হয়েছে।`);
+    await loadDashboardState();
+  } catch (e) {
+    stText.textContent = "❌ সমস্যা: " + e.message;
+  } finally {
+    isRunning = false;
+    setButtonsDisabled(false);
+  }
 }
 
 async function testOnePage() {
@@ -484,14 +538,13 @@ async function runSync(onlyUpdated) {
 
     for (let p = startPage + 1; p <= totalPages; p++) {
       if (stopRequested) break;
-      await sleep(1400); // লিমিট কমাতে প্রতি পেজের মাঝে ছোট বিরতি
+      await sleep(1400);
       const next = await fetchPageWithAutoWait(p, updatedParam);
       batchRaw.push(...next.items);
 
       progBar.style.width = Math.round((p / totalPages) * 100) + "%";
       stText.textContent = `পেজ ${p} / ${totalPages} লোড হয়েছে...`;
 
-      // প্রতি ১০ পেজ পর পর Firebase-এ সেভ করবে
       if (batchRaw.length >= 450 || p === totalPages) {
         stText.textContent = `💾 পেজ ${p}/${totalPages} পর্যন্ত Firebase-এ সেভ হচ্ছে...`;
         const res = await saveBatchToFirebase(batchRaw, cfg, isFirstFreshBatch);
@@ -504,7 +557,6 @@ async function runSync(onlyUpdated) {
       }
     }
 
-    // যদি প্রথম পেজেই শেষ হয় বা বাকি কিছু থাকে
     if (batchRaw.length > 0) {
       const res = await saveBatchToFirebase(batchRaw, cfg, isFirstFreshBatch);
       totalSavedThisRun += res.added;
@@ -559,7 +611,7 @@ async function removeAllMohasagor() {
 }
 
 function setButtonsDisabled(flag) {
-  ["btnTest", "btnFull", "btnNew", "btnClear"].forEach(id => {
+  ["btnTest", "btnFull", "btnNew", "btnFixCat", "btnClear"].forEach(id => {
     document.getElementById(id).disabled = flag;
   });
   document.getElementById("btnStop").style.display = flag ? "inline-flex" : "none";
