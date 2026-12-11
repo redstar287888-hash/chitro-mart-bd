@@ -6101,54 +6101,40 @@
 })();
 </script>
 <!-- ================= END EMAIL OTP SIGNUP + BD 7-SIM VALIDATION PATCH ================= -->
-<!-- ================= CHITRO MART BD: ULTRA-FAST SPEED & PAGINATION BOOSTER ================= -->
+ <!-- ================= CHITRO MART BD: AUTO-LOAD (INFINITE SCROLL) SPEED BOOSTER ================= -->
 <style>
-  /* লোড মোর বাটন ও মসৃণ প্রোডাক্ট স্ক্রল */
-  .cm-load-more-wrap {
+  /* অটো লোডার অ্যানিমেশন */
+  .cm-auto-loader-wrap {
     grid-column: 1 / -1;
     text-align: center;
-    padding: 24px 0 16px;
+    padding: 20px 0 30px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 6px;
   }
-  .cm-load-more-btn {
-    background: linear-gradient(135deg, var(--navy), #064e3b);
-    color: #fff;
-    border: 1.5px solid var(--primary);
-    padding: 12px 28px;
-    border-radius: 50px;
-    font-size: 14px;
+  .cm-auto-spin {
+    color: var(--primary);
+    font-size: 20px;
+  }
+  .cm-auto-txt {
+    font-size: 12.5px;
     font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 6px 18px rgba(7, 19, 31, 0.15);
-    transition: 0.2s ease;
-  }
-  .cm-load-more-btn:hover {
-    background: var(--primary);
-    border-color: #fff;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(14, 166, 70, 0.28);
-  }
-  .cm-page-count-badge {
-    font-size: 12px;
     color: var(--muted);
-    font-weight: 600;
   }
 </style>
 
 <script>
-(function initChitroSpeedBooster() {
+(function initChitroAutoScrollBooster() {
   const IDB_NAME = "chitro_speed_db_v1";
   const IDB_STORE = "store_cache";
-  const PAGE_SIZE = 24; // প্রথমে ২৪টি প্রোডাক্ট দেখাবে, স্ক্রল বা ক্লিকে পরের ২৪টি আসবে
+  const PAGE_SIZE = 24; // প্রতি ধাপে ২৪টি করে অটো লোড হবে
   let renderedCount = PAGE_SIZE;
+  let autoScrollObserver = null;
+  let isLoadingNext = false;
 
-  // ১. ব্রাউজারের IndexedDB ডেটাবেস (যেখানে ৩,০০০ প্রোডাক্ট সুরক্ষিত থাকে, মেমোরি শেষ হয় না)
+  // ১. IndexedDB ডেটাবেস
   function openIdb() {
     return new Promise((resolve) => {
       if (!window.indexedDB) return resolve(null);
@@ -6184,7 +6170,7 @@
     } catch (e) {}
   }
 
-  // ২. সুপারফাস্ট renderProducts: একসাথে ৩০০০ বক্স না বানিয়ে প্রথমে মাত্র ২৪টি বানাবে
+  // ২. অটো রেন্ডারার (বাটন ছাড়া)
   window.renderProducts = function() {
     const c = $('productContainer');
     if (!c) return;
@@ -6210,7 +6196,6 @@
       return;
     }
 
-    // ফিল্টার বা সার্চ করলে আবার ১ নম্বর পেজ (২৪টি) থেকে শুরু হবে
     const displayList = list.slice(0, renderedCount);
 
     c.innerHTML = displayList.map((p, idx) => {
@@ -6220,7 +6205,6 @@
       const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
       const revs = p.reviews || [];
       const avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
-      // প্রথম ৪টি ছবি সাথে সাথে লোড হবে, বাকি সব স্ক্রল করার সাথে সাথে (Lazy Load)
       const imgAttrs = idx < 4 ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
       const autoAlt = esc(`${p.name || 'Product'} - CHITRO MART BD`);
 
@@ -6235,24 +6219,39 @@
         <div class="card-btn-row"><button class="btn-details" onclick="openDetailsModal('${p.id}')"><i class="fa-solid fa-circle-info"></i> Details</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')"><i class="fa-solid fa-bolt"></i> Order Now</button></div></div>`;
     }).join('');
 
-    // যদি আরও প্রোডাক্ট বাকি থাকে, তবে সুন্দর "আরও পণ্য দেখুন" বাটন দেখাবে
+    // যদি আরও প্রোডাক্ট বাকি থাকে, তাহলে নিচে অদৃশ্য অটো-সেন্সর (Sentinel) বসাবে
     if (list.length > renderedCount) {
       c.innerHTML += `
-        <div class="cm-load-more-wrap">
-          <button type="button" class="cm-load-more-btn" onclick="cmLoadMoreProducts()">
-            <i class="fa-solid fa-angles-down"></i> আরও পণ্য দেখুন (${list.length - renderedCount}টি বাকি)
-          </button>
-          <span class="cm-page-count-badge">মোট ${list.length}টির মধ্যে ${renderedCount}টি প্রদর্শিত</span>
+        <div class="cm-auto-loader-wrap" id="cmAutoSentinel">
+          <i class="fa-solid fa-circle-notch fa-spin cm-auto-spin"></i>
+          <span class="cm-auto-txt">আরও পণ্য লোড হচ্ছে... (${renderedCount} / ${list.length})</span>
         </div>`;
+      setupAutoScrollObserver();
     }
   };
 
-  window.cmLoadMoreProducts = function() {
-    renderedCount += PAGE_SIZE;
-    renderProducts();
-  };
+  // ৩. নিচে পৌঁছানোর আগেই (৪০০ পিক্সেল আগেই) অটো লোড করে দেবে
+  function setupAutoScrollObserver() {
+    if (autoScrollObserver) autoScrollObserver.disconnect();
+    const target = document.getElementById("cmAutoSentinel");
+    if (!target) return;
 
-  // সার্চ বা ক্যাটাগরি বদলালে আবার প্রথম ২৪টি থেকে শুরু হবে
+    autoScrollObserver = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && !isLoadingNext) {
+        isLoadingNext = true;
+        // মসৃণ অভিজ্ঞতার জন্য সামান্য বিরতি দিয়ে পরের ২৪টি আনবে
+        setTimeout(() => {
+          renderedCount += PAGE_SIZE;
+          renderProducts();
+          isLoadingNext = false;
+        }, 150);
+      }
+    }, { rootMargin: "450px" }); // কাস্টমার নিচে পৌঁছানোর ৪৫০px আগেই টের পেয়ে লোড করবে
+
+    autoScrollObserver.observe(target);
+  }
+
+  // ফিল্টার বা সার্চ করলে আবার ১ নম্বর পেজ থেকে শুরু হবে
   const _origFilterByCat = window.filterByCategory;
   window.filterByCategory = function(c) {
     renderedCount = PAGE_SIZE;
@@ -6269,9 +6268,8 @@
     _origHandleSearch();
   };
 
-  // ৩. ফাস্ট ক্লাউড সিঙ্ক: Cloudflare Edge Cache API (/api/store) ব্যবহার করবে
+  // ৪. ফাস্ট ক্লাউড সিঙ্ক
   window.loadStoreFromCloud = async function() {
-    // আগে মেমোরি থেকে সাথে সাথে ২৪টি প্রোডাক্ট সামনে ফুটিয়ে তুলবে (০ সেকেন্ডে!)
     const cachedIdb = await idbGet("store_data");
     if (cachedIdb && cachedIdb.products && cachedIdb.products.length) {
       storeData = cachedIdb;
@@ -6281,7 +6279,6 @@
     }
 
     try {
-      // প্রথমে আমাদের বানানো ফাস্ট Cloudflare Edge Endpoint চেষ্টা করবে
       let res = await fetch(`/api/store?t=${Date.now()}`);
       if (!res.ok) res = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
       
@@ -6301,11 +6298,10 @@
     hasCloudLoaded = true;
   };
 
-  // ৪. সোশ্যাল প্রুফ অপটিমাইজেশন (পুরো ডাটাবেস ডাউনলোড করে সাইট স্লো করা বন্ধ করবে)
+  // ৫. লাইটওয়েট সোশ্যাল প্রুফ
   window.startSocialProof = async function() {
     let orders = [];
     try {
-      // পুরো ডাটাবেসের বদলে শুধু হালকা তালিকা আনবে
       const r = await fetch(`${FB_URL}/orders.json?shallow=true`);
       const keys = Object.keys((await r.json()) || {}).slice(-6);
       for (const k of keys) {
@@ -6338,7 +6334,6 @@
     setInterval(showNext, 25000);
   };
 
-  // পেজ লোড হলে প্রথম রেন্ডার করবে
   renderProducts();
 })();
 </script>
