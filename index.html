@@ -7644,6 +7644,7 @@
     try { if (recognition) recognition.abort(); } catch (e) {}
     if (!skipAudio && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (e) {}
+        if (!skipAudio) { try { cmpAudio.pause(); cmpAudio.currentTime = 0; } catch (e) {} }
     }
     if (elPanel()) elPanel().classList.remove('active', 'listening', 'speaking');
     if (elLauncher()) elLauncher().style.display = 'flex';
@@ -7672,6 +7673,7 @@
       btn.innerHTML = isSpeakerMuted ? '<i class="fa-solid fa-volume-xmark"></i>' : '<i class="fa-solid fa-volume-high"></i>';
     }
     if (isSpeakerMuted && 'speechSynthesis' in window) {
+        try { cmpAudio.pause(); cmpAudio.currentTime = 0; } catch (e) {}
       try { window.speechSynthesis.cancel(); } catch (e) {}
       isBotSpeaking = false;
       startListeningLoop();
