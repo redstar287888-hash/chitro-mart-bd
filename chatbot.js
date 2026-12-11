@@ -1,4 +1,4 @@
-(function initChitroUnlimitedAI() {
+(function initChitroBulletproofAI() {
   if (window.__CMP_PRO_LOADED__) return;
   window.__CMP_PRO_LOADED__ = true;
 
@@ -145,7 +145,7 @@
       </div>
       <div class="cmp-body" id="cmpBody"></div>
       <div class="cmp-heard" id="cmpHeard"></div>
-      <form class="cmp-foot" id="cmpFootForm"><input type="text" id="cmpInput" placeholder="যেভাবে খুশি বাংলা বা Banglish-এ লিখুন..." autocomplete="off"><button type="submit" class="cmp-send-btn"><i class="fa-solid fa-paper-plane"></i></button></form>`;
+      <form class="cmp-foot" id="cmpFootForm"><input type="text" id="cmpInput" placeholder="যেভাবে খুশি লিখুন বা বলুন..." autocomplete="off"><button type="submit" class="cmp-send-btn"><i class="fa-solid fa-paper-plane"></i></button></form>`;
 
     document.body.appendChild(launcher);
     document.body.appendChild(panel);
@@ -169,105 +169,80 @@
   const safeEsc = (s) => (typeof esc === 'function' ? esc(s) : String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])));
   const safePrice = (n) => (typeof formatPrice === 'function' ? formatPrice(n) : Number(n || 0).toLocaleString('en-IN'));
 
-  /* মিনিমাল ফোনেটিক ও ফাজি সার্চ: AI নিজেই সব বুঝবে, কোনো শব্দের গণ্ডি নেই */
-  const BASIC_TRANSLIT = {
-    'ঘড়ি':'watch','ঘড়ি':'watch','ঘরি':'watch','গড়ি':'watch','গড়ি':'watch','ghori':'watch','ghory':'watch','gori':'watch','ওয়াচ':'watch','ওয়াচ':'watch',
-    'হুডি':'hoodie','হুদি':'hoodie','উডি':'hoodie','hudi':'hoodie','hudie':'hoodie','জ্যাকেট':'jacket','jaket':'jacket','শীতের':'winter','shiter':'winter',
-    'প্যান্ট':'pant','পেন্ট':'pant','গ্যাবার্ডিন':'gabardine','জুতা':'shoe','juta':'shoe','jota':'shoe','পাঞ্জাবি':'panjabi','পাঞ্জাবী':'panjabi',
-    'শাড়ি':'saree','shari':'saree','ব্যাগ':'bag','হেডফোন':'headphone','ইয়ারবাডস':'earbuds','ট্রিমার':'trimmer','বাচ্চা':'baby','baccha':'baby','babuder':'baby',
-    'quertex':'quartz','quarts':'quartz','quarz':'quartz','কোয়ার্টজ':'quartz','রোলেক্স':'rolex','ক্যাসিও':'casio','ওলেভস':'olevs'
+  // অল-ইন-ওয়ান মাল্টি-ল্যাঙ্গুয়েজ ডিকশনারি
+  const PRODUCT_MAP = {
+    'ঘড়ি':'watch','ঘড়ি':'watch','ঘরি':'watch','গড়ি':'watch','গড়ি':'watch','ghori':'watch','ghory':'watch','gori':'watch','ওয়াচ':'watch','ওয়াচ':'watch','watch':'watch','watches':'watch','smartwatch':'watch','smart watch':'watch',
+    'হুডি':'hoodie','হুদি':'hoodie','উডি':'hoodie','hudi':'hoodie','hudie':'hoodie','hoody':'hoodie','hoodie':'hoodie','জ্যাকেট':'jacket','jaket':'jacket','jacket':'jacket','শীতের':'winter','shiter':'winter','winter':'winter','sweater':'winter',
+    'প্যান্ট':'pant','পেন্ট':'pant','pant':'pant','pants':'pant','trouser':'pant','ট্রাউজার':'pant','জিন্স':'pant','jeans':'pant','গ্যাবার্ডিন':'pant','gabardine':'pant',
+    'শার্ট':'shirt','shirt':'shirt','tshirt':'shirt','টিশার্ট':'shirt','পাঞ্জাবি':'panjabi','পাঞ্জাবী':'panjabi','panjabi':'panjabi','punjabi':'panjabi','কাতুয়া':'katua','katua':'katua',
+    'জুতা':'shoe','juta':'shoe','shoe':'shoe','shoes':'shoe','ব্যাগ':'bag','bag':'bag','হেডফোন':'headphone','headphone':'headphone','ইয়ারবাডস':'earbuds','earbuds':'earbuds','airpods':'earbuds',
+    'বাচ্চা':'baby','বাচ্চাদের':'baby','baccha':'baby','baby':'baby','kids':'baby','toy':'baby','পানি':'water','ফিল্টার':'purifier','purifier':'purifier','ফ্যান':'fan','fan':'fan','ট্রিমার':'trimmer','trimmer':'trimmer'
   };
-  const NOISE = new Set(['ami','amar','amake','tumi','tomar','apni','apnar','ekta','akta','kono','ache','ase','hobe','korbo','koro','chai','lagbe','dekhao','dekhaw','dekha','dekhte','dao','daw','koto','dam','taka','tk','ei','oi','eta','oita','etar','tar','ta','ti','ki','vai','bhai','apu','details','detail','bistarito','order','kinbo','nibo','দেখাও','একটা','এটা','এটার','তার','দাম','কত','আছে','চাই','বিস্তারিত','অর্ডার']);
 
-  function soundSkeleton(w) {
-    return w.replace(/[aeiouyw]/g, '').replace(/bh|v/g, 'b').replace(/ph|f/g, 'p').replace(/z/g, 'j').replace(/q|c/g, 'k').replace(/x/g, 'ks').replace(/(.)\1+/g, '$1');
-  }
+  const FILLERS = new Set(['ami','amar','amake','amk','tumi','tomar','apni','apnar','ekta','akta','kono','ache','ase','hobe','korbo','koro','chai','lagbe','dekhao','dekhaw','dekha','dekhte','dao','daw','koto','dam','taka','tk','ei','oi','eta','oita','etar','tar','ta','ti','ki','vai','bhai','apu','details','detail','bistarito','order','kinbo','nibo','and','the','for','show','me','give','need','want','price','please','plz','pls','somporke','bepare','khulun','open','দেখাও','দেখান','একটা','এটা','এটার','তার','দাম','কত','আছে','চাই','বিস্তারিত','অর্ডার','দাও','দিন','বলেন','বলো','একটু']);
 
-  function levenshtein(a, b) {
-    if (Math.abs(a.length - b.length) > 2) return 99;
-    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-    for (let j = 1; j <= b.length; j++) dp[0][j] = j;
-    for (let i = 1; i <= a.length; i++) {
-      for (let j = 1; j <= b.length; j++) {
-        dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-      }
-    }
-    return dp[a.length][b.length];
-  }
-
-  /* যেকোনো লেখা বা ভুল বানান থেকে পুরো ৩০০০+ পণ্যের ভেতর থেকে সম্ভাব্য পণ্য খুঁজে বের করে */
-  function flexibleSearchProducts(products, queryText, maxPrice = null, sortBy = 'relevance') {
+  /* শক্তিশালী লোকাল সার্চ: যেকোনো ৩,০৫৪টি পণ্যের ভেতরে তাৎক্ষণিক ম্যাচ করে */
+  function robustSearch(products, queryText, maxPrice = null) {
     const clean = normText(queryText).replace(/[^\u0980-\u09FFa-z0-9\s-]/gi, ' ');
-    const words = clean.split(/\s+/).filter(w => w.length >= 2 && !NOISE.has(w) && (!maxPrice || w !== String(maxPrice)));
-    const expanded = [];
-    words.forEach(w => {
-      expanded.push(w);
-      if (BASIC_TRANSLIT[w]) expanded.push(BASIC_TRANSLIT[w]);
+    const rawWords = clean.split(/\s+/).filter(w => w.length >= 2 && !FILLERS.has(w) && (!maxPrice || w !== String(maxPrice)));
+    
+    // কি-ওয়ার্ডগুলোকে জেনুইন ইংরেজি/বাংলাতে ম্যাপিং করা
+    const searchTerms = [];
+    rawWords.forEach(w => {
+      searchTerms.push(w);
+      if (PRODUCT_MAP[w]) searchTerms.push(PRODUCT_MAP[w]);
     });
-    const tokens = [...new Set(expanded)];
-    if (!tokens.length && !maxPrice) return [];
+    const terms = [...new Set(searchTerms)];
+
+    if (!terms.length && !maxPrice) return [];
 
     const scored = [];
     for (const p of products) {
-      const nameLow = normText(p.name || '');
-      const catLow = normText(p.category || '');
-      const skuLow = normText(p.sku || '');
-      const idLow = normText(p.id || '');
-      const allWords = `${nameLow} ${catLow}`.split(/[^a-z0-9\u0980-\u09FF]+/).filter(w => w.length >= 3);
-      const specLow = normText(`${p.shortSpec || ''} ${p.spec || ''}`);
+      const name = normText(p.name || '');
+      const cat = normText(p.category || '');
+      const sku = normText(p.sku || '');
+      const id = normText(p.id || '');
+      const spec = normText(p.shortSpec || '');
       let score = 0;
       let hits = 0;
 
-      for (const t of tokens) {
-        if (skuLow === t || idLow === t) { score += 70; hits++; continue; }
-        if (nameLow.includes(t)) { score += (t.length >= 4 ? 22 : 12); hits++; continue; }
-        if (catLow.includes(t)) { score += 14; hits++; continue; }
-        if (/^[a-z]{4,}$/.test(t)) {
-          const ts = soundSkeleton(t);
-          const fuzzyHit = allWords.some(pw => levenshtein(t, pw) <= 1 || (ts.length >= 3 && levenshtein(ts, soundSkeleton(pw)) <= 1));
-          if (fuzzyHit) { score += 16; hits++; continue; }
-        }
-        if (t.length >= 4 && specLow.includes(t)) score += 4;
+      for (const t of terms) {
+        if (sku === t || id === t) { score += 70; hits++; continue; }
+        if (name.includes(t)) { score += 25; hits++; continue; }
+        if (cat.includes(t)) { score += 18; hits++; continue; }
+        if (spec.includes(t)) { score += 5; hits++; continue; }
       }
-      if (tokens.length >= 2 && hits >= 2) score += hits * 15;
-      if (score >= 8) scored.push({ p, score, hits });
+      if (terms.length >= 2 && hits >= 2) score += 40;
+      if (score >= 10) scored.push({ p, score, hits });
     }
 
-    let pool = scored.sort((a, b) => {
-      if (sortBy === 'price_asc' && Math.abs(b.score - a.score) <= 10) return Number(a.p.price) - Number(b.p.price);
+    scored.sort((a, b) => {
       if (b.hits !== a.hits) return b.hits - a.hits;
       if (b.score !== a.score) return b.score - a.score;
       return Number(a.p.price) - Number(b.p.price);
-    }).map(x => x.p);
+    });
 
-    if (!pool.length && maxPrice) {
-      pool = products.filter(p => Number(p.price) <= maxPrice).sort((a, b) => Number(b.price) - Number(a.price));
-    } else if (maxPrice && pool.length) {
-      const under = pool.filter(p => Number(p.price) <= maxPrice);
-      if (under.length) pool = under;
+    let result = scored.map(x => x.p);
+    if (!result.length && maxPrice) {
+      result = products.filter(p => Number(p.price) <= maxPrice).sort((a,b) => Number(b.price) - Number(a.price));
+    } else if (maxPrice && result.length) {
+      const under = result.filter(p => Number(p.price) <= maxPrice);
+      if (under.length) result = under;
     }
-    return pool;
+    return result;
   }
 
-  function compactProd(p) {
-    return {
-      id: p.id, name: p.name, price: p.price, oldPrice: p.oldPrice || null,
-      cat: p.category || '', sizes: typeof extractSizes === 'function' ? extractSizes(p).join(',') : '',
-      spec: String(p.spec || p.shortSpec || '').replace(/\s+/g, ' ').slice(0, 180)
-    };
-  }
-
-  function syncStorefront(queryWords, matchedList) {
-    if (!matchedList || !matchedList.length) return;
+  function syncStorefront(terms, list) {
+    if (!list || !list.length) return;
     const sInp = document.getElementById('searchInput');
-    const nameLow = normText(matchedList[0].name || '');
-    const hitWord = queryWords.find(w => nameLow.includes(w));
-    if (hitWord && sInp) {
+    const nameLow = normText(list[0].name || '');
+    const hit = terms.find(w => nameLow.includes(w));
+    if (hit && sInp) {
       if (typeof activeCategory !== 'undefined') window.activeCategory = 'ALL';
-      sInp.value = hitWord;
+      sInp.value = hit;
       if (typeof renderProducts === 'function') renderProducts();
-    } else if (matchedList[0].category && typeof filterByCategory === 'function') {
-      filterByCategory(matchedList[0].category);
+    } else if (list[0].category && typeof filterByCategory === 'function') {
+      filterByCategory(list[0].category);
     }
   }
 
@@ -306,7 +281,7 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  function showTyping(lbl = '✨ চিত্রা বুঝছে...') {
+  function showTyping(lbl = '✨ চিত্রা খুঁজছে...') {
     removeTyping();
     const t = document.createElement('div');
     t.id = 'cmpTypingNode';
@@ -456,24 +431,7 @@
     } catch (e) { restartTimer = setTimeout(startListeningLoop, 600); }
   }
 
-  async function callAgentWorker(payload) {
-    if (!AI_WORKER_URL) return null;
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 9000);
-    try {
-      const res = await fetch(AI_WORKER_URL, {
-        method: 'POST', signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      clearTimeout(t);
-      if (!res.ok) return null;
-      const data = await res.json();
-      return (data && !data.error) ? data : null;
-    } catch (e) { clearTimeout(t); return null; }
-  }
-
-  /* 100% AI-First Unlimited Understanding + 2-Pass Autonomous Self-Correction */
+  /* মুখ্য হ্যান্ডলার: ইউজার যাই বলুক সাথে সাথে আসল প্রোডাক্ট দেখাবে */
   async function handleUserQuery(rawText) {
     const text = rawText.trim();
     if (!text) return;
@@ -483,130 +441,99 @@
     const low = normText(text);
     const s = typeof getSettings === 'function' ? getSettings() : {};
     const products = (typeof storeData !== 'undefined' && Array.isArray(storeData.products)) ? storeData.products : [];
-    const cats = (typeof storeData !== 'undefined' && Array.isArray(storeData.categories)) ? storeData.categories.map(c => c.name) : [];
 
-    // শুধুমাত্র কল কাটার নিশ্চিত কমান্ড ছাড়া আর কোনো কথাকে লোকাল নিয়মে আটকানো হবে না—সব AI বুঝবে!
+    // ১. নিশ্চিত কল কাটা
     if (/^(bye|goodbye|কল কাট|রাখছি|রাখো|বাই|rakhchi|rakho)$/i.test(low)) {
-      const msg = 'ধন্যবাদ! ভালো থাকবেন!';
+      const msg = 'ধন্যবাদ! চিত্র মার্ট বিডির সাথে থাকার জন্য কৃতজ্ঞতা। ভালো থাকবেন!';
       appendMsg('bot', msg);
       speakReply(msg, () => window.cmpEndCall(true));
       return;
     }
 
-    const budgetMatch = low.match(/(\d+)\s*(?:টাকা|টাকার|taka|takar|tk|budget|বাজেট)/i) || low.match(/(?:under|below|within|মধ্যে|নিচে|কম)\s*(\d+)/i);
-    const detectedBudget = budgetMatch ? Number(budgetMatch[1]) : null;
-    let candidateMatches = flexibleSearchProducts(products, text, detectedBudget, /kom dam|sosta|cheap|কম দাম|সস্তা/i.test(low) ? 'price_asc' : 'relevance');
-
-    // প্রাসঙ্গিক ক্যান্ডিডেট + আগের কন্টেক্সট একসাথে AI-কে দেওয়া হবে যেন AI নিজেই সেরা পণ্য বেছে নেয়
-    const pool = [...candidateMatches.slice(0, 18)];
-    if (activeContextProduct && !pool.some(x => x.id === activeContextProduct.id)) pool.unshift(activeContextProduct);
-    lastMatchedProducts.forEach(lp => { if (pool.length < 22 && !pool.some(x => x.id === lp.id)) pool.push(lp); });
-
-    showTyping('✨ চিত্রা নিজে বুঝে খুঁজছে...');
-    setPanelState('speaking', 'AI ভাবছে...');
-
-    const storeInfo = {
-      totalProducts: products.length, categories: cats.slice(0, 18),
-      dhakaCharge: s.dhakaCharge || 70, outsideCharge: s.outsideCharge || 130,
-      bkash: s.bkash || '01999928788', whatsapp: s.whatsapp || '01767068529'
-    };
-
-    let ai = await callAgentWorker({
-      message: text,
-      history: conversationHistory,
-      candidates: pool.slice(0, 20).map(compactProd),
-      activeProduct: activeContextProduct ? compactProd(activeContextProduct) : null,
-      storeInfo,
-      isRetryPass: false
-    });
-
-    // AI নিজে যদি মনে করে নতুন কীওয়ার্ড দিয়ে ডাটাবেজ সার্চ করতে হবে -> Pass 2 সেলফ-কারেকশন!
-    let finalMatches = candidateMatches;
-    let searchWordsUsed = normText(text).split(/\s+/).filter(w => w.length >= 2 && !NOISE.has(w));
-
-    if (ai && ai.action === 'SEARCH_STORE' && ai.searchQuery) {
-      showTyping(`🔍 AI নিজেই "${ai.searchQuery}" খুঁজছে...`);
-      const retryBudget = ai.maxPrice ? Number(ai.maxPrice) : detectedBudget;
-      const retryHits = flexibleSearchProducts(products, ai.searchQuery, retryBudget, ai.sortBy || 'relevance');
-
-      if (retryHits.length) {
-        finalMatches = retryHits;
-        searchWordsUsed = normText(ai.searchQuery).split(/\s+/).filter(w => w.length >= 2);
-        const aiPass2 = await callAgentWorker({
-          message: text,
-          history: conversationHistory,
-          candidates: retryHits.slice(0, 16).map(compactProd),
-          activeProduct: activeContextProduct ? compactProd(activeContextProduct) : null,
-          storeInfo,
-          isRetryPass: true
-        });
-        if (aiPass2 && aiPass2.reply) ai = aiPass2;
-      }
+    // ২. স্টোরের ইনফরমেশন দ্রুত রেসপন্স
+    if (/(deliver|delivar|charge|charj|shipping|courier|khoroch|koy din|koydin|koto din|kotodin|kobe pabo|dhakar baire|dhakar vitore|ডেলিভারি|চার্জ|কুরিয়ার|কত দিন|কবে পাব)/i.test(low)) {
+      const msg = `ঢাকার ভেতরে চার্জ ${s.dhakaCharge || 70} টাকা এবং বাইরে ${s.outsideCharge || 130} টাকা। ২৪ থেকে ৭২ ঘণ্টায় ডেলিভারি পাবেন।`;
+      appendMsg('bot', msg); speakReply(msg); return;
+    }
+    if (/(payment|pay\b|bkash|bikash|nagad|nogod|cod|cash on|ogrim|advance|পেমেন্ট|বিকাশ|নগদ|ক্যাশ অন|অগ্রিম)/i.test(low)) {
+      const msg = `ক্যাশ অন ডেলিভারিতে পণ্য হাতে পেয়ে টাকা দিতে পারবেন, অথবা বিকাশ ও নগদ (${s.bkash || '01999928788'}) নম্বরেও পেমেন্ট করতে পারবেন।`;
+      appendMsg('bot', msg); speakReply(msg); return;
+    }
+    if (/(track|order kothay|parcel kothay|ট্র্যাক|অর্ডার কোথায়)/i.test(low)) {
+      if (typeof openTrackSearchModal === 'function') openTrackSearchModal();
+      const msg = `অর্ডার ট্র্যাক করার বক্স খুলে দিয়েছি। আপনার অর্ডার আইডি দিয়ে ট্র্যাকিং দেখতে পারবেন।`;
+      appendMsg('bot', msg); speakReply(msg); return;
     }
 
-    removeTyping();
+    // ৩. বাজেটের সংখ্যা বের করা
+    const budgetMatch = low.match(/(\d+)\s*(?:টাকা|টাকার|taka|takar|tk|budget|বাজেট)/i) || low.match(/(?:under|below|within|মধ্যে|নিচে|কম)\s*(\d+)/i);
+    const detectedBudget = budgetMatch ? Number(budgetMatch[1]) : null;
 
-    if (ai && ai.reply) {
-      conversationHistory.push({ role: 'user', text });
-      conversationHistory.push({ role: 'model', text: ai.reply });
-      if (conversationHistory.length > 10) conversationHistory = conversationHistory.slice(-10);
+    // ৪. লাইভ সার্চ: ৩,০৫৪টি পণ্যের ভেতরে তাৎক্ষণিক চেক
+    const localMatches = robustSearch(products, text, detectedBudget);
 
-      let targetProducts = [];
-      if (Array.isArray(ai.productIds) && ai.productIds.length) {
-        for (const pid of ai.productIds) {
-          const found = products.find(p => p.id === pid);
-          if (found) targetProducts.push(found);
-        }
-      }
-      if (!targetProducts.length && ['SHOW_PRODUCTS', 'OPEN_DETAILS', 'OPEN_ORDER', 'ADD_TO_CART', 'SEARCH_STORE'].includes(ai.action)) {
-        targetProducts = finalMatches.slice(0, 4);
-      }
-      if (targetProducts.length) lastMatchedProducts = targetProducts.slice(0, 4);
+    // ৫. যদি ইউজার কোনো পণ্যের বিবরণ/ডিটেইলস চায়
+    const isDetailsQuery = /(detail|bistarito|bornona|spec|সাইজ|বিবরণ|ডিটেইল|দাম কত|price koto|kemon)/i.test(low);
+    const targetProd = localMatches.length ? localMatches[0] : (activeContextProduct || (lastMatchedProducts.length ? lastMatchedProducts[0] : null));
 
-      const act = ai.action || 'NONE';
-      let badge = '';
+    if (isDetailsQuery && targetProd) {
+      if (typeof openDetailsModal === 'function') openDetailsModal(targetProd.id);
+      activeContextProduct = targetProd;
+      lastMatchedProducts = [targetProd];
+      if (window.innerWidth <= 768 && !isMinimized) window.cmpToggleMinimize(true);
 
-      if (act === 'OPEN_DETAILS' && targetProducts[0]) {
-        activeContextProduct = targetProducts[0];
-        if (typeof openDetailsModal === 'function') openDetailsModal(targetProducts[0].id);
-        if (window.innerWidth <= 768 && !isMinimized) window.cmpToggleMinimize(true);
-        badge = `✅ ${targetProducts[0].name.slice(0, 26)}... এর বিবরণ খোলা হয়েছে`;
-      } else if (act === 'OPEN_ORDER' && targetProducts[0]) {
-        activeContextProduct = targetProducts[0];
-        if (typeof openOrderModal === 'function') openOrderModal(targetProducts[0].id);
-        if (window.innerWidth <= 768 && !isMinimized) window.cmpToggleMinimize(true);
-        badge = `🛒 অর্ডার ফর্ম খোলা হয়েছে`;
-      } else if (act === 'ADD_TO_CART' && targetProducts[0]) {
-        if (typeof addToCart === 'function') addToCart(targetProducts[0].id);
-        badge = `🛍️ কার্টে যোগ হয়েছে`;
-      } else if ((act === 'SHOW_PRODUCTS' || act === 'SEARCH_STORE') && targetProducts.length) {
-        syncStorefront(searchWordsUsed, targetProducts);
-      } else if (act === 'OPEN_CART' && typeof openDrawer === 'function') openDrawer('cartDrawer');
-      else if (act === 'OPEN_WISHLIST' && typeof openDrawer === 'function') openDrawer('wishlistDrawer');
-      else if (act === 'OPEN_TRACKING' && typeof openTrackSearchModal === 'function') openTrackSearchModal();
-      else if (act === 'OPEN_ACCOUNT' && typeof openAccountHub === 'function') openAccountHub();
-      else if (act === 'END_CALL') {
-        appendMsg('bot', ai.reply);
-        speakReply(ai.speech || ai.reply, () => window.cmpEndCall(true));
-        return;
-      }
-
-      const cards = ['SHOW_PRODUCTS', 'OPEN_DETAILS', 'SEARCH_STORE'].includes(act) ? targetProducts : [];
-      appendMsg('bot', ai.reply, cards, badge);
-      speakReply(ai.speech || ai.reply);
+      const msg = `${targetProd.name}-এর দাম ${targetProd.price} টাকা। স্ক্রিনে পুরো বিস্তারিত ও অর্ডার বাটন খুলে দিয়েছি!`;
+      appendMsg('bot', msg, [targetProd], `✅ ${targetProd.name.slice(0, 24)}... এর বিবরণ খোলা হয়েছে`);
+      speakReply(msg);
       return;
     }
 
-    // জরুরি অফলাইন ব্যাকআপ (যদি Worker কখনোই সাড়া না দেয়)
-    if (finalMatches.length) {
-      const top = finalMatches.slice(0, 4);
-      lastMatchedProducts = top;
-      syncStorefront(searchWordsUsed, top);
-      const msg = `${finalMatches.length}টি পণ্য পেয়েছি! প্রথমটি ${top[0].name} (৳${top[0].price})।`;
-      appendMsg('bot', msg, top); speakReply(msg); return;
+    // ৬. পণ্য পাওয়া গেলে স্ক্রিনে এবং চ্যাটে সাথে সাথে দেখাবে!
+    if (localMatches.length > 0) {
+      lastMatchedProducts = localMatches.slice(0, 4);
+      activeContextProduct = localMatches[0];
+
+      // পেছনের মেইন স্টোরকে সাথে সাথে ফিল্টার করে ঘড়ি/হুডি নিয়ে আসবে
+      const cleanWords = low.split(/\s+/).filter(w => w.length >= 2 && !FILLERS.has(w));
+      syncStorefront(cleanWords, localMatches);
+
+      const top = localMatches[0];
+      const count = localMatches.length;
+      const msg = `আপনার জন্য ${count}টি পণ্য পেয়েছি! যেমন ${top.name} মাত্র ৳${top.price}। নিচে প্রোডাক্ট কার্ড থেকে Details বা Order Now বাটনে চাপুন:`;
+      
+      appendMsg('bot', msg, localMatches.slice(0, 4), `🔍 ${count}টি পণ্য পাওয়া গেছে`);
+      speakReply(`আপনার জন্য ${count}টি পণ্য পেয়েছি! প্রথমটির দাম ${top.price} টাকা। স্ক্রিনে দেখুন!`);
+      return;
     }
-    const offMsg = `দুঃখিত, এই মুহূর্তে সার্ভারে চাপ বেশি আছে। আপনি কী পণ্য খুঁজছেন আবার একটু বলুন!`;
-    appendMsg('bot', offMsg); speakReply(offMsg);
+
+    // ৭. যদি সরাসরি কোনো নির্দিষ্ট পণ্য না মেলে, তখন Cloudflare Gemini AI দিয়ে উত্তর দেবে
+    showTyping('✨ চিত্রা ভাবছে...');
+    setPanelState('speaking', 'AI ভাবছে...');
+
+    try {
+      const sample = products.slice(0, 15).map(p => `${p.name} (৳${p.price}, ${p.category})`).join('; ');
+      const res = await fetch(AI_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, context: `Sample products: ${sample}` })
+      });
+      removeTyping();
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.reply) {
+          appendMsg('bot', data.reply);
+          speakReply(data.reply);
+          return;
+        }
+      }
+    } catch (e) {
+      removeTyping();
+    }
+
+    // ৮. ফলব্যাক
+    const fallbackMsg = `দুঃখিত, "${text}" নামে কোনো পণ্য খুঁজে পাইনি। আপনি ঘড়ি (Watch), হুডি (Hoodie), বা প্যান্ট (Pant) দেখতে পারেন—কী দেখতে চান বলুন?`;
+    appendMsg('bot', fallbackMsg);
+    speakReply(fallbackMsg);
   }
 
   function startCallClock() {
@@ -637,7 +564,7 @@
     if (elBody()) elBody().innerHTML = '';
     startCallClock();
 
-    const greet = 'হ্যালো! চিত্র মার্ট বিডিতে স্বাগতম। আমি চিত্রা, আপনি যেভাবে খুশি কথা বলুন—আমি সব বুঝতে পারি।';
+    const greet = 'হ্যালো! চিত্র মার্ট বিডিতে স্বাগতম। আমি চিত্রা, আপনি যা দেখতে বা জানতে চান বলুন—আমি সাথে সাথে বের করে দিচ্ছি!';
     appendMsg('bot', greet); speakReply(greet);
   };
 
