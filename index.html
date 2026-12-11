@@ -6337,11 +6337,31 @@
   renderProducts();
 })();
 </script>
-<!-- ================= CHITRO MART BD: LIGHTNING SPEED + SMART CACHE BOOSTER ================= -->
+ <!-- ================= CHITRO MART BD: LIGHTNING-FAST IMAGE & SPEED ENGINE ================= -->
 <link rel="preconnect" href="https://mohasagor.com" crossorigin>
 <link rel="dns-prefetch" href="https://mohasagor.com">
+<meta name="referrer" content="no-referrer-when-downgrade">
 
 <style>
+  /* ছবি লোড হওয়ার সময় প্রিমিয়াম হালকা পালস এফেক্ট (সাদা ফাঁকা থাকবে না) */
+  .product-img {
+    background: linear-gradient(110deg, #f1f5f9 8%, #e2e8f0 18%, #f1f5f9 33%);
+    background-size: 200% 100%;
+    animation: cmImgShine 1.4s linear infinite;
+    position: relative;
+    overflow: hidden;
+    min-height: 175px;
+  }
+  @keyframes cmImgShine {
+    to { background-position-x: -200%; }
+  }
+  .product-img img {
+    opacity: 0;
+    transition: opacity 0.3s ease-in-out;
+  }
+  .product-img img.loaded {
+    opacity: 1;
+  }
   .cm-auto-loader-wrap {
     grid-column: 1 / -1;
     text-align: center;
@@ -6354,13 +6374,11 @@
   }
   .cm-auto-spin { color: var(--primary); font-size: 22px; }
   .cm-auto-txt { font-size: 12px; font-weight: 700; color: var(--muted); }
-  /* ছবি আসার আগ পর্যন্ত হালকা স্মুথ ব্যাকগ্রাউন্ড */
-  .product-img { background: #f1f5f9; min-height: 165px; }
 </style>
 
 <script>
-(function initChitroInstantSpeed() {
-  const IDB_NAME = "cm_turbo_cache_v2";
+(function initChitroFastImageEngine() {
+  const IDB_NAME = "cm_turbo_cache_v3";
   const IDB_STORE = "store_cache";
   const PAGE_SIZE = 24; 
   let renderedCount = PAGE_SIZE;
@@ -6402,7 +6420,23 @@
     } catch (e) {}
   }
 
-  // ১. প্রোডাক্ট রেন্ডারার
+  // ছবি লোড শেষ হলে অ্যানিমেশন বন্ধ করে পরিষ্কার দেখাবে
+  window.cmImgLoaded = function(imgEl) {
+    imgEl.classList.add('loaded');
+    const box = imgEl.closest('.product-img');
+    if (box) box.style.animation = 'none';
+  };
+
+  // কোনো ছবি মহাসাগরের সার্ভারে আটকে গেলে ব্যাকআপ ছবি ট্রাই করবে
+  window.cmImgFallback = function(imgEl, fallbackUrl) {
+    if (fallbackUrl && imgEl.src !== fallbackUrl) {
+      imgEl.src = fallbackUrl;
+    } else {
+      imgEl.src = "https://placehold.co/500x500/0f172a/f59e0b?text=CHITRO+MART";
+      imgEl.classList.add('loaded');
+    }
+  };
+
   window.renderProducts = function() {
     const c = $('productContainer');
     if (!c) return;
@@ -6434,16 +6468,28 @@
       const isW = wishlist.includes(p.id);
       const sz = extractSizes(p);
       const imgs = getProductImages(p);
+      const primaryImg = imgs[0] || '';
+      const backupImg = imgs[1] || '';
       const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
       const revs = p.reviews || [];
       const avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
-      // প্রথম ৪টি ছবি দ্রুত লোড হবে, বাকিগুলো স্ক্রল করার সাথে সাথে (Lazy Load)
-      const imgAttrs = idx < 4 ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
+      
+      // প্রথম ৪টি ছবি দ্রুততম গতিতে আসবে, বাকিগুলো Lazy Load
+      const imgPriority = idx < 4 ? 'fetchpriority="high" loading="eager"' : 'loading="lazy"';
       const autoAlt = esc(`${p.name || 'Product'} - CHITRO MART BD`);
 
       return `<div class="product-card cm-fade-in">${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}
         <button class="wish-heart-btn ${isW ? 'active' : ''}" onclick="toggleWishlist('${p.id}')" aria-label="Add to Wishlist"><i class="fa-${isW ? 'solid' : 'regular'} fa-heart"></i></button>
-        <div class="product-img" onclick="openDetailsModal('${p.id}')"><img src="${imgs[0] || ''}" alt="${autoAlt}" ${imgAttrs}>${imgs.length > 1 ? `<span class="multi-img-badge">${imgs.length} ছবি</span>` : ''}</div>
+        <div class="product-img" onclick="openDetailsModal('${p.id}')">
+          <img src="${primaryImg}" 
+               alt="${autoAlt}" 
+               referrerpolicy="no-referrer" 
+               decoding="async" 
+               ${imgPriority} 
+               onload="cmImgLoaded(this)" 
+               onerror="cmImgFallback(this, '${backupImg}')">
+          ${imgs.length > 1 ? `<span class="multi-img-badge">${imgs.length} ছবি</span>` : ''}
+        </div>
         <h4 class="product-title" onclick="openDetailsModal('${p.id}')">${esc(p.name)}</h4>
         <p class="product-short">${esc(getShortHighlight(p))}</p>
         ${avg ? `<div class="card-rating">★ ${avg} <span>(${revs.length})</span></div>` : ''}
@@ -6474,9 +6520,9 @@
           renderedCount += PAGE_SIZE;
           renderProducts();
           isLoadingNext = false;
-        }, 80);
+        }, 60);
       }
-    }, { rootMargin: "450px" });
+    }, { rootMargin: "500px" });
 
     autoScrollObserver.observe(target);
   }
@@ -6488,9 +6534,7 @@
   const _origHandleSearch = window.handleSearchInput;
   window.handleSearchInput = function() { renderedCount = PAGE_SIZE; _origHandleSearch(); };
 
-  // ২. সুপারফাস্ট স্মার্ট ক্লাউড লোডার (বিনা কারণে ৩ MB ডাউনলোড বন্ধ করবে)
   window.loadStoreFromCloud = async function() {
-    // প্রথমেই ব্রাউজারের মেমোরি থেকে ০ সেকেন্ডে ২৪টি প্রোডাক্ট চোখের পলকে দেখিয়ে দেবে!
     const cachedIdb = await idbGet("store_data");
     if (cachedIdb && cachedIdb.products && cachedIdb.products.length) {
       storeData = cachedIdb;
@@ -6501,17 +6545,14 @@
     }
 
     try {
-      // শুধু ১০ বাইটের চেক—প্রোডাক্ট আপডেট হয়েছে কি না
       const chkRes = await fetch(`${FB_URL}/store/updatedAt.json?t=${Date.now()}`);
       const latestTs = await chkRes.json();
 
-      // যদি আগের ডেটার সাথে মিলে যায়, তবে পুরো ৩ MB ডাউনলোড আর করবেই না!
       if (cachedIdb && cachedIdb.products?.length && latestTs && latestTs === cachedIdb.updatedAt) {
         hasCloudLoaded = true;
         return;
       }
 
-      // শুধুমাত্র আপডেট হলে পুরো ফাইল একবার ব্যাকগ্রাউন্ডে আনবে
       let res = await fetch(`/api/store?t=${Date.now()}`);
       if (!res.ok) res = await fetch(`${FB_URL}/store.json?t=${Date.now()}`);
       
@@ -6528,7 +6569,6 @@
     hasCloudLoaded = true;
   };
 
-  // পেজ লোড হলেই রান করবে
   loadStoreFromCloud();
 })();
 </script>
