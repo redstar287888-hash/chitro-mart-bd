@@ -6101,5 +6101,246 @@
 })();
 </script>
 <!-- ================= END EMAIL OTP SIGNUP + BD 7-SIM VALIDATION PATCH ================= -->
+<!-- ================= CHITRO MART BD: ULTRA-FAST SPEED & PAGINATION BOOSTER ================= -->
+<style>
+  /* লোড মোর বাটন ও মসৃণ প্রোডাক্ট স্ক্রল */
+  .cm-load-more-wrap {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 24px 0 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .cm-load-more-btn {
+    background: linear-gradient(135deg, var(--navy), #064e3b);
+    color: #fff;
+    border: 1.5px solid var(--primary);
+    padding: 12px 28px;
+    border-radius: 50px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 6px 18px rgba(7, 19, 31, 0.15);
+    transition: 0.2s ease;
+  }
+  .cm-load-more-btn:hover {
+    background: var(--primary);
+    border-color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(14, 166, 70, 0.28);
+  }
+  .cm-page-count-badge {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+</style>
+
+<script>
+(function initChitroSpeedBooster() {
+  const IDB_NAME = "chitro_speed_db_v1";
+  const IDB_STORE = "store_cache";
+  const PAGE_SIZE = 24; // প্রথমে ২৪টি প্রোডাক্ট দেখাবে, স্ক্রল বা ক্লিকে পরের ২৪টি আসবে
+  let renderedCount = PAGE_SIZE;
+
+  // ১. ব্রাউজারের IndexedDB ডেটাবেস (যেখানে ৩,০০০ প্রোডাক্ট সুরক্ষিত থাকে, মেমোরি শেষ হয় না)
+  function openIdb() {
+    return new Promise((resolve) => {
+      if (!window.indexedDB) return resolve(null);
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  async function idbGet(key) {
+    const db = await openIdb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  async function idbSet(key, val) {
+    const db = await openIdb();
+    if (!db) return;
+    try {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(val, key);
+    } catch (e) {}
+  }
+
+  // ২. সুপারফাস্ট renderProducts: একসাথে ৩০০০ বক্স না বানিয়ে প্রথমে মাত্র ২৪টি বানাবে
+  window.renderProducts = function() {
+    const c = $('productContainer');
+    if (!c) return;
+
+    if (!storeData.products.length) {
+      if (!hasCloudLoaded) return;
+      c.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size:34px;margin-bottom:8px"></i><p>এখনো কোনো প্রোডাক্ট নেই</p></div>`;
+      return;
+    }
+
+    const q = ($('searchInput')?.value || '').trim().toLowerCase();
+    let list = storeData.products.filter(p => 
+      (activeCategory === 'ALL' || p.category === activeCategory) &&
+      ((p.name || '').toLowerCase().includes(q) || (p.spec || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || (p.id || '').toLowerCase().includes(q))
+    );
+
+    const sv = $('sortSelect')?.value || 'newest';
+    if (sv === 'low') list = [...list].sort((a,b) => a.price - b.price);
+    else if (sv === 'high') list = [...list].sort((a,b) => b.price - a.price);
+
+    if (!list.length) {
+      c.innerHTML = `<div class="empty-state"><p>কোনো পণ্য পাওয়া যায়নি।</p><button class="empty-action-btn" onclick="resetFilter()">সব দেখুন</button></div>`;
+      return;
+    }
+
+    // ফিল্টার বা সার্চ করলে আবার ১ নম্বর পেজ (২৪টি) থেকে শুরু হবে
+    const displayList = list.slice(0, renderedCount);
+
+    c.innerHTML = displayList.map((p, idx) => {
+      const isW = wishlist.includes(p.id);
+      const sz = extractSizes(p);
+      const imgs = getProductImages(p);
+      const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
+      const revs = p.reviews || [];
+      const avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
+      // প্রথম ৪টি ছবি সাথে সাথে লোড হবে, বাকি সব স্ক্রল করার সাথে সাথে (Lazy Load)
+      const imgAttrs = idx < 4 ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
+      const autoAlt = esc(`${p.name || 'Product'} - CHITRO MART BD`);
+
+      return `<div class="product-card cm-fade-in">${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}
+        <button class="wish-heart-btn ${isW ? 'active' : ''}" onclick="toggleWishlist('${p.id}')" aria-label="Add to Wishlist"><i class="fa-${isW ? 'solid' : 'regular'} fa-heart"></i></button>
+        <div class="product-img" onclick="openDetailsModal('${p.id}')"><img src="${imgs[0] || ''}" alt="${autoAlt}" ${imgAttrs}>${imgs.length > 1 ? `<span class="multi-img-badge">${imgs.length} ছবি</span>` : ''}</div>
+        <h4 class="product-title" onclick="openDetailsModal('${p.id}')">${esc(p.name)}</h4>
+        <p class="product-short">${esc(getShortHighlight(p))}</p>
+        ${avg ? `<div class="card-rating">★ ${avg} <span>(${revs.length})</span></div>` : ''}
+        ${sz.length ? `<div class="card-size-tags">${sz.map(s => `<span class="size-mini-tag">${esc(s)}</span>`).join('')}</div>` : ''}
+        <div class="product-price"><span class="current-price">৳ ${formatPrice(p.price)}</span>${p.oldPrice ? `<span class="old-price">৳ ${formatPrice(p.oldPrice)}</span>` : ''}</div>
+        <div class="card-btn-row"><button class="btn-details" onclick="openDetailsModal('${p.id}')"><i class="fa-solid fa-circle-info"></i> Details</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')"><i class="fa-solid fa-bolt"></i> Order Now</button></div></div>`;
+    }).join('');
+
+    // যদি আরও প্রোডাক্ট বাকি থাকে, তবে সুন্দর "আরও পণ্য দেখুন" বাটন দেখাবে
+    if (list.length > renderedCount) {
+      c.innerHTML += `
+        <div class="cm-load-more-wrap">
+          <button type="button" class="cm-load-more-btn" onclick="cmLoadMoreProducts()">
+            <i class="fa-solid fa-angles-down"></i> আরও পণ্য দেখুন (${list.length - renderedCount}টি বাকি)
+          </button>
+          <span class="cm-page-count-badge">মোট ${list.length}টির মধ্যে ${renderedCount}টি প্রদর্শিত</span>
+        </div>`;
+    }
+  };
+
+  window.cmLoadMoreProducts = function() {
+    renderedCount += PAGE_SIZE;
+    renderProducts();
+  };
+
+  // সার্চ বা ক্যাটাগরি বদলালে আবার প্রথম ২৪টি থেকে শুরু হবে
+  const _origFilterByCat = window.filterByCategory;
+  window.filterByCategory = function(c) {
+    renderedCount = PAGE_SIZE;
+    _origFilterByCat(c);
+  };
+  const _origResetFilter = window.resetFilter;
+  window.resetFilter = function() {
+    renderedCount = PAGE_SIZE;
+    _origResetFilter();
+  };
+  const _origHandleSearch = window.handleSearchInput;
+  window.handleSearchInput = function() {
+    renderedCount = PAGE_SIZE;
+    _origHandleSearch();
+  };
+
+  // ৩. ফাস্ট ক্লাউড সিঙ্ক: Cloudflare Edge Cache API (/api/store) ব্যবহার করবে
+  window.loadStoreFromCloud = async function() {
+    // আগে মেমোরি থেকে সাথে সাথে ২৪টি প্রোডাক্ট সামনে ফুটিয়ে তুলবে (০ সেকেন্ডে!)
+    const cachedIdb = await idbGet("store_data");
+    if (cachedIdb && cachedIdb.products && cachedIdb.products.length) {
+      storeData = cachedIdb;
+      hasCloudLoaded = true;
+      hasCachedStore = true;
+      renderAll();
+    }
+
+    try {
+      // প্রথমে আমাদের বানানো ফাস্ট Cloudflare Edge Endpoint চেষ্টা করবে
+      let res = await fetch(`/api/store?t=${Date.now()}`);
+      if (!res.ok) res = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
+      
+      if (res.ok) {
+        const cloud = await res.json();
+        if (cloud && typeof cloud === 'object') {
+          const nextStore = normalizeStore(cloud);
+          if (JSON.stringify(nextStore.updatedAt) !== JSON.stringify(storeData.updatedAt) || !storeData.products.length) {
+            storeData = nextStore;
+            await idbSet("store_data", storeData);
+            applySettings(true);
+            renderAll();
+          }
+        }
+      }
+    } catch (e) {}
+    hasCloudLoaded = true;
+  };
+
+  // ৪. সোশ্যাল প্রুফ অপটিমাইজেশন (পুরো ডাটাবেস ডাউনলোড করে সাইট স্লো করা বন্ধ করবে)
+  window.startSocialProof = async function() {
+    let orders = [];
+    try {
+      // পুরো ডাটাবেসের বদলে শুধু হালকা তালিকা আনবে
+      const r = await fetch(`${FB_URL}/orders.json?shallow=true`);
+      const keys = Object.keys((await r.json()) || {}).slice(-6);
+      for (const k of keys) {
+        const oR = await fetch(`${FB_URL}/orders/${k}.json`);
+        const o = await oR.json();
+        if (o && o.status !== 'Cancelled') orders.push(o);
+      }
+    } catch (e) {}
+    if (!orders.length) return;
+
+    const box = document.createElement('div');
+    box.id = 'cmSocialProof';
+    document.body.appendChild(box);
+    let idx = 0;
+
+    const showNext = () => {
+      if (sessionStorage.getItem('cm_sp_muted') === '1') return;
+      const o = orders[idx % orders.length]; idx++;
+      const city = esc(o.area || 'বাংলাদেশ');
+      const item = esc(String(o.items || 'প্রিমিয়াম পণ্য').split(',')[0].slice(0, 32));
+      box.innerHTML = `
+        <div style="width:34px;height:34px;border-radius:9px;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="fa-solid fa-bag-shopping"></i></div>
+        <div style="flex:1;min-width:0"><b>${city}</b> থেকে একজন ক্রেতা<br><span style="color:#0ea646;font-weight:600">${item}</span> অর্ডার করেছেন ✓</div>
+        <button type="button" onclick="sessionStorage.setItem('cm_sp_muted','1');this.parentElement.remove()" style="background:none;border:none;color:#94a3b8;font-size:15px;cursor:pointer">&times;</button>
+      `;
+      box.style.display = 'flex';
+      setTimeout(() => { if (box.isConnected) box.style.display = 'none'; }, 5500);
+    };
+    setTimeout(showNext, 4000);
+    setInterval(showNext, 25000);
+  };
+
+  // পেজ লোড হলে প্রথম রেন্ডার করবে
+  renderProducts();
+})();
+</script>
 </body>
 </html>
