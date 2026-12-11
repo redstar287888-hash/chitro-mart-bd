@@ -5619,5 +5619,487 @@
 })();
 </script>
  <link rel="stylesheet" href="mobile.css">
+    <!-- ================= CHITRO MART BD: EMAIL OTP SIGNUP + BD 7-SIM VALIDATION PATCH ================= -->
+<style>
+  .cm-otp-signup-box {
+    background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+    border: 1.5px solid #86efac;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .cm-otp-signup-box.show { display: block; animation: cmFadeSlide .25s ease; }
+  .cm-otp-hint { font-size: 11px; color: #059669; font-weight: 600; margin-top: 3px; display: block; }
+  .cm-locked-field { opacity: 0.72; pointer-events: none; background: #f1f5f9 !important; }
+  .cm-otp-actions-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+(function initStrictEmailAndBdPhonePatch() {
+  const VALID_BD_PREFIX = /^(013|014|015|016|017|018|019)\d{8}$/;
+  const DISPOSABLE_DOMAINS = [
+    'tempmail.com', 'temp-mail.org', '10minutemail.com', 'guerrillamail.com',
+    'mailinator.com', 'yopmail.com', 'trashmail.com', 'getnada.com',
+    'mohmal.com', 'dispostable.com', 'maildrop.cc', 'fakeinbox.com'
+  ];
+
+  // ১. আসল বিডি ৭টি সিম (013, 014, 015, 016, 017, 018, 019) + ১১ ডিজিট + ফেক নম্বর ব্লক চেক
+  window.validateBdRealPhone = function(raw) {
+    const p = String(raw || '').trim();
+    if (!VALID_BD_PREFIX.test(p)) {
+      return {
+        ok: false,
+        msg: 'সঠিক ১১ ডিজিটের বিডি সিম নম্বর দিন (013, 014, 015, 016, 017, 018 বা 019 দিয়ে শুরু)!'
+      };
+    }
+    const tail = p.slice(3);
+    if (
+      /^(\d)\1{7}$/.test(tail) ||
+      /^(\d)\1{6}/.test(tail) ||
+      tail === '12345678' ||
+      tail === '87654321' ||
+      tail === '01234567' ||
+      tail === '11223344'
+    ) {
+      return {
+        ok: false,
+        msg: 'অনুগ্রহ করে আপনার আসল মোবাইল নম্বর দিন (ভুয়া/আন্দাজে নম্বর গ্রহণযোগ্য নয়)!'
+      };
+    }
+    return { ok: true, phone: p };
+  };
+
+  function validateRealEmail(raw) {
+    const email = String(raw || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) {
+      return { ok: false, msg: 'সঠিক Email Address দিন (যেমন: name@gmail.com)!' };
+    }
+    const domain = email.split('@')[1] || '';
+    if (DISPOSABLE_DOMAINS.some(d => domain === d || domain.endsWith('.' + d))) {
+      return { ok: false, msg: 'অস্থায়ী (Temp Mail) ইমেইল দিয়ে অ্যাকাউন্ট খোলা যাবে না! আপনার আসল Email দিন।' };
+    }
+    return { ok: true, email };
+  }
+
+  function safeEmailKey(email) {
+    return btoa(unescape(encodeURIComponent(email.toLowerCase()))).replace(/[+/=]/g, m => ({ '+': '-', '/': '_', '=': '' }[m]));
+  }
+
+  // ২. Sign Up ফর্মে হিন্ট ও OTP বক্স বসানো
+  let signupOtpStepActive = false;
+  let signupResendTimer = null;
+
+  function setupSignupOtpUI() {
+    const form = $('signupPane');
+    if (!form) return;
+
+    const regPhone = $('regPhone');
+    if (regPhone) {
+      regPhone.setAttribute('maxlength', '11');
+      regPhone.placeholder = '013/014/015/016/017/018/019...';
+      const fg = regPhone.closest('.form-group');
+      if (fg && !fg.querySelector('.cm-otp-hint')) {
+        const h = document.createElement('small');
+        h.className = 'cm-otp-hint';
+        h.textContent = 'শুধু বিডি সিম (013, 014, 015, 016, 017, 018, 019) — ১১ ডিজিট';
+        fg.appendChild(h);
+      }
+    }
+
+    const regEmail = $('regEmail');
+    if (regEmail) {
+      regEmail.placeholder = 'yourname@gmail.com';
+      const fg = regEmail.closest('.form-group');
+      if (fg && !fg.querySelector('.cm-otp-hint')) {
+        const h = document.createElement('small');
+        h.className = 'cm-otp-hint';
+        h.textContent = 'এই Email-এ ৬-ডিজিটের OTP কোড যাবে';
+        fg.appendChild(h);
+      }
+    }
+
+    if (!$('cmRegOtpBox')) {
+      const box = document.createElement('div');
+      box.id = 'cmRegOtpBox';
+      box.className = 'cm-otp-signup-box';
+      box.innerHTML = `
+        <p id="cmRegOtpNotice" style="font-size:12px;color:#065f46;font-weight:700;margin-bottom:8px"></p>
+        <div class="form-group" style="margin-bottom:4px">
+          <label>Email-এ যাওয়া ৬-ডিজিটের OTP কোড লিখুন *</label>
+          <input type="text" id="regOtpInput" placeholder="যেমন: 482910" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+        </div>
+        <div class="cm-otp-actions-row">
+          <button type="button" class="link-btn" id="cmRegResendBtn" onclick="resendSignupEmailOtp()">আবার কোড পাঠান</button>
+          <button type="button" class="link-btn" style="color:#64748b" onclick="resetSignupOtpFlow()">নম্বর/ইমেইল পরিবর্তন করুন</button>
+        </div>
+      `;
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) {
+        form.insertBefore(box, btn);
+        btn.id = 'regSubmitBtn';
+        btn.innerHTML = '<i class="fa-solid fa-envelope-circle-check"></i> Email-এ OTP পাঠিয়ে অ্যাকাউন্ট খুলুন';
+      }
+    }
+  }
+
+  function setSignupFieldsLocked(locked) {
+    ['regName', 'regPhone', 'regEmail', 'regPass', 'regPass2'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.readOnly = locked;
+      el.classList.toggle('cm-locked-field', locked);
+    });
+  }
+
+  function startSignupResendCooldown(sec = 60) {
+    clearInterval(signupResendTimer);
+    const btn = $('cmRegResendBtn');
+    if (!btn) return;
+    let rem = sec;
+    btn.disabled = true;
+    btn.textContent = `আবার পাঠান (${rem}s)`;
+    signupResendTimer = setInterval(() => {
+      rem--;
+      if (rem <= 0) {
+        clearInterval(signupResendTimer);
+        btn.disabled = false;
+        btn.textContent = 'আবার কোড পাঠান';
+      } else {
+        btn.textContent = `আবার পাঠান (${rem}s)`;
+      }
+    }, 1000);
+  }
+
+  window.resetSignupOtpFlow = function() {
+    signupOtpStepActive = false;
+    clearInterval(signupResendTimer);
+    setSignupFieldsLocked(false);
+    if ($('cmRegOtpBox')) $('cmRegOtpBox').classList.remove('show');
+    if ($('regOtpInput')) $('regOtpInput').value = '';
+    if ($('signupErr')) $('signupErr').style.display = 'none';
+    const btn = $('regSubmitBtn');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-envelope-circle-check"></i> Email-এ OTP পাঠিয়ে অ্যাকাউন্ট খুলুন';
+    }
+  };
+
+  async function sendSignupOtpCore() {
+    const err = $('signupErr');
+    err.style.display = 'none';
+
+    const name = $('regName').value.trim();
+    const phoneCheck = validateBdRealPhone($('regPhone').value);
+    const emailCheck = validateRealEmail($('regEmail').value);
+    const pass = $('regPass').value;
+    const pass2 = $('regPass2').value;
+
+    if (name.length < 2) { err.textContent = 'আপনার সঠিক পূর্ণ নাম লিখুন!'; err.style.display = 'block'; return false; }
+    if (!phoneCheck.ok) { err.textContent = phoneCheck.msg; err.style.display = 'block'; $('regPhone').focus(); return false; }
+    if (!emailCheck.ok) { err.textContent = emailCheck.msg; err.style.display = 'block'; $('regEmail').focus(); return false; }
+    if (pass.length < 4) { err.textContent = 'পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে!'; err.style.display = 'block'; return false; }
+    if (pass !== pass2) { err.textContent = 'দুইটি পাসওয়ার্ড মেলেনি!'; err.style.display = 'block'; return false; }
+
+    const phone = phoneCheck.phone;
+    const email = emailCheck.email;
+    const eKey = safeEmailKey(email);
+
+    // Rate-limit: একই ব্রাউজার/ইমেইল থেকে সর্বোচ্চ ৩ বার প্রতি ১০ মিনিটে
+    const rlKey = 'cm_reg_rl_' + eKey;
+    let rl = {};
+    try { rl = JSON.parse(localStorage.getItem(rlKey) || '{}'); } catch (e) {}
+    if (rl.lockedUntil && Date.now() < rl.lockedUntil) {
+      const m = Math.ceil((rl.lockedUntil - Date.now()) / 60000);
+      err.textContent = `অল্প সময়ে অনেকবার কোড পাঠানো হয়েছে! নিরাপত্তার জন্য ${m} মিনিট পর চেষ্টা করুন।`;
+      err.style.display = 'block';
+      return false;
+    }
+
+    const btn = $('regSubmitBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> যাচাই ও ইমেইলে OTP পাঠানো হচ্ছে...'; }
+
+    try {
+      const allUsers = (await (await fetch(`${FB_URL}/users.json?t=${Date.now()}`, { cache: 'no-store' })).json()) || {};
+      if (allUsers[phone]) {
+        err.textContent = 'এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা আছে! Login করুন।';
+        err.style.display = 'block';
+        return false;
+      }
+      if (Object.values(allUsers).some(u => u && u.email && u.email.toLowerCase() === email)) {
+        err.textContent = 'এই Email দিয়ে আগেই অ্যাকাউন্ট খোলা আছে! Login করুন।';
+        err.style.display = 'block';
+        return false;
+      }
+
+      const s = getSettings();
+      if (!s.emailjsPublicKey || !s.emailjsServiceId || !s.emailjsTemplateId) {
+        err.textContent = 'এই মুহূর্তে Email OTP সার্ভিস চালু নেই! Admin Panel থেকে EmailJS সেটআপ চেক করুন।';
+        err.style.display = 'block';
+        return false;
+      }
+
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      await fetch(`${FB_URL}/signupOtps/${eKey}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email, phone, name, code: otp,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+          wrongTries: 0
+        })
+      });
+
+      const ej = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: s.emailjsServiceId.trim(),
+          template_id: s.emailjsTemplateId.trim(),
+          user_id: s.emailjsPublicKey.trim(),
+          template_params: {
+            to_email: email,
+            to_name: name,
+            otp_code: otp,
+            app_name: s.brand || 'CHITRO MART BD'
+          }
+        })
+      });
+
+      if (!ej.ok) {
+        await fetch(`${FB_URL}/signupOtps/${eKey}.json`, { method: 'DELETE' }).catch(() => {});
+        err.textContent = 'Email-এ OTP কোড পাঠানো যায়নি! আপনার Email ঠিকানা সঠিক কি না দেখে আবার চেষ্টা করুন।';
+        err.style.display = 'block';
+        return false;
+      }
+
+      const nextCnt = (rl.windowEnd && Date.now() < rl.windowEnd) ? (Number(rl.cnt || 0) + 1) : 1;
+      const newRl = {
+        cnt: nextCnt,
+        windowEnd: rl.windowEnd && Date.now() < rl.windowEnd ? rl.windowEnd : (Date.now() + 10 * 60 * 1000),
+        lockedUntil: nextCnt >= 3 ? (Date.now() + 10 * 60 * 1000) : 0
+      };
+      localStorage.setItem(rlKey, JSON.stringify(newRl));
+
+      signupOtpStepActive = true;
+      setSignupFieldsLocked(true);
+      $('cmRegOtpNotice').innerHTML = `<i class="fa-solid fa-envelope-circle-check"></i> আপনার <b>${esc(email)}</b> ঠিকানায় ৬-ডিজিটের OTP পাঠানো হয়েছে! (মেয়াদ ৫ মিনিট)`;
+      $('cmRegOtpBox').classList.add('show');
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> OTP যাচাই করে অ্যাকাউন্ট তৈরি করুন';
+      startSignupResendCooldown(60);
+      setTimeout(() => $('regOtpInput')?.focus(), 100);
+      showToast('আপনার Email-এ OTP কোড পাঠানো হয়েছে!');
+      return true;
+    } catch (ex) {
+      err.textContent = 'নেটওয়ার্ক সমস্যা! আবার চেষ্টা করুন।';
+      err.style.display = 'block';
+      return false;
+    } finally {
+      if (btn) btn.disabled = false;
+      if (!signupOtpStepActive && btn) {
+        btn.innerHTML = '<i class="fa-solid fa-envelope-circle-check"></i> Email-এ OTP পাঠিয়ে অ্যাকাউন্ট খুলুন';
+      }
+    }
+  }
+
+  window.resendSignupEmailOtp = async function() {
+    const rBtn = $('cmRegResendBtn');
+    if (rBtn && rBtn.disabled) return;
+    await sendSignupOtpCore();
+  };
+
+  // ৩. আসল handleSignUp ওভাররাইড (Email OTP + ১১ ডিজিট ছাড়া আইডি হবে না)
+  window.handleSignUp = async function(e) {
+    e.preventDefault();
+    setupSignupOtpUI();
+
+    if (!signupOtpStepActive) {
+      await sendSignupOtpCore();
+      return;
+    }
+
+    const err = $('signupErr');
+    err.style.display = 'none';
+    const name = $('regName').value.trim();
+    const phone = $('regPhone').value.trim();
+    const email = $('regEmail').value.trim().toLowerCase();
+    const pass = $('regPass').value;
+    const otp = ($('regOtpInput')?.value || '').trim();
+    const eKey = safeEmailKey(email);
+
+    if (!/^\d{6}$/.test(otp)) {
+      err.textContent = 'আপনার Email-এ পাওয়া ৬-ডিজিটের OTP কোডটি লিখুন!';
+      err.style.display = 'block';
+      $('regOtpInput')?.focus();
+      return;
+    }
+
+    const btn = $('regSubmitBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> OTP যাচাই ও অ্যাকাউন্ট তৈরি হচ্ছে...'; }
+
+    try {
+      const rec = await (await fetch(`${FB_URL}/signupOtps/${eKey}.json?t=${Date.now()}`, { cache: 'no-store' })).json();
+      if (!rec) {
+        err.textContent = 'OTP পাওয়া যায়নি বা মেয়াদ শেষ! "আবার কোড পাঠান" চাপুন।';
+        err.style.display = 'block';
+        return;
+      }
+      if (Date.now() > Number(rec.expiresAt || 0)) {
+        err.textContent = 'OTP কোডের মেয়াদ শেষ হয়েছে! "আবার কোড পাঠান" চাপুন।';
+        err.style.display = 'block';
+        return;
+      }
+      if (rec.code !== otp || rec.phone !== phone) {
+        const tries = Number(rec.wrongTries || 0) + 1;
+        if (tries >= 5) {
+          await fetch(`${FB_URL}/signupOtps/${eKey}.json`, { method: 'DELETE' });
+          err.textContent = '৫ বার ভুল OTP দিয়েছেন! নিরাপত্তার জন্য কোড বাতিল হয়েছে, নতুন করে কোড নিন।';
+        } else {
+          await fetch(`${FB_URL}/signupOtps/${eKey}.json`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ wrongTries: tries })
+          });
+          err.textContent = `ভুল OTP কোড! আপনার Email ইনবক্স/Spam ফোল্ডার ভালোভাবে চেক করুন (${tries}/৫)।`;
+        }
+        err.style.display = 'block';
+        return;
+      }
+
+      const existPhone = await (await fetch(`${FB_URL}/users/${phone}.json?t=${Date.now()}`, { cache: 'no-store' })).json();
+      if (existPhone) {
+        err.textContent = 'এই নম্বরটি দিয়ে আগেই অ্যাকাউন্ট খোলা হয়ে গেছে!';
+        err.style.display = 'block';
+        return;
+      }
+
+      const nowTs = Date.now();
+      await fetch(`${FB_URL}/users/${phone}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name, phone, email, pass,
+          emailVerified: true,
+          status: 'active',
+          createdAt: new Date(nowTs).toLocaleDateString('bn-BD'),
+          createdAtTs: nowTs
+        })
+      });
+      await fetch(`${FB_URL}/signupOtps/${eKey}.json`, { method: 'DELETE' }).catch(() => {});
+
+      savePersistentUser({ name, phone, email, createdAtTs: nowTs, savedAddress: null }, true);
+      e.target.reset();
+      resetSignupOtpFlow();
+      showToast(`অভিনন্দন ${name}! Email ভেরিফিকেশনসহ অ্যাকাউন্ট তৈরি হয়েছে।`);
+      finishAuthSuccess();
+    } catch (ex) {
+      err.textContent = 'নেটওয়ার্ক সমস্যা! আবার চেষ্টা করুন।';
+      err.style.display = 'block';
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        if (signupOtpStepActive) btn.innerHTML = '<i class="fa-solid fa-check-circle"></i> OTP যাচাই করে অ্যাকাউন্ট তৈরি করুন';
+      }
+    }
+  };
+
+  // ৪. Google দিয়ে সাইনআপ করলেও কঠোর বিডি ৭-সিম (013-019) ১১ ডিজিট চেক
+  const _baseCompleteGoogleSignup = window.completeGoogleSignup;
+  window.completeGoogleSignup = async function(e) {
+    e.preventDefault();
+    const err = $('gPhoneErr');
+    if (err) err.style.display = 'none';
+    const chk = validateBdRealPhone($('gUserPhoneInput')?.value);
+    if (!chk.ok) {
+      if (err) { err.textContent = chk.msg; err.style.display = 'block'; }
+      $('gUserPhoneInput')?.focus();
+      return;
+    }
+    return _baseCompleteGoogleSignup(e);
+  };
+
+  // ৫. Live Chat-এ ভুয়া Guest (যেমন 'আলু') বন্ধ — শুধু ভেরিফাইড লগইন ইউজাররাই চ্যাট করতে পারবে
+  const _baseOpenCustomerChat = window.openCustomerChat;
+  window.openCustomerChat = async function() {
+    if (!currentUser) {
+      pendingAfterAuth = () => window.openCustomerChat();
+      showToast('Live Chat ব্যবহার করতে আগে Email ও মোবাইল নম্বর দিয়ে Login / Sign Up করুন!');
+      openAuthTab('signupPane');
+      return;
+    }
+    try {
+      const u = await (await fetch(`${FB_URL}/users/${currentUser.phone}.json?t=${Date.now()}`, { cache: 'no-store' })).json();
+      if (!u || u.status === 'blocked') {
+        logoutCustomer();
+        showToast('আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে!');
+        return;
+      }
+    } catch (e) {}
+    return _baseOpenCustomerChat();
+  };
+
+  const _baseSendCustomerChat = window.sendCustomerChat;
+  window.sendCustomerChat = async function(e) {
+    e.preventDefault();
+    if (!currentUser) {
+      pendingAfterAuth = () => window.openCustomerChat();
+      showToast('আগে আপনার Email ও আসল নম্বর দিয়ে অ্যাকাউন্ট খুলুন!');
+      openAuthTab('signupPane');
+      return;
+    }
+    const chk = validateBdRealPhone(currentUser.phone);
+    if (!chk.ok) {
+      showToast(chk.msg);
+      return;
+    }
+    try {
+      const u = await (await fetch(`${FB_URL}/users/${currentUser.phone}.json?t=${Date.now()}`, { cache: 'no-store' })).json();
+      if (!u || u.status === 'blocked') {
+        logoutCustomer();
+        showToast('আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে!');
+        return;
+      }
+    } catch (ex) {}
+    return _baseSendCustomerChat(e);
+  };
+
+  // ৬. Direct Order, Cart Order ও Profile-এ নম্বর পরিবর্তনেও কঠোর ৭-সিম ১১ ডিজিট চেক
+  const _baseSubmitDirectOrder = window.submitDirectOrder;
+  window.submitDirectOrder = async function(e) {
+    e.preventDefault();
+    const chk = validateBdRealPhone($('directPhone')?.value);
+    if (!chk.ok) { $('directPhone')?.focus(); return showToast(chk.msg); }
+    return _baseSubmitDirectOrder(e);
+  };
+
+  const _baseCheckoutWhatsApp = window.checkoutWhatsApp;
+  window.checkoutWhatsApp = async function() {
+    if (cart.length && currentUser) {
+      const chk = validateBdRealPhone($('orderPhone')?.value);
+      if (!chk.ok) { $('orderPhone')?.focus(); return showToast(chk.msg); }
+    }
+    return _baseCheckoutWhatsApp();
+  };
+
+  const _baseTriggerPhoneChangeOtp = window.triggerPhoneChangeOtp;
+  if (typeof _baseTriggerPhoneChangeOtp === 'function') {
+    window.triggerPhoneChangeOtp = async function() {
+      const err = $('cmPhErr'); if (err) err.style.display = 'none';
+      const chk = validateBdRealPhone($('cmPhNew')?.value);
+      if (!chk.ok) { if (err) { err.textContent = chk.msg; err.style.display = 'block'; } return; }
+      return _baseTriggerPhoneChangeOtp();
+    };
+  }
+
+  const _baseOpenAuthTab = window.openAuthTab;
+  window.openAuthTab = function(pId) {
+    setupSignupOtpUI();
+    resetSignupOtpFlow();
+    return _baseOpenAuthTab(pId);
+  };
+
+  setupSignupOtpUI();
+})();
+</script>
+<!-- ================= END EMAIL OTP SIGNUP + BD 7-SIM VALIDATION PATCH ================= -->
 </body>
 </html>
