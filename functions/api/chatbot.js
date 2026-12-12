@@ -120,33 +120,6 @@ async function runDiagnosticTest(env) {
   return jsonResp(report, 200);
 }
 
-async function transcribeWithGroqFallback(audioBase64, audioMime, groqKey) {
-  if (!groqKey || !audioBase64) return "";
-  try {
-    const bytes = base64ToBytes(audioBase64);
-    const blob = new Blob([bytes], { type: audioMime || "audio/wav" });
-    const gForm = new FormData();
-    gForm.append("file", blob, "voice.wav");
-    gForm.append("model", "whisper-large-v3-turbo");
-    gForm.append("language", "bn");
-    gForm.append("temperature", "0");
-
-    const res = await fetchWithTimeout(
-      "https://api.groq.com/openai/v1/audio/transcriptions",
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${groqKey}` },
-        body: gForm
-      },
-      5000
-    );
-    const j = await safeReadJson(res);
-    return res.ok && j?.text ? String(j.text).trim() : "";
-  } catch {
-    return "";
-  }
-}
-
 export async function onRequestPost(context) {
   const { request, env } = context;
   const { geminiKey, groqKey, orKey } = getKeys(env);
@@ -159,8 +132,7 @@ export async function onRequestPost(context) {
   }
 
   const query = String(body?.query || "").trim();
-  const audioBase64 = String(body?.audioBase64 || "").trim();
-  const audioMime = String(body?.audioMime || "audio/wav").trim();
+  const altQueries = Array.isArray(body?.altQueries) ? body.altQueries : [];
   const history = Array.isArray(body?.history) ? body.history : [];
   const pageState = body?.pageState && typeof body.pageState === "object" ? body.pageState : {};
   const uiElements = Array.isArray(body?.uiElements) ? body.uiElements : [];
@@ -173,11 +145,11 @@ export async function onRequestPost(context) {
   if (!geminiKey && !groqKey && !orKey) {
     return jsonResp({ ok: false, noKey: true }, 200);
   }
-  if (!query && !audioBase64) {
-    return jsonResp({ ok: false, error: "Empty query or audio" }, 400);
+  if (!query) {
+    return jsonResp({ ok: false, error: "Empty query" }, 400);
   }
 
-  const systemPrompt = `You are Chitra (চিত্রা), fast, warm female AI shopping assistant & website operator for "CHITRO MART BD" (Bangladesh).
+  const systemPrompt = `You are Chitra (চিত্রা), fast, warm female AI shopping assistant & live website operator for "CHITRO MART BD" (Bangladesh).
 Store: Dhaka/Gazipur/Narayanganj delivery ৳${settings.dhakaCharge || 70} (24-48h), outside ৳${settings.outsideCharge || 130} (48-72h). Payment: COD, bKash, Nagad.
 Categories: ${categories.join(", ")}
 Page: ${JSON.stringify(pageState)}
@@ -193,24 +165,18 @@ TOOLS for "steps":
 - {"type":"click","index":NUM} -> click any button/link/icon/size/banner in UI Buttons.
 - {"type":"fill","index":NUM,"value":"STR"} -> fill input or select dropdown in UI Inputs.
 - {"type":"scroll","dir":"down"|"up"|"top"|"bottom"} -> scroll page/modal.
-- {"type":"show_products","ids":["ID"],"label":"BN_LABEL","sort":"low"|"high"|"newest"|""} -> show products on main page.
+- {"type":"show_products","ids":["ID"],"label":"BN_LABEL","sort":"low"|"high"|"newest"|""} -> show matching products on main page.
 - {"type":"open_details","id":"ID"} | {"type":"open_order","id":"ID","size":""} | {"type":"add_to_cart","id":"ID","size":""}
 - {"type":"filter_category","category":"NAME"} | {"type":"reset_store"} | {"type":"close_modal"} | {"type":"track_order","order_id":""} | {"type":"open_whatsapp"}
 
 RULES:
-1. If audio is only noise/silence with no human words, return {"is_noise":true,"heard_bn":"","reply_bn":"","steps":[]}.
-2. Understand natural Bengali, Banglish, English product/button names. Put what customer said in "heard_bn".
-3. Reply in crisp natural spoken Bengali (5-10 words max, NO *, #, emojis, URLs).
-4. Never tell customer to click/scroll manually—execute via "steps"!
-5. Output ONLY JSON: {"is_noise":false,"heard_bn":"","reply_bn":"","steps":[]}`;
+1. Voice comes from Google bn-BD SpeechRecognition, which sometimes converts English/Bengali phonetically (e.g. "ওয়াইফাই লাইট"->"WiFi Router", "শপ না"->"Shop Now", "অর্ডার না"->"Order Now"). Match both Primary & Alternative transcripts against Catalog & UI Buttons.
+2. Reply in crisp natural spoken Bengali (5-12 words max, NO *, #, emojis, URLs).
+3. Never tell customer to click/scroll manually—execute via "steps"!
+4. Output ONLY JSON: {"reply_bn":"","steps":[]}`;
 
-  const userParts = audioBase64
-    ? [
-        { inlineData: { mimeType: audioMime || "audio/wav", data: audioBase64 } },
-        { text: "Transcribe customer voice to heard_bn, reply shortly in reply_bn, and return exact steps JSON." }
-      ]
-    : [{ text: `Customer typed: "${query}"` }];
-
+  const altText = altQueries.length ? ` (Alternatives: ${JSON.stringify(altQueries)})` : "";
+  const userMessage = `Customer said: "${query}"${altText}`;
   const errors = [];
 
   if (geminiKey) {
@@ -219,7 +185,7 @@ RULES:
       role: h?.role === "assistant" ? "model" : "user",
       parts: [{ text: String(h?.text || "") }]
     }));
-    contents.push({ role: "user", parts: userParts });
+    contents.push({ role: "user", parts: [{ text: userMessage }] });
 
     for (const mdl of gModels) {
       try {
@@ -245,7 +211,7 @@ RULES:
               generationConfig
             })
           },
-          audioBase64 ? 5000 : 3800
+          3800
         );
         const j = await safeReadJson(res);
         const raw = j?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -262,15 +228,7 @@ RULES:
     }
   }
 
-  let fallbackText = query;
-  if (!fallbackText && audioBase64 && groqKey) {
-    fallbackText = await transcribeWithGroqFallback(audioBase64, audioMime, groqKey);
-    if (!fallbackText) {
-      return jsonResp({ ok: true, result: { is_noise: true, heard_bn: "", reply_bn: "", steps: [] }, provider: "silence" }, 200);
-    }
-  }
-
-  if (fallbackText && groqKey) {
+  if (groqKey) {
     try {
       const parsed = await callOpenAiCompat(
         "https://api.groq.com/openai/v1/chat/completions",
@@ -278,11 +236,10 @@ RULES:
         "openai/gpt-oss-20b",
         systemPrompt,
         history,
-        `Customer said: "${fallbackText}"`,
+        userMessage,
         true
       );
       if (parsed && typeof parsed.reply_bn === "string") {
-        if (!parsed.heard_bn) parsed.heard_bn = fallbackText;
         return jsonResp({ ok: true, result: parsed, provider: "groq" }, 200);
       }
       errors.push("groq:invalid_response");
@@ -291,7 +248,7 @@ RULES:
     }
   }
 
-  if (fallbackText && orKey) {
+  if (orKey) {
     try {
       const parsed = await callOpenAiCompat(
         "https://openrouter.ai/api/v1/chat/completions",
@@ -299,11 +256,10 @@ RULES:
         "google/gemini-3.5-flash-lite",
         systemPrompt,
         history,
-        `Customer said: "${fallbackText}"`,
+        userMessage,
         true
       );
       if (parsed && typeof parsed.reply_bn === "string") {
-        if (!parsed.heard_bn) parsed.heard_bn = fallbackText;
         return jsonResp({ ok: true, result: parsed, provider: "openrouter" }, 200);
       }
       errors.push("openrouter:invalid_response");
