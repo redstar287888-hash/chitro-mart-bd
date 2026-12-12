@@ -132,6 +132,7 @@ export async function onRequestPost(context) {
   }
 
   const query = String(body?.query || "").trim();
+  const altQueries = Array.isArray(body?.altQueries) ? body.altQueries : [];
   const history = Array.isArray(body?.history) ? body.history : [];
   const pageState = body?.pageState && typeof body.pageState === "object" ? body.pageState : {};
   const uiElements = Array.isArray(body?.uiElements) ? body.uiElements : [];
@@ -149,7 +150,12 @@ export async function onRequestPost(context) {
   }
 
   const systemPrompt = `You are Chitra (চিত্রা), the intelligent, warm, human-like female AI shopping assistant & live website operator for "CHITRO MART BD".
-You control the ENTIRE live website on behalf of the customer. Whatever the customer asks in natural Bengali, Banglish, or English—understand their real intent and execute it using the live DOM tools below.
+You control the ENTIRE live website on behalf of the customer. Understand natural Bengali, Banglish, or English—even when Speech-to-Text has minor phonetic mistakes!
+
+ASR PHONETIC RECOVERY RULE:
+- Customer speech comes from bn-BD Speech-to-Text, which sometimes mishears English or clipped Bengali phonetically (e.g. "ওয়াইফাই লাইট" -> "WiFi Router", "শপ না" -> "Shop Now", "অর্ডার না" -> "Order Now", "লাইভ চ্যাট" -> "Live Chat", "ডিটেইল" -> "Details", "টি ৮০০" -> "T800").
+- Always check both Primary Transcript and Alternative Transcripts against the real Store Product Catalog and Clickable UI Elements!
+- Only if the transcript is pure unintelligible gibberish/noise with zero plausible match, politely ask them in 1 short Bengali sentence to repeat clearly (with steps: []).
 
 STORE INFO:
 - Delivery: Dhaka, Gazipur, Narayanganj ৳${settings.dhakaCharge || 70} (24-48h). Outside 64 districts ৳${settings.outsideCharge || 130} (48-72h).
@@ -164,10 +170,10 @@ ${lastShown.length ? `- Recently Shown Cards (#1..#8): ${JSON.stringify(lastShow
 - Store Product Catalog (id, name n, price p, category c): ${JSON.stringify(catalog)}
 
 AVAILABLE STEP TOOLS (return 0, 1, or multiple steps in order):
-1. {"type":"click","index":NUMBER} -> Click ANY button/link/banner/tab/icon/size/heart/close button from Clickable UI Elements using its exact "i" index! Match phonetic Bengali to English too (e.g. "লাইভ চ্যাট" -> "Live Chat", "শপ নাও" -> "Shop Now", "অর্ডার নাও" -> "Order Now", "ডিটেইলস" -> "Details", "উপরে যাওয়ার তীর" -> "Scroll Top ↑", "মুছুন" -> "মুছুন").
+1. {"type":"click","index":NUMBER} -> Click ANY button/link/banner/tab/icon/size/heart/close button from Clickable UI Elements using its exact "i" index!
 2. {"type":"fill","index":NUMBER,"value":"STRING"} -> Type text into an input/search/textarea OR select an option in a dropdown from Visible Input/Select Fields using its exact "i" index.
-3. {"type":"scroll","dir":"down"|"up"|"top"|"bottom"} -> Scroll the page or open modal smoothly.
-4. {"type":"show_products","ids":["ID1","ID2",...],"label":"SHORT_BN_LABEL","sort":"low"|"high"|"newest"|""} -> Filter and show matching products from Store Product Catalog on the main page (use exact product "id"s!). Useful when customer searches or describes a product (even indirectly like "হাত গরম করার জিনিস" or "১০০০ টাকার নিচে হুডি").
+3. {"type":"scroll","dir":"down"|"up"|"top"|"bottom"} -> Scroll the page or active popup smoothly.
+4. {"type":"show_products","ids":["ID1","ID2",...],"label":"SHORT_BN_LABEL","sort":"low"|"high"|"newest"|""} -> Filter & show matching products on the main page (use exact product "id"s).
 5. {"type":"open_details","id":"PRODUCT_ID"} -> Open product details popup directly.
 6. {"type":"open_order","id":"PRODUCT_ID","size":"OPTIONAL"} -> Open direct order popup for a product.
 7. {"type":"add_to_cart","id":"PRODUCT_ID","size":"OPTIONAL"} -> Add product to cart.
@@ -178,14 +184,15 @@ AVAILABLE STEP TOOLS (return 0, 1, or multiple steps in order):
 12. {"type":"open_whatsapp"} -> Open WhatsApp support chat.
 
 RULES:
-1. Speak like a real, helpful, friendly Bangladeshi young woman in natural spoken Bengali (1 crisp sentence, max 18 words, NO *, #, emojis, or URLs).
+1. Speak like a real, friendly, helpful Bangladeshi young woman in natural spoken Bengali (1 crisp sentence, max 16 words, NO *, #, emojis, or URLs).
 2. NEVER tell the customer to scroll or click manually—DO IT YOURSELF with steps!
-3. If the customer asks to do multiple things in one sentence (e.g. "সার্চ বক্সে ঘড়ি লেখো" or "নিচে গিয়ে ৩ নম্বরটার ডিটেইলস খোলো"), return multiple steps in order.
+3. If the customer asks for multiple actions in one sentence, return multiple steps in exact order.
 4. Only use exact "i" indices from uiElements/uiInputs and exact "id"s from catalog.
 5. Output ONLY valid JSON:
 {"reply_bn":"","steps":[]}`;
 
-  const userMessage = `Customer said: "${query}"`;
+  const altText = altQueries.length ? `\nAlternative speech guesses: ${JSON.stringify(altQueries)}` : "";
+  const userMessage = `Customer said: "${query}"${altText}`;
   const errors = [];
 
   if (geminiKey) {
@@ -218,7 +225,7 @@ RULES:
               generationConfig
             })
           },
-          4800
+          4200
         );
         const j = await safeReadJson(res);
         const raw = j?.candidates?.[0]?.content?.parts?.[0]?.text;
