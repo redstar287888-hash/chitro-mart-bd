@@ -7,81 +7,274 @@
   const SALAM_GREETING = "আসসালামু আলাইকুম, আমি চিত্রো মার্ট বিডি থেকে চিত্রা বলছি। বলুন, আপনাকে কীভাবে সাহায্য করতে পারি?";
 
   const OFFICE_SCENE_SVG = `
-  <svg viewBox="0 0 320 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" aria-label="Chitra Office AI Assistant">
+  <svg viewBox="0 0 340 198" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-label="Chitra Realistic Anime Office Assistant">
     <defs>
-      <linearGradient id="ofBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ecfdf5"/><stop offset="60%" stop-color="#d1fae5"/><stop offset="100%" stop-color="#a7f3d0"/></linearGradient>
-      <linearGradient id="ofWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#07131f"/><stop offset="100%" stop-color="#064e3b"/></linearGradient>
-      <linearGradient id="ofHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
-      <linearGradient id="ofDesk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>
+      <linearGradient id="ofWall" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f1f5f9"/>
+        <stop offset="55%" stop-color="#e2e8f0"/>
+        <stop offset="100%" stop-color="#cbd5e1"/>
+      </linearGradient>
+      <linearGradient id="ofSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7dd3fc"/>
+        <stop offset="55%" stop-color="#bae6fd"/>
+        <stop offset="100%" stop-color="#fef3c7"/>
+      </linearGradient>
+      <linearGradient id="ofSunBeam" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.32"/>
+        <stop offset="100%" stop-color="#fef9c3" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="ofGlassSheen" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+        <stop offset="50%" stop-color="#ffffff" stop-opacity="0.04"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0.2"/>
+      </linearGradient>
+      <linearGradient id="ofWood" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#78350f"/>
+        <stop offset="100%" stop-color="#451a03"/>
+      </linearGradient>
+      <linearGradient id="ofHairMain" x1="0.2" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#2e1d3b"/>
+        <stop offset="45%" stop-color="#1a1025"/>
+        <stop offset="100%" stop-color="#0b0712"/>
+      </linearGradient>
+      <linearGradient id="ofHairHi" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#a78bfa" stop-opacity="0"/>
+        <stop offset="50%" stop-color="#c4b5fd" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="ofSkin" x1="0.5" y1="0" x2="0.5" y2="1">
+        <stop offset="0%" stop-color="#fff4ec"/>
+        <stop offset="68%" stop-color="#ffe4d1"/>
+        <stop offset="100%" stop-color="#f7cbb0"/>
+      </linearGradient>
+      <linearGradient id="ofSkinShadow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d89b7c"/>
+        <stop offset="100%" stop-color="#f7cbb0"/>
+      </linearGradient>
+      <radialGradient id="ofBlush" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fb7185" stop-opacity="0.42"/>
+        <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="ofIris" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#064e3b"/>
+        <stop offset="50%" stop-color="#059669"/>
+        <stop offset="100%" stop-color="#34d399"/>
+      </linearGradient>
+      <linearGradient id="ofBlazer" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#065f46"/>
+        <stop offset="50%" stop-color="#064e3b"/>
+        <stop offset="100%" stop-color="#022c22"/>
+      </linearGradient>
+      <linearGradient id="ofShirt" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#e2e8f0"/>
+      </linearGradient>
+      <linearGradient id="ofChair" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#334155"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </linearGradient>
+      <linearGradient id="ofDeskTop" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f8fafc"/>
+        <stop offset="40%" stop-color="#e2e8f0"/>
+        <stop offset="100%" stop-color="#94a3b8"/>
+      </linearGradient>
+      <linearGradient id="ofLaptopBody" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#475569"/>
+        <stop offset="100%" stop-color="#1e293b"/>
+      </linearGradient>
     </defs>
-    <rect width="320" height="200" fill="url(#ofBg)"/>
-    <rect x="14" y="14" width="110" height="108" rx="8" fill="url(#ofWin)" stroke="#10b981" stroke-width="2"/>
-    <line x1="69" y1="14" x2="69" y2="122" stroke="#065f46" stroke-width="2"/>
-    <line x1="14" y1="68" x2="124" y2="68" stroke="#065f46" stroke-width="2"/>
-    <circle cx="96" cy="36" r="10" fill="#1fd161" opacity="0.22"/>
-    <rect x="196" y="18" width="110" height="62" rx="8" fill="#07131f" stroke="#0ea646" stroke-width="2"/>
-    <text x="251" y="42" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1fd161" font-family="Poppins,Arial,sans-serif">CHITRO MART BD</text>
-    <text x="251" y="57" text-anchor="middle" font-size="7.5" font-weight="600" fill="#fde68a" font-family="Poppins,Arial,sans-serif">24/7 AI HELP DESK</text>
-    <circle cx="208" cy="30" r="3" fill="#10b981"/>
-    <rect x="24" y="122" width="22" height="24" rx="4" fill="#065f46"/>
-    <path d="M35 122 C24 106, 20 98, 28 95 C34 102, 35 112, 35 122 Z" fill="#10b981"/>
-    <path d="M35 122 C46 104, 52 96, 43 92 C37 100, 35 112, 35 122 Z" fill="#059669"/>
-    <path d="M35 122 C31 98, 35 84, 39 98 Z" fill="#34d399"/>
 
-    <ellipse cx="160" cy="76" rx="35" ry="38" fill="url(#ofHair)"/>
-    <path d="M126 84 C122 122, 134 138, 140 138 L180 138 C186 138, 198 122, 194 84 Z" fill="url(#ofHair)"/>
-    <path d="M112 162 C116 128, 138 122, 160 122 C182 122, 204 128, 208 162 Z" fill="#065f46"/>
-    <path d="M145 122 L160 146 L175 122 Z" fill="#ffffff"/>
-    <path d="M156 132 L160 148 L164 132 L160 128 Z" fill="#0ea646"/>
-    <circle cx="182" cy="139" r="4" fill="#f59e0b" stroke="#fff" stroke-width="1"/>
-    <rect x="153" y="109" width="14" height="15" rx="6" fill="#fed7aa"/>
-    <path d="M132 82 C132 56, 188 56, 188 82 C188 106, 174 117, 160 117 C146 117, 132 106, 132 82 Z" fill="#ffedd5"/>
-    <rect x="186" y="80" width="5" height="12" rx="2.5" fill="#0ea646"/>
-    <path d="M188 90 C186 101, 176 104, 166 103" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="166" cy="103" r="2.3" fill="#10b981"/>
-    <ellipse cx="147" cy="84" rx="5.8" ry="7.2" fill="#fff"/>
-    <ellipse cx="147.5" cy="84.5" rx="4.2" ry="5.5" fill="#0f172a"/>
-    <circle cx="145.5" cy="82" r="1.7" fill="#fff"/>
-    <ellipse cx="173" cy="84" rx="5.8" ry="7.2" fill="#fff"/>
-    <ellipse cx="172.5" cy="84.5" rx="4.2" ry="5.5" fill="#0f172a"/>
-    <circle cx="170.5" cy="82" r="1.7" fill="#fff"/>
-    <rect x="137" y="77" width="19" height="14" rx="5" fill="rgba(16,185,129,0.08)" stroke="#0f172a" stroke-width="1.8"/>
-    <rect x="164" y="77" width="19" height="14" rx="5" fill="rgba(16,185,129,0.08)" stroke="#0f172a" stroke-width="1.8"/>
-    <line x1="156" y1="83" x2="164" y2="83" stroke="#0f172a" stroke-width="1.8"/>
-    <ellipse cx="140" cy="95" rx="4.5" ry="2.2" fill="#fb7185" opacity="0.4"/>
-    <ellipse cx="180" cy="95" rx="4.5" ry="2.2" fill="#fb7185" opacity="0.4"/>
-    <path class="cm-go-mouth" d="M155 103 Q160 108 165 103" fill="#f43f5e" stroke="#be123c" stroke-width="1.4" stroke-linecap="round"/>
-    <path d="M130 78 C132 50, 188 50, 190 78 C182 64, 172 62, 166 74 C161 62, 154 64, 148 75 C142 63, 134 68, 130 78 Z" fill="url(#ofHair)"/>
-    <rect x="174" y="61" width="10" height="3.5" rx="1.5" fill="#10b981"/>
+    <!-- অফিস রুম দেয়াল -->
+    <rect width="340" height="198" fill="url(#ofWall)"/>
+    <rect x="0" y="0" width="340" height="8" fill="#cbd5e1"/>
 
-    <polygon points="0,152 320,152 320,200 0,200" fill="url(#ofDesk)"/>
-    <rect x="0" y="152" width="320" height="5" fill="#0ea646"/>
-    <polygon points="105,174 148,174 143,144 100,144" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
-    <circle cx="124" cy="159" r="4" fill="#1fd161" class="cm-go-laptop-glow"/>
-    <rect x="98" y="174" width="56" height="4" rx="2" fill="#475569"/>
-    <rect x="262" y="155" width="16" height="19" rx="3" fill="#065f46"/>
-    <path d="M278 160 C284 160, 284 169, 278 169" fill="none" stroke="#065f46" stroke-width="2.2"/>
-    <rect x="44" y="156" width="14" height="18" rx="2" fill="#0f172a"/>
-    <line x1="48" y1="156" x2="45" y2="145" stroke="#f59e0b" stroke-width="2"/>
-    <line x1="53" y1="156" x2="55" y2="146" stroke="#10b981" stroke-width="2"/>
-    <rect x="166" y="160" width="84" height="22" rx="5" fill="#07131f" stroke="#10b981" stroke-width="1.5"/>
-    <text x="208" y="170" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff" font-family="Poppins,Arial,sans-serif">CHITRA</text>
-    <text x="208" y="179" text-anchor="middle" font-size="6.2" font-weight="700" fill="#1fd161" font-family="Poppins,Arial,sans-serif">AI SHOP EXECUTIVE</text>
+    <!-- বাম পাশের বড় অফিস কাঁচের জানালা ও শহরের দৃশ্য -->
+    <rect x="10" y="10" width="128" height="142" rx="4" fill="#334155"/>
+    <rect x="14" y="14" width="120" height="134" rx="2" fill="url(#ofSky)"/>
+    <!-- দূরের শহরের বিল্ডিং -->
+    <rect x="18" y="88" width="18" height="60" fill="#64748b" opacity="0.55"/>
+    <rect x="38" y="66" width="22" height="82" fill="#475569" opacity="0.6"/>
+    <rect x="42" y="72" width="4" height="4" fill="#fef08a" opacity="0.7"/>
+    <rect x="50" y="72" width="4" height="4" fill="#fef08a" opacity="0.7"/>
+    <rect x="63" y="78" width="20" height="70" fill="#64748b" opacity="0.5"/>
+    <rect x="86" y="54" width="24" height="94" fill="#334155" opacity="0.55"/>
+    <rect x="91" y="62" width="4" height="5" fill="#e0f2fe" opacity="0.8"/>
+    <rect x="100" y="62" width="4" height="5" fill="#e0f2fe" opacity="0.8"/>
+    <rect x="112" y="82" width="19" height="66" fill="#475569" opacity="0.45"/>
+    <circle cx="110" cy="34" r="14" fill="#fef9c3" opacity="0.65"/>
+    <!-- জানালার পর্দা/ব্লাইন্ডস ও ফ্রেম -->
+    <rect x="14" y="14" width="120" height="14" fill="#cbd5e1" opacity="0.85"/>
+    <line x1="14" y1="19" x2="134" y2="19" stroke="#94a3b8" stroke-width="1"/>
+    <line x1="14" y1="24" x2="134" y2="24" stroke="#94a3b8" stroke-width="1"/>
+    <line x1="74" y1="14" x2="74" y2="148" stroke="#334155" stroke-width="3"/>
+    <line x1="14" y1="84" x2="134" y2="84" stroke="#334155" stroke-width="2.5"/>
+    <polygon points="14,14 95,14 45,148 14,148" fill="url(#ofGlassSheen)"/>
+
+    <!-- ডান পাশের বাস্তবসম্মত অফিস বুকশেল্ফ ও লাইটিং -->
+    <rect x="232" y="12" width="98" height="140" rx="4" fill="#1e293b"/>
+    <rect x="236" y="16" width="90" height="132" rx="2" fill="url(#ofWood)"/>
+    <!-- শেল্ফ বোর্ড ১ -->
+    <rect x="236" y="52" width="90" height="5" fill="#92400e"/>
+    <rect x="238" y="57" width="86" height="2" fill="#fde68a" opacity="0.55"/>
+    <!-- শেল্ফ বোর্ড ২ -->
+    <rect x="236" y="96" width="90" height="5" fill="#92400e"/>
+    <rect x="238" y="101" width="86" height="2" fill="#fde68a" opacity="0.45"/>
+    <!-- শেল্ফে বই ও ফাইল -->
+    <rect x="242" y="25" width="8" height="27" rx="1" fill="#0ea646"/>
+    <rect x="251" y="22" width="9" height="30" rx="1" fill="#f8fafc"/>
+    <rect x="261" y="27" width="7" height="25" rx="1" fill="#0284c7"/>
+    <rect x="269" y="24" width="8" height="28" rx="1" fill="#f59e0b"/>
+    <polygon points="278,52 286,52 292,26 284,26" fill="#e11d48"/>
+    <!-- ডেকোরেশন ও সার্টিফিকেট ফ্রেম -->
+    <rect x="298" y="25" width="22" height="26" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="302" y="30" width="14" height="3" fill="#0ea646"/>
+    <rect x="302" y="36" width="10" height="2" fill="#64748b"/>
+    <rect x="302" y="40" width="12" height="2" fill="#64748b"/>
+    <!-- দ্বিতীয় শেল্ফে অফিস ফাইল -->
+    <rect x="243" y="66" width="11" height="30" rx="1.5" fill="#0f172a"/>
+    <rect x="246" y="72" width="5" height="6" fill="#10b981"/>
+    <rect x="256" y="66" width="11" height="30" rx="1.5" fill="#1e293b"/>
+    <rect x="259" y="72" width="5" height="6" fill="#f59e0b"/>
+    <circle cx="305" cy="84" r="9" fill="#065f46"/>
+    <ellipse cx="305" cy="76" rx="10" ry="6" fill="#10b981"/>
+    <!-- অফিস ডিজিটাল ওয়াল বোর্ড -->
+    <rect x="148" y="14" width="76" height="28" rx="5" fill="#07131f" stroke="#10b981" stroke-width="1.5"/>
+    <text x="186" y="26" text-anchor="middle" font-size="7.5" font-weight="800" fill="#1fd161" font-family="Poppins,Arial,sans-serif">CHITRO MART BD</text>
+    <text x="186" y="36" text-anchor="middle" font-size="5.6" font-weight="600" fill="#fde68a" font-family="Poppins,Arial,sans-serif">LIVE AI HELP DESK</text>
+
+    <!-- জানালার নরম রোদ -->
+    <polygon points="14,14 134,14 235,154 14,154" fill="url(#ofSunBeam)"/>
+
+    <!-- জানালার পাশে ইনডোর প্ল্যান্ট -->
+    <rect x="20" y="128" width="22" height="24" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <path d="M31 128 C18 110, 14 98, 24 93 C31 102, 31 116, 31 128 Z" fill="#059669"/>
+    <path d="M31 128 C44 108, 49 95, 39 90 C32 100, 31 116, 31 128 Z" fill="#10b981"/>
+    <path d="M31 128 C27 98, 31 82, 36 98 Z" fill="#34d399"/>
+
+    <!-- এরগনোমিক অফিস চেয়ার (চিত্রার পেছনে) -->
+    <rect x="132" y="42" width="76" height="108" rx="22" fill="url(#ofChair)" stroke="#475569" stroke-width="1.5"/>
+    <rect x="148" y="46" width="44" height="18" rx="8" fill="#1e293b"/>
+
+    <!-- অ্যানিমে গার্ল - পেছনের লম্বা ঘন চুল (কোমর/ডেস্ক পর্যন্ত ঢেউ খেলানো) -->
+    <path d="M134 56 C122 86, 114 126, 117 156 L223 156 C226 126, 218 86, 206 56 C194 34, 146 34, 134 56 Z" fill="url(#ofHairMain)"/>
+    <path d="M124 98 C122 124, 126 142, 130 156" stroke="url(#ofHairHi)" stroke-width="3" fill="none"/>
+    <path d="M216 98 C218 124, 214 142, 210 156" stroke="url(#ofHairHi)" stroke-width="3" fill="none"/>
+
+    <!-- অফিস ব্লেজার ও সাদা শার্ট -->
+    <path d="M116 156 C120 124, 142 115, 170 115 C198 115, 220 124, 224 156 Z" fill="url(#ofBlazer)"/>
+    <!-- শার্টের ভি-কলার -->
+    <polygon points="154,115 170,148 186,115" fill="url(#ofShirt)"/>
+    <!-- ব্লেজারের কলার ও ল্যাপেল -->
+    <polygon points="146,115 154,115 168,148 153,138" fill="#042f2e"/>
+    <polygon points="194,115 186,115 172,148 187,138" fill="#042f2e"/>
+    <!-- আইডি ব্যাজ পিন -->
+    <circle cx="195" cy="134" r="3.5" fill="#fbbf24" stroke="#ffffff" stroke-width="1"/>
+
+    <!-- গলা ও নরম শ্যাডো -->
+    <path d="M162 96 L162 117 Q170 123 178 117 L178 96 Z" fill="url(#ofSkin)"/>
+    <path d="M162 98 Q170 107 178 98 L178 103 Q170 111 162 103 Z" fill="url(#ofSkinShadow)" opacity="0.65"/>
+
+    <!-- বাম ও ডান কাঁধের ওপর পড়া লম্বা সামনের চুল -->
+    <path d="M138 66 C132 96, 132 132, 138 156 L149 156 C146 130, 146 98, 148 72 Z" fill="url(#ofHairMain)"/>
+    <path d="M202 66 C208 96, 208 132, 202 156 L191 156 C194 130, 194 98, 192 72 Z" fill="url(#ofHairMain)"/>
+
+    <!-- কান -->
+    <ellipse cx="143" cy="76" rx="4" ry="7" fill="#ffd9be"/>
+    <ellipse cx="197" cy="76" rx="4" ry="7" fill="#ffd9be"/>
+
+    <!-- অ্যানিমে মুখমণ্ডল -->
+    <path d="M144 68 C144 45, 196 45, 196 68 C196 86, 185 101, 170 103 C155 101, 144 86, 144 68 Z" fill="url(#ofSkin)"/>
+    <!-- গালের নরম গোলাপি ব্লাশ -->
+    <ellipse cx="153" cy="84" rx="7" ry="4" fill="url(#ofBlush)"/>
+    <ellipse cx="187" cy="84" rx="7" ry="4" fill="url(#ofBlush)"/>
+
+    <!-- ভ্রু -->
+    <path d="M150 64 Q157 61 163 64" fill="none" stroke="#1e1b4b" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M177 64 Q183 61 190 64" fill="none" stroke="#1e1b4b" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- রিয়েলিস্টিক অ্যানিমে চোখ + ব্লিঙ্ক অ্যানিমেশন -->
+    <g class="cm-go-eyes">
+      <!-- বাম চোখ -->
+      <path d="M149 74 Q157 67 164 73 Q163 81 157 81 Q150 81 149 74 Z" fill="#ffffff"/>
+      <ellipse cx="157" cy="74.5" rx="4.6" ry="5.6" fill="url(#ofIris)"/>
+      <circle cx="157" cy="74.8" r="2.3" fill="#0f172a"/>
+      <circle cx="155.2" cy="72.4" r="1.5" fill="#ffffff"/>
+      <circle cx="159" cy="76.8" r="0.8" fill="#ffffff" opacity="0.85"/>
+      <path d="M148 73 Q157 66 165 73" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+      <path d="M151 67 Q157 64 162 67" fill="none" stroke="#94a3b8" stroke-width="0.7"/>
+
+      <!-- ডান চোখ -->
+      <path d="M176 73 Q183 67 191 74 Q190 81 183 81 Q177 81 176 73 Z" fill="#ffffff"/>
+      <ellipse cx="183" cy="74.5" rx="4.6" ry="5.6" fill="url(#ofIris)"/>
+      <circle cx="183" cy="74.8" r="2.3" fill="#0f172a"/>
+      <circle cx="181.2" cy="72.4" r="1.5" fill="#ffffff"/>
+      <circle cx="185" cy="76.8" r="0.8" fill="#ffffff" opacity="0.85"/>
+      <path d="M175 73 Q183 66 192 73" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
+      <path d="M178 67 Q183 64 189 67" fill="none" stroke="#94a3b8" stroke-width="0.7"/>
+    </g>
+
+    <!-- নাক -->
+    <path d="M170 79 L169.2 84.5 L171 85" fill="none" stroke="#d89b7c" stroke-width="1.1" stroke-linecap="round"/>
+
+    <!-- কথা বলার ঠোঁট -->
+    <path class="cm-go-mouth" d="M165 92.5 Q170 96 175 92.5 Q170 94.2 165 92.5 Z" fill="#f43f5e" stroke="#be123c" stroke-width="1.1" stroke-linejoin="round"/>
+
+    <!-- সামনের চুলের লেয়ার্ড ব্যাংস ও চকচকে হাইলাইট -->
+    <path d="M142 68 C141 42, 199 42, 198 68 C193 57, 187 55, 182 67 C178 55, 173 54, 169 66 C165 54, 159 56, 154 67 C150 56, 145 59, 142 68 Z" fill="url(#ofHairMain)"/>
+    <path d="M149 52 Q170 46 191 52" fill="none" stroke="url(#ofHairHi)" stroke-width="2.6" stroke-linecap="round"/>
+    <!-- চুলের ক্লিপ -->
+    <rect x="183" y="54" width="10" height="3" rx="1.5" transform="rotate(-14 188 55)" fill="#10b981" stroke="#ecfdf5" stroke-width="0.6"/>
+
+    <!-- প্রফেশনাল হেডসেট -->
+    <path d="M142 68 C142 35, 198 35, 198 68" fill="none" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>
+    <rect x="194" y="69" width="6.5" height="14" rx="3" fill="#0f172a" stroke="#10b981" stroke-width="1"/>
+    <path d="M197 82 C195 92, 186 94, 177 93" fill="none" stroke="#334155" stroke-width="1.7" stroke-linecap="round"/>
+    <circle cx="177" cy="93" r="2" fill="#10b981"/>
+
+    <!-- বাস্তবসম্মত অফিস ডেস্ক -->
+    <polygon points="0,152 340,152 340,198 0,198" fill="url(#ofDeskTop)"/>
+    <rect x="0" y="152" width="340" height="4" fill="#0ea646"/>
+    <!-- ল্যাপটপ ও স্ক্রিন গ্লো -->
+    <ellipse cx="96" cy="181" rx="38" ry="4" fill="#0f172a" opacity="0.22"/>
+    <polygon points="68,180 124,180 118,144 62,144" fill="url(#ofLaptopBody)" stroke="#94a3b8" stroke-width="1.2"/>
+    <circle cx="93" cy="162" r="4.5" fill="#1fd161" class="cm-go-laptop-glow"/>
+    <rect x="58" y="180" width="72" height="4.5" rx="2" fill="#334155"/>
+    <!-- ডেস্ক নেমপ্লেট -->
+    <rect x="176" y="160" width="90" height="23" rx="5" fill="#07131f" stroke="#10b981" stroke-width="1.5"/>
+    <text x="221" y="170.5" text-anchor="middle" font-size="8.2" font-weight="800" fill="#ffffff" font-family="Poppins,Arial,sans-serif">CHITRA</text>
+    <text x="221" y="179.5" text-anchor="middle" font-size="5.8" font-weight="700" fill="#1fd161" font-family="Poppins,Arial,sans-serif">AI SHOP EXECUTIVE</text>
+    <!-- কফি মগ ও বাষ্প -->
+    <ellipse cx="290" cy="180" rx="12" ry="3" fill="#0f172a" opacity="0.18"/>
+    <rect x="281" y="158" width="18" height="21" rx="3" fill="#065f46"/>
+    <path d="M299 163 C305 163, 305 173, 299 173" fill="none" stroke="#065f46" stroke-width="2.2"/>
+    <path d="M286 154 Q284 149 287 145" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.65" stroke-linecap="round"/>
+    <path d="M293 154 Q295 149 292 145" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.65" stroke-linecap="round"/>
+    <!-- স্মার্টফোন স্ট্যান্ড -->
+    <rect x="313" y="159" width="14" height="20" rx="2.5" fill="#0f172a" stroke="#64748b" stroke-width="1"/>
+    <rect x="315" y="162" width="10" height="14" rx="1" fill="#10b981" opacity="0.28"/>
   </svg>`;
 
   const MINI_CHITRA_SVG = `
   <svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="40" cy="40" r="40" fill="#d1fae5"/>
-    <circle cx="40" cy="36" r="20" fill="#1e1b4b"/>
-    <path d="M20 76 C22 57, 58 57, 60 76 Z" fill="#065f46"/>
-    <path d="M33 58 L40 68 L47 58 Z" fill="#fff"/>
-    <circle cx="40" cy="38" r="14" fill="#ffedd5"/>
-    <rect x="29" y="34" width="9" height="7" rx="2.5" fill="none" stroke="#0f172a" stroke-width="1.4"/>
-    <rect x="42" y="34" width="9" height="7" rx="2.5" fill="none" stroke="#0f172a" stroke-width="1.4"/>
-    <line x1="38" y1="37" x2="42" y2="37" stroke="#0f172a" stroke-width="1.4"/>
-    <circle cx="33.5" cy="37.5" r="1.8" fill="#0f172a"/><circle cx="46.5" cy="37.5" r="1.8" fill="#0f172a"/>
-    <path d="M36 45 Q40 49 44 45" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M25 32 C28 18, 52 18, 55 32 Z" fill="#1e1b4b"/>
+    <defs>
+      <linearGradient id="miniBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ecfdf5"/><stop offset="100%" stop-color="#a7f3d0"/></linearGradient>
+      <linearGradient id="miniHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2e1d3b"/><stop offset="100%" stop-color="#0b0712"/></linearGradient>
+    </defs>
+    <circle cx="40" cy="40" r="40" fill="url(#miniBg)"/>
+    <path d="M18 76 C16 46, 22 18, 40 18 C58 18, 64 46, 62 76 Z" fill="url(#miniHair)"/>
+    <path d="M20 78 C22 57, 58 57, 60 78 Z" fill="#065f46"/>
+    <polygon points="33,59 40,70 47,59" fill="#ffffff"/>
+    <path d="M24 34 C22 52, 22 66, 25 76 L29 76 C28 60, 28 45, 29 36 Z" fill="url(#miniHair)"/>
+    <path d="M56 34 C58 52, 58 66, 55 76 L51 76 C52 60, 52 45, 51 36 Z" fill="url(#miniHair)"/>
+    <ellipse cx="40" cy="39" rx="13.5" ry="15" fill="#ffe4d1"/>
+    <ellipse cx="34.5" cy="39.5" rx="2.6" ry="3.2" fill="#059669"/>
+    <circle cx="34.5" cy="39.5" r="1.3" fill="#0f172a"/><circle cx="33.7" cy="38.2" r="0.8" fill="#fff"/>
+    <ellipse cx="45.5" cy="39.5" rx="2.6" ry="3.2" fill="#059669"/>
+    <circle cx="45.5" cy="39.5" r="1.3" fill="#0f172a"/><circle cx="44.7" cy="38.2" r="0.8" fill="#fff"/>
+    <path d="M36.5 47 Q40 50 43.5 47" fill="none" stroke="#e11d48" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M26 36 C27 21, 53 21, 54 36 C49 29, 44 29, 41 36 C38 29, 32 29, 26 36 Z" fill="url(#miniHair)"/>
+    <path d="M26 37 C26 20, 54 20, 54 37" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+    <circle cx="44" cy="48" r="1.4" fill="#10b981"/>
   </svg>`;
 
   const CSS = `
@@ -140,11 +333,13 @@
     .cm-go-timer { background: rgba(16, 185, 129, 0.22); border: 1px solid #10b981; color: #ecfdf5; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 50px; font-variant-numeric: tabular-nums; }
     .cm-go-x { background: none; border: none; color: #cbd5e1; font-size: 20px; cursor: pointer; line-height: 1; padding: 2px; }
 
-    .cm-go-stage { width: 100%; height: 198px; overflow: hidden; background: #ecfdf5; border-bottom: 1px solid #d1fae5; }
-    .cm-go-speaking .cm-go-mouth { transform-origin: 160px 104px; animation: cmGoTalk 0.22s ease-in-out infinite alternate; }
+    .cm-go-stage { width: 100%; height: 198px; overflow: hidden; background: #e2e8f0; border-bottom: 1px solid #d1fae5; }
+    .cm-go-eyes { transform-origin: 170px 74px; animation: cmGoBlink 4.6s infinite; }
+    @keyframes cmGoBlink { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(0.08); } }
+    .cm-go-speaking .cm-go-mouth { transform-origin: 170px 93px; animation: cmGoTalk 0.2s ease-in-out infinite alternate; }
     .cm-go-speaking .cm-go-laptop-glow { animation: cmGoLap 0.6s ease-in-out infinite alternate; }
-    @keyframes cmGoTalk { 0% { transform: scaleY(0.7); } 100% { transform: scaleY(1.65); } }
-    @keyframes cmGoLap { 0% { opacity: 0.5; } 100% { opacity: 1; } }
+    @keyframes cmGoTalk { 0% { transform: scaleY(0.75); } 100% { transform: scaleY(2.1); } }
+    @keyframes cmGoLap { 0% { opacity: 0.45; } 100% { opacity: 1; } }
 
     .cm-go-body { padding: 12px; background: #f0fdf4; }
     .cm-go-caption {
@@ -201,6 +396,12 @@
     }
     .cm-go-minibar.active { display: flex; }
 
+    .cm-ai-click-glow {
+      outline: 3px solid #10b981 !important;
+      box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.35) !important;
+      transition: box-shadow 0.2s ease !important;
+    }
+
     @media (max-width: 768px) {
       .cm-go-launcher { bottom: 78px; left: 12px; gap: 8px; }
       .cm-go-ava-btn { width: 66px; height: 66px; }
@@ -229,6 +430,22 @@
     [["ব্যাগ","ব্যাকপ্যাক","মানিব্যাগ","ওয়ালেট","বেল্ট","bag","wallet","belt"], ["bag","backpack","wallet","belt","purse"]]
   ];
 
+  const UI_ALIASES = [
+    [["লাইভ চ্যাট","লাইভ","চ্যাট","সাপোর্ট চ্যাট","live chat","chat"], ["live chat","chat","tawk"]],
+    [["অর্ডার নাও","অর্ডার","কিনব","নিব","order now","buy now"], ["order now","order","buy now"]],
+    [["ডিটেইলস","বিস্তারিত","details","detail"], ["details","detail","view"]],
+    [["কার্ট","ব্যাগ","ব্যাগে","cart","add to cart"], ["cart","add to cart","bag"]],
+    [["উইশলিস্ট","পছন্দ","wishlist"], ["wishlist","wish"]],
+    [["লগইন","সাইন ইন","অ্যাকাউন্ট","login","account"], ["login","sign in","account","profile"]],
+    [["রেজিস্টার","সাইন আপ","register","signup"], ["register","sign up"]],
+    [["হোম","home"], ["home"]],
+    [["শপ","সব পণ্য","shop"], ["shop","products","all"]],
+    [["হোয়াটসঅ্যাপ","whatsapp"], ["whatsapp"]],
+    [["সাবমিট","কনফার্ম","confirm","submit"], ["confirm","submit","place order"]],
+    [["ফিল্টার","filter"], ["filter"]],
+    [["ক্লোজ","বন্ধ","close"], ["close"]]
+  ];
+
   const BN_DIGITS = { "০":"0","১":"1","২":"2","৩":"3","৪":"4","৫":"5","৬":"6","৭":"7","৮":"8","৯":"9" };
   const toEnDigits = s => String(s || "").replace(/[০-৯]/g, d => BN_DIGITS[d]);
   const escSafe = s => String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
@@ -241,14 +458,12 @@
   let callSec = 0, callTimerId = null, loadWatchdog = null, speakWatchdog = null;
   let listenScheduleTimer = null;
 
-  // Groq Whisper + VAD স্টেট
   let useWhisperMode = true;
   let micStream = null, audioCtx = null, analyserNode = null, mediaRecorder = null;
   let vadInterval = null, recChunks = [], recMimeType = "";
   let vadHasSpoken = false, vadSpeechFrames = 0, vadLastSpeechTime = 0, vadStartTime = 0, vadNoiseFloor = 0.018;
   let isTranscribing = false;
 
-  // Fallback Browser SpeechRecognition স্টেট
   let recInstance = null, silenceTimer = null;
   let currentAccumulatedSpeech = "", lastInterimSpeech = "";
 
@@ -330,6 +545,155 @@
     document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  /* ==================== স্মার্ট পেজ স্ক্রলার ==================== */
+  function performPageScroll(dir) {
+    const d = String(dir || "down").toLowerCase();
+    const activeModalBody = document.querySelector(".modal.active .modal-content, .modal.active .modal-body");
+    const step = Math.round(window.innerHeight * 0.72);
+
+    if (activeModalBody && activeModalBody.scrollHeight > activeModalBody.clientHeight + 20) {
+      if (d === "top") activeModalBody.scrollTo({ top: 0, behavior: "smooth" });
+      else if (d === "bottom") activeModalBody.scrollTo({ top: activeModalBody.scrollHeight, behavior: "smooth" });
+      else if (d === "up") activeModalBody.scrollBy({ top: -320, behavior: "smooth" });
+      else activeModalBody.scrollBy({ top: 320, behavior: "smooth" });
+      return;
+    }
+
+    if (d === "top") window.scrollTo({ top: 0, behavior: "smooth" });
+    else if (d === "bottom") window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    else if (d === "up") window.scrollBy({ top: -step, behavior: "smooth" });
+    else window.scrollBy({ top: step, behavior: "smooth" });
+  }
+
+  /* ==================== স্মার্ট বাটন/লিংক স্ক্যানার ও ক্লিকার ==================== */
+  function isElementVisible(el) {
+    if (!el || el.closest("#cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar")) return false;
+    const st = getComputedStyle(el);
+    if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width >= 8 && r.height >= 8;
+  }
+
+  function collectVisibleUiTargets() {
+    const nodes = document.querySelectorAll("button, a, [role='button'], input[type='submit'], input[type='button'], .category-card, .cat-pill, [onclick]");
+    const list = [];
+    const seenLabels = [];
+    let cardCounter = 0;
+    const cardIdxMap = new WeakMap();
+
+    nodes.forEach((el) => {
+      if (!isElementVisible(el)) return;
+      const ownText = (el.innerText || el.textContent || el.value || el.getAttribute("aria-label") || el.getAttribute("title") || "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!ownText || ownText.length > 60) return;
+
+      const card = el.closest(".product-card, .card, [data-product-id], [data-id]");
+      let cardTitle = "";
+      let cardNum = 0;
+      if (card) {
+        if (!cardIdxMap.has(card)) {
+          cardCounter++;
+          cardIdxMap.set(card, cardCounter);
+        }
+        cardNum = cardIdxMap.get(card);
+        const titleNode = card.querySelector("h1, h2, h3, h4, .product-title, .card-title, .product-name");
+        cardTitle = (titleNode?.textContent || "").replace(/\s+/g, " ").trim();
+      }
+
+      const fullLabel = cardTitle ? `${cardTitle} - ${ownText}` : ownText;
+      list.push({ el, ownText, cardTitle, cardNum, fullLabel });
+      if (seenLabels.length < 28 && !seenLabels.includes(fullLabel)) {
+        seenLabels.push(fullLabel);
+      }
+    });
+
+    return { targets: list, labels: seenLabels };
+  }
+
+  function extractOrdinal(text) {
+    const norm = toEnDigits(text).toLowerCase();
+    const m = norm.match(/(?:^|\s|#)(\d{1,2})\s*(?:নম্বর|নাম্বার|নং|no|number|টার|টা)?/);
+    if (m) return Number(m[1]);
+    if (/প্রথম|১ম|first/i.test(norm)) return 1;
+    if (/দ্বিতীয়|২য়|second/i.test(norm)) return 2;
+    if (/তৃতীয়|৩য়|third/i.test(norm)) return 3;
+    if (/চতুর্থ|৪র্থ|fourth/i.test(norm)) return 4;
+    if (/পঞ্চম|৫ম|fifth/i.test(norm)) return 5;
+    return 0;
+  }
+
+  function smartClickTarget(spokenOrTarget, ordinalHint = 0) {
+    const { targets } = collectVisibleUiTargets();
+    if (!targets.length) return null;
+
+    const raw = toEnDigits(spokenOrTarget || "").toLowerCase().trim();
+    const ord = Number(ordinalHint || 0) || extractOrdinal(raw);
+
+    const expandedTerms = new Set();
+    const stop = new Set(["বাটন","বাটনে","টিপ","চাপ","দাও","দিন","ক্লিক","করো","করুন","ওপেন","খোলো","যাও","দেখাও","প্লিজ","এ","তে","এর","একটু","আমাকে","এই","ওই","টা","টার","নম্বর","নাম্বার","button","click","press","tap","open","on","the"]);
+    raw.split(/[\s,।?!.:-]+/).filter(t => t.length >= 2 && !stop.has(t) && !/^\d+$/.test(t)).forEach(t => expandedTerms.add(t));
+
+    UI_ALIASES.forEach(([triggers, targetsArr]) => {
+      if (triggers.some(tr => raw.includes(tr))) {
+        targetsArr.forEach(tg => expandedTerms.add(tg));
+      }
+    });
+
+    const terms = Array.from(expandedTerms);
+    if (!terms.length && !ord) return null;
+
+    let best = null;
+    let bestScore = 0;
+
+    for (const item of targets) {
+      const ownLow = item.ownText.toLowerCase();
+      const cardLow = item.cardTitle.toLowerCase();
+      let score = 0;
+
+      if (raw && (ownLow === raw || item.fullLabel.toLowerCase() === raw)) {
+        score += 120;
+      }
+
+      for (const t of terms) {
+        if (ownLow.includes(t)) score += 35;
+        else if (cardLow && cardLow.includes(t)) score += 28;
+      }
+
+      if (ord > 0 && item.cardNum === ord) {
+        score += 45;
+      }
+
+      // যে বাটন ইউজারের স্ক্রিনে এখন দৃশ্যমান এরিয়ায় আছে, সেটা একটু প্রাধান্য পাবে
+      const r = item.el.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= window.innerHeight) score += 8;
+
+      if (score > bestScore) {
+        bestScore = score;
+        best = item;
+      }
+    }
+
+    if (!best || bestScore < 30) return null;
+
+    const el = best.el;
+    try {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("cm-ai-click-glow");
+      setTimeout(() => {
+        el.classList.remove("cm-ai-click-glow");
+        try {
+          if (window.innerWidth <= 768 && (el.closest(".product-card") || /order|details|chat|login/i.test(best.ownText))) {
+            minimizeShopCard();
+          }
+          el.click();
+        } catch {}
+      }, 360);
+    } catch {}
+
+    return best;
+  }
+
   function injectUI() {
     hookMainStoreRenderer();
     if (!document.getElementById("cmGoCss")) {
@@ -384,7 +748,7 @@
             <button type="button" class="cm-go-type-link" id="cmGoToggleType">লিখে বলুন</button>
           </div>
           <form class="cm-go-type-row" id="cmGoTypeForm">
-            <input type="text" id="cmGoTypeInp" placeholder="যেমন: T800 Ultra বা ঘড়ি...">
+            <input type="text" id="cmGoTypeInp" placeholder="যেমন: নিচে যাও বা Live Chat চাপো...">
             <button type="submit">পাঠান</button>
           </form>
         </div>`;
@@ -496,7 +860,6 @@
     document.getElementById("cmSaMiniBar").classList.remove("active");
     document.getElementById("cmShopAssistCard").classList.add("active");
 
-    // কল শুরুতেই মাইক প্রি-ওয়ার্ম করে রাখি যাতে পরে ০ সেকেন্ডে শোনা যায়
     if (useWhisperMode) initMicForWhisper();
 
     setCaption(SALAM_GREETING);
@@ -727,7 +1090,6 @@
       const rms = Math.sqrt(sum / dataArr.length);
       const now = Date.now();
 
-      // প্রথম ১৮০ms ঘরের নয়েজ লেভেল মেপে নেয়
       if (calibSamples.length < 3) {
         calibSamples.push(rms);
         if (calibSamples.length === 3) {
@@ -750,13 +1112,11 @@
         vadSpeechFrames = 0;
       }
 
-      // কথা বলার পর ১.১৫ সেকেন্ড নীরব থাকলেই অথবা সর্বোচ্চ ১৪ সেকেন্ড হলে ট্রান্সক্রাইব করবে
       if (vadHasSpoken && (now - vadLastSpeechTime >= 1150 || now - vadStartTime >= 14000)) {
         finishVadAndTranscribe();
         return;
       }
 
-      // ১২ সেকেন্ড কেউ কিছু না বললে বাফার ফ্রেশ করবে যাতে অডিও ভারী না হয়
       if (!vadHasSpoken && now - vadStartTime >= 12000) {
         stopVadListening();
         if (isCallActive && !isSpeaking && !isThinking) startVadRecording();
@@ -802,7 +1162,6 @@
         if (!isCallActive) return;
 
         if (j && j.noGroq) {
-          // ব্যাকএন্ডে GROQ_API_KEY না পেলে ব্রাউজার স্পিচে সুইচ করবে
           useWhisperMode = false;
           scheduleNextListening(150);
           return;
@@ -965,7 +1324,7 @@
       }
     }
 
-    const stop = new Set(["আমাকে","একটা","একটি","দেখাও","দেখাবেন","দাও","দিবেন","আছে","নাকি","কত","দাম","ভালো","প্লিজ","ভাই","আপু","চিত্রা","চাই","কিনবো","অর্ডার","করবো","বিস্তারিত","ডিটেইলস","বলো","সম্পর্কে","এর","মধ্যে","নিচে","টাকা","টাকার","সব","প্রোডাক্ট","পণ্য","হ্যালো","আসসালামু","আলাইকুম"]);
+    const stop = new Set(["আমাকে","একটা","একটি","দেখাও","দেখাবেন","দাও","দিবেন","আছে","নাকি","কত","দাম","ভালো","প্লিজ","ভাই","আপু","চিত্রা","চাই","কিনবো","অর্ডার","করবো","বিস্তারিত","ডিটেইলস","বলো","সম্পর্কে","এর","মধ্যে","নিচে","টাকা","টাকার","সব","প্রোডাক্ট","পণ্য","হ্যালো","আসসালামু","আলাইকুম","বাটনে","চাপ","টিপ","ক্লিক","স্ক্রল"]);
     const rawTokens = norm
       .split(/[\s,।?!.]+/)
       .filter(t => t.length >= 2 && !stop.has(t) && t !== extractedPriceNum && !(/^\d{2,6}$/.test(t) && maxPrice > 0));
@@ -1017,61 +1376,83 @@
     return p ? { id: p.id, name: p.name, price: p.price, category: p.category, sizes: p.sizes || "", sku: p.sku || "" } : null;
   }
 
+  function detectScrollIntent(q) {
+    if (/একদম\s*উপরে|শুরুতে\s*যাও|টপে\s*যাও|scroll\s*top|back\s*to\s*top/i.test(q)) return "top";
+    if (/একদম\s*নিচে|নিচে\s*শেষে|ফুটারে|সবার\s*নিচে|scroll\s*bottom/i.test(q)) return "bottom";
+    if (/উপরে\s*(?:যাও|ওঠো|স্ক্রল|তোলো)|scroll\s*up/i.test(q)) return "up";
+    if (/নিচে\s*(?:যাও|নামো|স্ক্রল|আসো)|একটু\s*নামো|আরও\s*(?:নিচে|প্রোডাক্ট)\s*দেখাও|scroll\s*down/i.test(q)) return "down";
+    return "";
+  }
+
   /* ==================== ০-মিলিসেকেন্ড তাৎক্ষণিক অ্যাকশন ==================== */
   function runInstantOptimisticAction(query, instantMatched) {
     const q = query.toLowerCase();
 
+    // ১. স্মার্ট পেজ স্ক্রল
+    const scrollDir = detectScrollIntent(q);
+    if (scrollDir) {
+      performPageScroll(scrollDir);
+      return { action: "SCROLL_PAGE", scrollDir };
+    }
+
+    // ২. স্পষ্ট বাটন ক্লিক কমান্ড ("Live Chat বাটনে চাপ দাও", "৩ নম্বরটার Order Now তে টিপ দাও")
+    if (/বাটন|টিপ|চাপ|ক্লিক|ট্যাপ|press|click|tap/i.test(q)) {
+      const clicked = smartClickTarget(query, 0);
+      if (clicked) {
+        return { action: "CLICK_UI", target: clicked.ownText };
+      }
+    }
+
     if (/বন্ধ|সরাও|ক্লোজ|কেটে|hide|close/i.test(q)) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
-      return "CLOSE_MODAL";
+      return { action: "CLOSE_MODAL" };
     }
     if (/কার্ট\s*দেখাও|ব্যাগ\s*দেখাও|open\s*cart/i.test(q)) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (window.innerWidth <= 768) minimizeShopCard();
       if (typeof openDrawer === "function") openDrawer("cartDrawer");
-      return "OPEN_CART";
+      return { action: "OPEN_CART" };
     }
     if (/উইশলিস্ট|পছন্দ\s*তালিকা|wishlist/i.test(q)) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (window.innerWidth <= 768) minimizeShopCard();
       if (typeof openDrawer === "function") openDrawer("wishlistDrawer");
-      return "OPEN_WISHLIST";
+      return { action: "OPEN_WISHLIST" };
     }
     if (/হেল্প|সাপোর্ট|সহায়তা|help|support/i.test(q)) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof openInfoModal === "function") openInfoModal("help");
-      return "OPEN_HELP";
+      return { action: "OPEN_HELP" };
     }
     if (/ডেলিভারি\s*পলিসি|শিপিং|shipping/i.test(q)) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof openInfoModal === "function") openInfoModal("shipping");
-      return "OPEN_SHIPPING";
+      return { action: "OPEN_SHIPPING" };
     }
     if (/রিটার্ন|রিফান্ড|ফেরত/i.test(q)) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof openInfoModal === "function") openInfoModal("return");
-      return "OPEN_RETURN";
+      return { action: "OPEN_RETURN" };
     }
     if (/আমাদের\s*সম্পর্কে|about/i.test(q)) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof openInfoModal === "function") openInfoModal("about");
-      return "OPEN_ABOUT";
+      return { action: "OPEN_ABOUT" };
     }
     if (/সব\s*প্রোডাক্ট|সব\s*পণ্য|ফিল্টার\s*সরাও|reset/i.test(q)) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof resetFilter === "function") resetFilter();
-      return "RESET_STORE";
+      return { action: "RESET_STORE" };
     }
 
-    // প্রোডাক্ট স্পষ্টভাবে ম্যাচ করলে সাথে সাথে স্ক্রিনে দেখিয়ে দেবে
-    const isOrderOrDetail = /অর্ডার|কিনব|নিব|বিস্তারিত|ডিটেইলস|দাম\s*কত|ট্র্যাক/i.test(q);
-    if (!isOrderOrDetail && instantMatched.length > 0) {
+    const isOrderOrDetailOrClick = /অর্ডার|কিনব|নিব|বিস্তারিত|ডিটেইলস|দাম\s*কত|ট্র্যাক|বাটন|টিপ|চাপ|ক্লিক|স্ক্রল|লাইভ\s*চ্যাট/i.test(q);
+    if (!isOrderOrDetailOrClick && instantMatched.length > 0) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       lastShownProducts = instantMatched.slice(0, 8);
       showResultsOnMainPage(instantMatched.map(p => p.id), query.slice(0, 26));
-      return "SHOW_PRODUCTS";
+      return { action: "SHOW_PRODUCTS" };
     }
-    return "";
+    return { action: "" };
   }
 
   /* ==================== অ্যাকশন প্রসেসিং ও এক্সিকিউশন ==================== */
@@ -1088,7 +1469,8 @@
     setCaption(`আপনি বললেন: "${query}"`);
 
     const instantMatched = findAccurateProductsInstant(query);
-    const optimisticDone = runInstantOptimisticAction(query, instantMatched);
+    const opt = runInstantOptimisticAction(query, instantMatched);
+    const { labels: visibleButtons } = collectVisibleUiTargets();
 
     const categories = getCategoriesSafe().map(c => c.name);
     const s = typeof getSettings === "function" ? getSettings() : {};
@@ -1109,6 +1491,7 @@
             sku: p.sku || ""
           })),
           categories,
+          visibleButtons,
           lastShown: lastShownProducts.map((p, idx) => ({ num: idx + 1, id: p.id, name: p.name, price: p.price })),
           currentProduct: getOpenProductContext(),
           settings: { dhakaCharge: s.dhakaCharge || 70, outsideCharge: s.outsideCharge || 130 }
@@ -1122,19 +1505,29 @@
     if (!isCallActive) return;
 
     if (!dec) {
-      if (optimisticDone === "CLOSE_MODAL") dec = { reply_bn: "ঠিক আছে, পপআপটি বন্ধ করে দিয়েছি।", action: "CLOSE_MODAL" };
-      else if (optimisticDone === "OPEN_HELP") dec = { reply_bn: "হেল্প সেন্টার ওপেন করে দিয়েছি।", action: "OPEN_HELP" };
-      else if (/whatsapp|হোয়াটসঅ্যাপ|কথা\s*বলব/i.test(query)) dec = { reply_bn: "সরাসরি WhatsApp চ্যাট ওপেন করে দিয়েছি।", action: "OPEN_WHATSAPP" };
-      else dec = {
-        reply_bn: instantMatched.length ? "আপনার জন্য সেরা পণ্যগুলো মেইন পেজে সাজিয়ে দিয়েছি।" : "দুঃখিত, এই নামে কোনো পণ্য খুঁজে পাইনি। অন্য কোনো নাম বলুন।",
-        action: instantMatched.length ? "SHOW_PRODUCTS" : "NONE"
-      };
+      if (opt.action === "SCROLL_PAGE") {
+        const msgMap = { down: "নিচে স্ক্রল করে দিয়েছি।", up: "উপরে স্ক্রল করে দিয়েছি।", top: "একদম উপরে নিয়ে এসেছি।", bottom: "একদম নিচে নিয়ে এসেছি।" };
+        dec = { reply_bn: msgMap[opt.scrollDir] || "স্ক্রল করে দিয়েছি।", action: "SCROLL_PAGE", scroll_dir: opt.scrollDir };
+      } else if (opt.action === "CLICK_UI") {
+        dec = { reply_bn: `${opt.target} বাটনে ক্লিক করে দিয়েছি।`, action: "CLICK_UI" };
+      } else if (opt.action === "CLOSE_MODAL") {
+        dec = { reply_bn: "ঠিক আছে, পপআপটি বন্ধ করে দিয়েছি।", action: "CLOSE_MODAL" };
+      } else if (opt.action === "OPEN_HELP") {
+        dec = { reply_bn: "হেল্প সেন্টার ওপেন করে দিয়েছি।", action: "OPEN_HELP" };
+      } else if (/whatsapp|হোয়াটসঅ্যাপ|কথা\s*বলব/i.test(query)) {
+        dec = { reply_bn: "সরাসরি WhatsApp চ্যাট ওপেন করে দিয়েছি।", action: "OPEN_WHATSAPP" };
+      } else {
+        dec = {
+          reply_bn: instantMatched.length ? "আপনার জন্য সেরা পণ্যগুলো মেইন পেজে সাজিয়ে দিয়েছি।" : "দুঃখিত, এই নামে কোনো পণ্য বা বাটন খুঁজে পাইনি।",
+          action: instantMatched.length ? "SHOW_PRODUCTS" : "NONE"
+        };
+      }
     }
 
     let reply = String(dec.reply_bn || "দেখুন, আপনার সামনে দিয়েছি।");
     const action = String(dec.action || "NONE").toUpperCase();
 
-    if (action !== optimisticDone && (action === "SHOW_PRODUCTS" || action === "FILTER_CATEGORY" || action === "RESET_STORE" || action === "CLOSE_MODAL")) {
+    if (action !== opt.action && (action === "SHOW_PRODUCTS" || action === "FILTER_CATEGORY" || action === "RESET_STORE" || action === "CLOSE_MODAL")) {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
     }
 
@@ -1147,7 +1540,14 @@
       return lastShownProducts[0] || null;
     };
 
-    if (action === "SHOW_PRODUCTS") {
+    if (action === "SCROLL_PAGE" && opt.action !== "SCROLL_PAGE") {
+      performPageScroll(dec.scroll_dir || detectScrollIntent(query) || "down");
+    } else if (action === "CLICK_UI" && opt.action !== "CLICK_UI") {
+      const clicked = smartClickTarget(dec.target_text || query, dec.ordinal || 0);
+      if (!clicked) {
+        reply = "দুঃখিত, স্ক্রিনে ওই বাটনটি খুঁজে পাচ্ছি না।";
+      }
+    } else if (action === "SHOW_PRODUCTS") {
       const aiKw = Array.isArray(dec.search_keywords) ? dec.search_keywords : [];
       const maxP = Number(dec.max_price || 0);
       const aiMatched = (aiKw.length || maxP > 0)
@@ -1189,20 +1589,20 @@
         filterByCategory(vc.name);
         lastShownProducts = getProductsSafe().filter(p => p.category === vc.name).slice(0, 8);
       }
-    } else if (action === "RESET_STORE" && optimisticDone !== "RESET_STORE") {
+    } else if (action === "RESET_STORE" && opt.action !== "RESET_STORE") {
       if (typeof resetFilter === "function") resetFilter();
-    } else if (action === "CLOSE_MODAL" && optimisticDone !== "CLOSE_MODAL") {
+    } else if (action === "CLOSE_MODAL" && opt.action !== "CLOSE_MODAL") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
-    } else if (action === "OPEN_HELP" && optimisticDone !== "OPEN_HELP") {
+    } else if (action === "OPEN_HELP" && opt.action !== "OPEN_HELP") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof openInfoModal === "function") openInfoModal("help");
-    } else if (action === "OPEN_ABOUT" && optimisticDone !== "OPEN_ABOUT") {
+    } else if (action === "OPEN_ABOUT" && opt.action !== "OPEN_ABOUT") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof openInfoModal === "function") openInfoModal("about");
-    } else if (action === "OPEN_SHIPPING" && optimisticDone !== "OPEN_SHIPPING") {
+    } else if (action === "OPEN_SHIPPING" && opt.action !== "OPEN_SHIPPING") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof openInfoModal === "function") openInfoModal("shipping");
-    } else if (action === "OPEN_RETURN" && optimisticDone !== "OPEN_RETURN") {
+    } else if (action === "OPEN_RETURN" && opt.action !== "OPEN_RETURN") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (typeof openInfoModal === "function") openInfoModal("return");
     } else if (action === "TRACK_ORDER") {
@@ -1215,11 +1615,11 @@
           viewOrderTracking(info.oid);
         }
       }
-    } else if (action === "OPEN_CART" && optimisticDone !== "OPEN_CART") {
+    } else if (action === "OPEN_CART" && opt.action !== "OPEN_CART") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (window.innerWidth <= 768) minimizeShopCard();
       if (typeof openDrawer === "function") openDrawer("cartDrawer");
-    } else if (action === "OPEN_WISHLIST" && optimisticDone !== "OPEN_WISHLIST") {
+    } else if (action === "OPEN_WISHLIST" && opt.action !== "OPEN_WISHLIST") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (window.innerWidth <= 768) minimizeShopCard();
       if (typeof openDrawer === "function") openDrawer("wishlistDrawer");
