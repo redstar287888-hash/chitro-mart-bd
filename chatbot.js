@@ -1,6 +1,6 @@
-(function initChitroPatientVoiceAgent() {
-  if (window.__CM_PATIENT_BOT__) return;
-  window.__CM_PATIENT_BOT__ = true;
+(function initChitroAntiEchoVoiceAgent() {
+  if (window.__CM_ANTI_ECHO_BOT__) return;
+  window.__CM_ANTI_ECHO_BOT__ = true;
 
   document.querySelectorAll('#cmAiFloatWidget, #cmAiChatModal, #cmAnimeWidget, #cmAnimeModal, #cmMiniCallBar, #cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar').forEach(el => el.remove());
 
@@ -240,9 +240,14 @@
   let isCallActive = false, isSpeaking = false, isListening = false, isThinking = false;
   let callSec = 0, callTimerId = null, speakWatchdog = null;
   let recInstance = null;
-  let silenceTimer = null; // আরামদায়ক ১.৮ সেকেন্ডের স্মার্ট পজ টাইমার
+  let silenceTimer = null;
   let currentAccumulatedSpeech = "";
   let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
+
+  // ইকো ও নিজের কথা নিজে শোনা সম্পূর্ণ বন্ধ করার ভেরিয়েবলসমূহ
+  let lastBotSpokenText = "";
+  let speakEndTime = 0;
+  let listenScheduleTimer = null;
 
   function hookMainStoreRenderer() {
     if (window.__CM_AI_RENDER_HOOKED__ || typeof window.renderProducts !== "function") return;
@@ -339,7 +344,7 @@
         <div class="cm-go-body">
           <div class="cm-go-caption" id="cmGoCaption">${SALAM_GREETING}</div>
           <div class="cm-go-live-bar" id="cmGoLiveBar">
-            <span>🔴 মাইক সক্রিয় (শান্তভাবে কথা বলুন)</span>
+            <span id="cmMicStatusText">🔇 স্পিকার চালু (মাইক বন্ধ)</span>
             <span id="cmSpeechIndicator" style="color:#0ea646"></span>
           </div>
           <div class="cm-go-btns">
@@ -382,20 +387,19 @@
       const inp = document.getElementById("cmGoTypeInp"), v = (inp.value || "").trim();
       if (!v || isThinking) return;
       inp.value = "";
-      stopListening();
+      stopListening(true);
       processCustomerQueryInstant(v);
     };
 
     document.getElementById("cmGoBtnTalk").onclick = () => {
       if (isSpeaking) {
         stopAudioPlayback();
-        startAutoListeningLoop();
+        scheduleNextListening(200);
       } else if (isListening && currentAccumulatedSpeech.trim()) {
-        // ইউজার যদি অপেক্ষা না করে নিজেই "পাঠান" চাপতে চায়
         clearTimeout(silenceTimer);
         const finalTxt = currentAccumulatedSpeech.trim();
         currentAccumulatedSpeech = "";
-        stopListening();
+        stopListening(true);
         processCustomerQueryInstant(finalTxt);
       } else if (!isThinking) {
         startAutoListeningLoop();
@@ -436,8 +440,9 @@
     isCallActive = false;
     clearInterval(callTimerId);
     clearTimeout(silenceTimer);
+    clearTimeout(listenScheduleTimer);
     stopAudioPlayback();
-    stopListening();
+    stopListening(true);
     document.getElementById("cmShopAssistCard").classList.remove("active");
     document.getElementById("cmSaMiniBar").classList.remove("active");
     document.getElementById("cmShopLauncher").style.display = "flex";
@@ -453,6 +458,7 @@
     const btn = document.getElementById("cmGoBtnTalk");
     const stage = document.getElementById("cmGoStage");
     const ind = document.getElementById("cmSpeechIndicator");
+    const micTxt = document.getElementById("cmMicStatusText");
     if (stage) stage.classList.toggle("cm-go-speaking", state === "speaking");
     if (!sub || !btn) return;
 
@@ -461,21 +467,31 @@
       btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop talking';
       if (ind) ind.textContent = "";
+      if (micTxt) micTxt.innerHTML = '🔇 স্পিকার চালু (মাইক বন্ধ)';
+    } else if (state === "cooldown") {
+      sub.textContent = "Ready";
+      btn.className = "cm-go-btn-talk";
+      btn.innerHTML = '<i class="fa-solid fa-microphone"></i> প্রস্তুত হচ্ছে...';
+      if (ind) ind.textContent = "";
+      if (micTxt) micTxt.innerHTML = '⏳ প্রস্তুত হচ্ছে...';
     } else if (state === "listening") {
       sub.textContent = "Listening... বলুন!";
       btn.className = "cm-go-btn-talk listening";
       btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> বলা শেষ হলে পাঠান';
       if (ind) ind.textContent = "● শুনছি...";
+      if (micTxt) micTxt.innerHTML = '🔴 মাইক সক্রিয় (শান্তভাবে কথা বলুন)';
     } else if (state === "thinking") {
       sub.textContent = "Searching...";
       btn.className = "cm-go-btn-talk thinking";
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> দেখছি...';
       if (ind) ind.textContent = "";
+      if (micTxt) micTxt.innerHTML = '⏳ দেখছি...';
     } else {
       sub.textContent = "Ready";
       btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-microphone"></i> কথা বলুন';
       if (ind) ind.textContent = "";
+      if (micTxt) micTxt.innerHTML = 'কথা বলতে প্রস্তুত';
     }
   }
 
@@ -485,20 +501,32 @@
     try { chitraAudio.pause(); chitraAudio.currentTime = 0; } catch (e) {}
   }
 
+  // ১. চিত্রা কথা বলার সময় মাইক বন্ধ থাকবে এবং কথা শেষ হওয়ার ০.৬৫ সেকেন্ড পর মাইক খুলবে
   function speakCuteVoice(text) {
-    stopListening();
+    stopListening(true); // কথা শুরু হওয়া মাত্রই মাইক একদম বন্ধ ও ডিসকানেক্ট!
     stopAudioPlayback();
+
     const clean = String(text || "").replace(/<[^>]*>/g, " ").replace(/[*_#`~]/g, "").replace(/\s+/g, " ").trim();
-    if (!clean || !isCallActive) { if (isCallActive) startAutoListeningLoop(); return; }
+    if (!clean || !isCallActive) {
+      if (isCallActive) scheduleNextListening(300);
+      return;
+    }
 
     isSpeaking = true;
+    lastBotSpokenText = clean.toLowerCase();
     setUiState("speaking");
 
     const done = () => {
       if (!isSpeaking) return;
       isSpeaking = false;
       clearTimeout(speakWatchdog);
-      if (isCallActive && !isThinking) startAutoListeningLoop();
+      speakEndTime = Date.now();
+      setUiState("cooldown");
+
+      // চিত্রার কথা শেষ হওয়ার ০.৬৫ সেকেন্ড পর স্পিকারের শব্দ বাতাসে মিলিয়ে যাওয়ার পরই মাইক চালু হবে!
+      if (isCallActive && !isThinking) {
+        scheduleNextListening(650);
+      }
     };
 
     chitraAudio.onended = done;
@@ -509,23 +537,35 @@
     speakWatchdog = setTimeout(done, Math.min(10000, Math.max(3000, clean.length * 110)));
   }
 
-  /* ==================== স্মার্ট непрерывное (Continuous) লিসেনিং ==================== */
-  function stopListening() {
+  function scheduleNextListening(delayMs = 650) {
+    clearTimeout(listenScheduleTimer);
+    listenScheduleTimer = setTimeout(() => {
+      if (isCallActive && !isSpeaking && !isThinking && !isListening) {
+        startAutoListeningLoop();
+      }
+    }, delayMs);
+  }
+
+  /* ==================== স্মার্ট অটো-লিসেনিং ও ইকো প্রোটেকশন ==================== */
+  function stopListening(force = false) {
     isListening = false;
     clearTimeout(silenceTimer);
+    clearTimeout(listenScheduleTimer);
     if (recInstance) {
       try {
         recInstance.onresult = null;
         recInstance.onerror = null;
         recInstance.onend = null;
-        recInstance.stop();
+        if (force) recInstance.abort();
+        else recInstance.stop();
       } catch (e) {}
       recInstance = null;
     }
   }
 
   function startAutoListeningLoop() {
-    if (!isCallActive || isSpeaking || isThinking || isListening) return;
+    // সেফটি লক: যদি চিত্রা কথা বলছে বা কুলডাউনে আছে, মাইক কোনোভাবেই খুলবে না!
+    if (!isCallActive || isSpeaking || isThinking || isListening || (Date.now() - speakEndTime < 650)) return;
 
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
@@ -534,18 +574,23 @@
       return;
     }
 
-    stopListening();
+    stopListening(true);
     try {
       recInstance = new SR();
       recInstance.lang = "bn-BD";
-      recInstance.continuous = true; // কথা বলার মাঝে দম নিলেও মাইক কাটবে না!
-      recInstance.interimResults = true; // লাইভ ক্যাপশন দেখতে পাবেন
+      recInstance.continuous = true;
+      recInstance.interimResults = true;
 
       isListening = true;
       setUiState("listening");
       currentAccumulatedSpeech = "";
 
       recInstance.onresult = (e) => {
+        // যদি চিত্রা কথা বলা শুরু করে বা কথা শেষ হওয়ার মাত্র ৬০০ms পার হয়েছে, সাথে সাথে বাতিল!
+        if (isSpeaking || Date.now() - speakEndTime < 650) {
+          return;
+        }
+
         let finalChunk = "";
         let interimChunk = "";
 
@@ -561,15 +606,13 @@
         const liveCaption = (currentAccumulatedSpeech + interimChunk).trim();
 
         if (liveCaption) {
-          // ইউজার মুখে যা বলছে তা লাইভ ক্যাপশনে দেখানো
           setCaption(`শুনছি: "${liveCaption}"`);
 
-          // আরামদায়ক ১.৮ সেকেন্ডের বিরতি টাইমার: কথা থামানোর ১.৮ সেকেন্ড পর তবেই পাঠাবে!
           clearTimeout(silenceTimer);
           silenceTimer = setTimeout(() => {
             const rawSpoken = (currentAccumulatedSpeech + interimChunk).trim();
             if (rawSpoken.length >= 2) {
-              stopListening();
+              stopListening(true);
               processCustomerQueryInstant(rawSpoken);
             }
           }, 1800);
@@ -577,7 +620,6 @@
       };
 
       recInstance.onerror = (ev) => {
-        // সাধারণ কোনো এররেই কল কাটবে না
         if (ev.error === "not-allowed") {
           isListening = false;
           setUiState("idle");
@@ -588,13 +630,12 @@
       recInstance.onend = () => {
         isListening = false;
         recInstance = null;
-        // যদি ইউজার কথা বলে থাকে কিন্তু টাইমার ফায়ার হওয়ার আগেই ব্রাউজার থেমে যায়
         if (currentAccumulatedSpeech.trim() && !isSpeaking && !isThinking) {
           const finalTxt = currentAccumulatedSpeech.trim();
           currentAccumulatedSpeech = "";
           processCustomerQueryInstant(finalTxt);
         } else if (isCallActive && !isSpeaking && !isThinking) {
-          setTimeout(startAutoListeningLoop, 300);
+          scheduleNextListening(350);
         }
       };
 
@@ -603,12 +644,27 @@
       isListening = false;
       recInstance = null;
       if (isCallActive && !isSpeaking && !isThinking) {
-        setTimeout(startAutoListeningLoop, 800);
+        scheduleNextListening(800);
       }
     }
   }
 
-  /* ==================== স্মার্ট স্পেল-কারেকশন ও প্রোডাক্ট ম্যাচিং ==================== */
+  // চিত্রার নিজের বলা কথা যেন আবার কুড়িয়ে না নেয় (ইকো ফিল্টার)
+  function isEchoOfBotSpeech(query) {
+    if (!lastBotSpokenText) return false;
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) return false;
+    if (lastBotSpokenText.includes(q) && q.length > 5) return true;
+    const botTokens = lastBotSpokenText.split(/[\s,।?!.]+/).filter(t => t.length >= 3);
+    const qTokens = q.split(/[\s,।?!.]+/).filter(t => t.length >= 3);
+    if (qTokens.length > 0) {
+      const overlap = qTokens.filter(t => botTokens.includes(t)).length;
+      if (overlap / qTokens.length >= 0.7 && qTokens.length >= 2) return true;
+    }
+    return false;
+  }
+
+  /* ==================== স্মার্ট স্পেল-কারেকশন ও প্রোডাক্ট ফিল্টার ==================== */
   function matchWord(haystack, kw) {
     const k = String(kw || "").trim().toLowerCase();
     if (!k) return false;
@@ -697,21 +753,26 @@
     return p ? { id: p.id, name: p.name, price: p.price, category: p.category, sizes: p.sizes || "", sku: p.sku || "" } : null;
   }
 
-  /* ==================== ইনস্ট্যান্ট অ্যাকশন ও ভয়েস রিপ্লে ==================== */
+  /* ==================== অ্যাকশন প্রসেসিং ও এক্সিকিউশন ==================== */
   async function processCustomerQueryInstant(query) {
-    stopListening();
+    stopListening(true);
+
+    // নিজের কথার প্রতিধ্বনি হলে এড়িয়ে যাওয়া
+    if (isEchoOfBotSpeech(query)) {
+      scheduleNextListening(350);
+      return;
+    }
+
     isThinking = true;
     setUiState("thinking");
     setCaption(`আপনি বললেন: "${query}"`);
 
-    // ১. মেইন পেজে চোখের পলকে প্রোডাক্ট ফিল্টার
     const instantMatched = findAccurateProductsInstant(query);
     if (instantMatched.length > 0) {
       lastShownProducts = instantMatched.slice(0, 8);
       showResultsOnMainPage(instantMatched.map(p => p.id), query.slice(0, 22));
     }
 
-    // ২. AI সিদ্ধান্ত
     const categories = (typeof storeData !== "undefined" ? (storeData.categories || []).map(c => c.name) : []);
     const s = typeof getSettings === "function" ? getSettings() : {};
     let dec = null;
