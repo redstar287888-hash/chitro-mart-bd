@@ -236,7 +236,6 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
 
-    /* ChatGPT / Siri স্টাইল লাইভ ভয়েস তরঙ্গ (Wave Visualizer) */
     .cm-audio-wave {
       display: inline-flex; align-items: center; gap: 3.5px; height: 16px; padding: 0 4px;
     }
@@ -321,12 +320,12 @@
   let listenScheduleTimer = null, waveAnimTimer = null;
   let ringTimers = [], ringAudioCtx = null, activeRingOscs = [];
 
-  let recInstance = null, silenceTimer = null;
-  let sessionCommittedText = "", activeRunText = "", activeAltTexts = [];
+  // গুগল স্পিচ ও ধৈর্যশীল বাফার
+  let recInstance = null, speechSilenceTimer = null;
+  let accumulatedSessionText = "", currentInterimText = "";
 
   let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
   let lastBotSpokenText = "";
-  let liveElementRefs = [], liveInputRefs = [];
 
   function getProductsSafe() {
     return (typeof storeData !== "undefined" && Array.isArray(storeData.products)) ? storeData.products : [];
@@ -513,6 +512,14 @@
     bars.forEach(b => b.style.height = "4px");
   }
 
+  function isVisibleDom(el) {
+    if (!el || el.closest("#cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar")) return false;
+    const st = getComputedStyle(el);
+    if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return false;
+    const r = el.getBoundingClientRect();
+    return r.width >= 6 && r.height >= 6;
+  }
+
   /* ==================== ১০০% রিয়েল মাউস প্রেস সিমুলেটর ==================== */
   function triggerRealUserClick(el) {
     if (!el) return false;
@@ -530,7 +537,7 @@
       el.dispatchEvent(new MouseEvent("click", opts));
       if (typeof el.onclick === "function") el.onclick();
 
-      if (window.innerWidth <= 768 && (el.closest(".product-card") || /order|details|chat|login|cart|wish/i.test(inferButtonLabel(el)))) {
+      if (window.innerWidth <= 768 && (el.closest(".product-card") || /order|details|chat|login|cart|wish/i.test(el.innerText || ""))) {
         minimizeShopCard();
       }
       return true;
@@ -539,12 +546,11 @@
     }
   }
 
-  /* ==================== নাম ধরে যেকোনো বাটনে সরাসরি ক্লিক ==================== */
+  /* ==================== নাম ধরে বাটনে সরাসরি ক্লিক ==================== */
   function clickNamedButtonDirectly(spokenText) {
     const norm = toEnDigits(spokenText).toLowerCase().trim();
     if (!norm) return false;
 
-    // ১. লাইভ চ্যাট
     if (/লাইভ\s*চ্যাট|সাপোর্ট|live\s*chat|chat/i.test(norm)) {
       const chatBtn = document.querySelector("#liveChatBtn, .live-chat-btn, .chat-widget-btn, [id*='chat'], [class*='chat']");
       if (chatBtn && isVisibleDom(chatBtn)) return triggerRealUserClick(chatBtn);
@@ -553,8 +559,6 @@
         return true;
       }
     }
-
-    // ২. অর্ডার নাও বাটন (খোলা পপআপ বা স্ক্রিনে)
     if (/অর্ডার\s*নাও|অর্ডার|order\s*now|buy\s*now/i.test(norm)) {
       const activeModal = document.querySelector(".modal.active, .drawer.active");
       if (activeModal) {
@@ -562,8 +566,6 @@
         if (orderBtn && isVisibleDom(orderBtn)) return triggerRealUserClick(orderBtn);
       }
     }
-
-    // ৩. কার্ট, উইশলিস্ট, বা অন্যান্য বাটন
     if (/কার্ট|cart|ব্যাগ/i.test(norm)) {
       const cartBtn = document.querySelector("#cartBtn, .cart-icon, [class*='cart']");
       if (cartBtn && isVisibleDom(cartBtn)) return triggerRealUserClick(cartBtn);
@@ -582,7 +584,6 @@
       if (typeof closeAllOverlays === "function") { closeAllOverlays(); return true; }
     }
 
-    // ৪. স্ক্রিনের দৃশ্যমান বাটনগুলোর টেক্সট মিলিয়ে দেখা
     const allBtns = document.querySelectorAll("button, a, [role='button'], input[type='submit']");
     for (const b of allBtns) {
       if (!isVisibleDom(b)) continue;
@@ -591,38 +592,32 @@
         return triggerRealUserClick(b);
       }
     }
-
     return false;
   }
 
-  /* ==================== বুলেটপ্রুফ প্রোডাক্ট রেজল্যুশন (তসবিহ ও মিথ্যা বলা বন্ধ) ==================== */
-  function findBestProductMatch(queryText, givenId = "") {
+  /* ==================== বুলেটপ্রুফ লোকাল প্রোডাক্ট ম্যাচিং ==================== */
+  function findAccurateProductsInstant(queryText) {
     const prods = getProductsSafe();
-    if (!prods.length) return null;
+    if (!prods.length) return [];
 
     const norm = toEnDigits(queryText).toLowerCase().trim();
-    if (!norm) {
-      if (givenId) return prods.find(p => String(p.id) === String(givenId)) || null;
-      return null;
-    }
+    if (!norm) return [];
 
-    const stopWords = new Set(["আমাকে","একটা","একটি","দেখাও","দেখাবেন","দাও","দিবেন","আছে","নাকি","কত","দাম","ভালো","প্লিজ","ভাই","আপু","চিত্রা","চাই","কিনবো","অর্ডার","করবো","বিস্তারিত","ডিটেইলস","বলো","সম্পর্কে","এর","মধ্যে","নিচে","টাকা","টাকার","সব","প্রোডাক্ট","পণ্য","বাটন","চাপ","টিপ","ক্লিক","বর্তমান","উইন্ডো","বন্ধ","করে","দেখাচ্ছি"]);
+    const stopWords = new Set(["আমাকে","কিছু","একটা","একটি","কয়েকটা","দেখাও","দেখাবেন","দাও","দিবেন","আছে","নাকি","কত","দাম","ভালো","প্লিজ","ভাই","আপু","চিত্রা","চাই","কিনবো","অর্ডার","করবো","বিস্তারিত","ডিটেইলস","বলো","সম্পর্কে","এর","মধ্যে","নিচে","টাকা","টাকার","সব","প্রোডাক্ট","পণ্য","বাটন","চাপ","টিপ","ক্লিক","বর্তমান","উইন্ডো","বন্ধ","করে","দেখাচ্ছি","amak","kicu","kisu","dekhaw","dekhao","valo","akta","ekta","chai"]);
     const rawTokens = norm.split(/[\s,।?!.:-]+/).filter(t => t.length >= 2 && !stopWords.has(t));
 
     const synMap = {
+      "watch": ["ঘড়ি","ঘড়ি","watch","watches","স্মার্টওয়াচ","smartwatch","ঘড়ির"],
       "butterfly": ["বাটারফ্লাই","বাটারফ্লাইয়ের","বাটারফ্লাইয়ের","butterfly"],
       "tasbeeh": ["তসবিহ","তাসবিহ","তাসবি","tasbeeh","counter"],
-      "watch": ["ঘড়ি","ঘড়ি","watch","স্মার্টওয়াচ","smartwatch","টাইম"],
       "ultra": ["আল্ট্রা","ultra","t800","৮০০"],
-      "hoodie": ["হুডি","jacket","শীতের","সোয়েটার"],
-      "pant": ["প্যান্ট","জিন্স","ট্রাউজার"],
-      "shirt": ["শার্ট","টিশার্ট","পোলো"],
-      "cooler": ["কুলার","রেডিয়েটর","cx02"]
+      "hoodie": ["হুডি","hoodie","jacket","জ্যাকেট","শীতের","সোয়েটার"],
+      "pant": ["প্যান্ট","pant","জিন্স","ট্রাউজার"],
+      "shirt": ["শার্ট","shirt","টিশার্ট","t-shirt","পোলো"],
+      "cooler": ["কুলার","cooler","রেডিয়েটর","cx02"]
     };
 
-    let bestProd = null;
-    let maxScore = -1;
-
+    const scored = [];
     for (const p of prods) {
       const pName = String(p.name || "").toLowerCase();
       const pCat = String(p.category || "").toLowerCase();
@@ -630,11 +625,11 @@
       const pSku = String(p.sku || "").toLowerCase();
       let score = 0;
 
-      if (pName.includes(norm)) score += 140;
+      if (pName.includes(norm)) score += 120;
 
       for (const tok of rawTokens) {
-        if (pName.includes(tok)) score += 40;
-        else if (pSku === tok) score += 70;
+        if (pName.includes(tok)) score += 35;
+        else if (pSku === tok) score += 60;
         else if (pDesc.includes(tok)) score += 15;
         else if (pCat.includes(tok)) score += 12;
       }
@@ -642,23 +637,22 @@
       for (const [key, aliases] of Object.entries(synMap)) {
         const queryHas = aliases.some(a => norm.includes(a));
         const prodHas = aliases.some(a => pName.includes(a) || pCat.includes(a));
-        if (queryHas && prodHas) score += 50;
-        if (queryHas && !prodHas) score -= 30; // নেগেটিভ পেনাল্টি: বাটারফ্লাই চাইলে অন্য ঘড়িতে স্কোর কমবে!
+        if (queryHas && prodHas) score += 40;
+        if (queryHas && !prodHas) score -= 15;
       }
 
-      if (givenId && String(p.id) === String(givenId)) {
-        score += 20;
-      }
-
-      if (score > maxScore) {
-        maxScore = score;
-        bestProd = p;
+      if (score > 15) {
+        scored.push({ p, score });
       }
     }
 
-    // ন্যূনতম মিল না থাকলে ভুল প্রোডাক্ট খুলবে না
-    if (maxScore >= 35 && bestProd) return bestProd;
-    return null;
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map(x => x.p);
+  }
+
+  function findSingleBestProduct(queryText) {
+    const list = findAccurateProductsInstant(queryText);
+    return list.length ? list[0] : null;
   }
 
   /* ==================== ভয়েস চেকআউট (অটো-ফর্ম ফিলাপ) ==================== */
@@ -703,92 +697,6 @@
     return extracted;
   }
 
-  /* ==================== কম্প্যাক্ট লাইভ সাইট স্ক্যানার ==================== */
-  function getOpenDetailsSnapshot() {
-    const detModal = document.getElementById("detailsModal");
-    if (!detModal || !detModal.classList.contains("active")) return null;
-    const title = (detModal.querySelector(".details-title, h2, h3")?.textContent || "").trim();
-    const p = getProductsSafe().find(x => x.name === title || String(x.id) === String(lastActiveProductId));
-    return p ? { id: p.id, name: p.name, price: p.price, sizes: p.sizes || "", category: p.category } : { title };
-  }
-
-  function scanSiteContext() {
-    liveElementRefs = [];
-    liveInputRefs = [];
-
-    const openModals = [];
-    document.querySelectorAll(".modal.active, .drawer.active, [class*='modal'].active, [class*='drawer'].active, [role='dialog']").forEach(m => {
-      if (!isVisibleDom(m)) return;
-      const t = (m.querySelector("h1, h2, h3, h4, .modal-title, .details-title")?.textContent || m.id || "Popup")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 35);
-      openModals.push(t);
-    });
-
-    const cardCounterMap = new WeakMap();
-    let cardCount = 0;
-    document.querySelectorAll(".product-card, .card, [data-product-id], [data-id]").forEach(c => {
-      if (isVisibleDom(c)) {
-        cardCount++;
-        cardCounterMap.set(c, cardCount);
-      }
-    });
-
-    const uiElements = [];
-    const clickableNodes = document.querySelectorAll("button, a, [role='button'], input[type='submit'], input[type='button'], .category-card, .cat-pill, [onclick]");
-    for (const el of clickableNodes) {
-      if (uiElements.length >= 42) break;
-      if (!isVisibleDom(el)) continue;
-      const r = el.getBoundingClientRect();
-      const inView = (r.top >= -120 && r.bottom <= window.innerHeight + 250);
-      const isCardChild = !!el.closest(".product-card, .card");
-      if (isCardChild && !inView) continue;
-
-      const label = inferButtonLabel(el);
-      if (!label) continue;
-      const ctx = inferElementContext(el, cardCounterMap);
-      const idx = liveElementRefs.length;
-      liveElementRefs.push(el);
-      uiElements.push(`${idx}|${label}|${ctx}`);
-    }
-
-    const uiInputs = [];
-    const inputNodes = document.querySelectorAll("input:not([type='hidden']):not([type='submit']):not([type='button']), select, textarea");
-    for (const el of inputNodes) {
-      if (uiInputs.length >= 14) break;
-      if (!isVisibleDom(el)) continue;
-      const idx = liveInputRefs.length;
-      liveInputRefs.push(el);
-      const label = (
-        el.getAttribute("placeholder") ||
-        el.getAttribute("aria-label") ||
-        el.closest("label, .form-group")?.querySelector("label")?.textContent ||
-        el.id ||
-        el.name ||
-        "Input"
-      ).replace(/\s+/g, " ").trim().slice(0, 30);
-
-      let opts = "";
-      if (el.tagName === "SELECT") {
-        opts = [...el.options].slice(0, 15).map(o => `${o.value}:${o.textContent.trim()}`).join(",");
-      }
-      uiInputs.push(`${idx}|${el.tagName.toLowerCase()}|${label}|${String(el.value || "").slice(0, 25)}|${opts}`);
-    }
-
-    const prods = getProductsSafe();
-    const catalog = prods.slice(0, 75).map(p => `${p.id}|${String(p.name || "").slice(0, 42)}|${Number(p.price || 0)}|${String(p.category || "")}`);
-
-    const pageState = {
-      scrollY: Math.round(window.scrollY),
-      openModals,
-      openProduct: getOpenDetailsSnapshot()
-    };
-
-    return { pageState, uiElements, uiInputs, catalog };
-  }
-
-  /* ==================== অ্যাকশন স্টেপ এক্সিকিউটর ==================== */
   function performPageScroll(dir) {
     const d = String(dir || "down").toLowerCase();
     const activeModalBody = document.querySelector(".modal.active .modal-content, .modal.active .modal-body");
@@ -806,125 +714,6 @@
     else if (d === "bottom") window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
     else if (d === "up") window.scrollBy({ top: -step, behavior: "smooth" });
     else window.scrollBy({ top: step, behavior: "smooth" });
-  }
-
-  async function executeAgentSteps(steps, fallbackReply, queryText) {
-    let finalReply = fallbackReply;
-
-    // ১. নাম ধরে যেকোনো বাটনে সরাসরি ক্লিক কমান্ড হ্যান্ডলার
-    if (/বাটন|চাপ|টিপ|ক্লিক|প্রেস|লাইভ|চ্যাট/i.test(queryText)) {
-      const clicked = clickNamedButtonDirectly(queryText);
-      if (clicked) return finalReply;
-    }
-
-    if (!Array.isArray(steps) || !steps.length) return finalReply;
-
-    for (const step of steps) {
-      if (!step || !step.type) continue;
-      const t = String(step.type).toLowerCase();
-
-      if (t === "scroll") {
-        performPageScroll(step.dir || "down");
-      } else if (t === "click") {
-        const el = liveElementRefs[Number(step.index)];
-        if (el && document.body.contains(el)) {
-          triggerRealUserClick(el);
-        } else {
-          clickNamedButtonDirectly(queryText);
-        }
-      } else if (t === "fill") {
-        const el = liveInputRefs[Number(step.index)];
-        if (el && document.body.contains(el)) {
-          try {
-            el.scrollIntoView({ behavior: "smooth", block: "center" });
-            const val = String(step.value ?? "");
-            if (el.tagName === "SELECT") {
-              const vLow = val.toLowerCase();
-              const opt = [...el.options].find(o => o.value.toLowerCase() === vLow || o.textContent.toLowerCase().includes(vLow));
-              if (opt) el.value = opt.value;
-              el.dispatchEvent(new Event("change", { bubbles: true }));
-            } else {
-              el.focus();
-              el.value = val;
-              el.dispatchEvent(new Event("input", { bubbles: true }));
-              el.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-          } catch {}
-        }
-      } else if (t === "show_products") {
-        let ids = Array.isArray(step.ids) ? step.ids : [];
-        const best = findBestProductMatch(queryText);
-        if (best && !ids.includes(String(best.id))) {
-          ids = [String(best.id), ...ids];
-        }
-        if (ids.length) {
-          const allMap = new Map(getProductsSafe().map(p => [String(p.id), p]));
-          const matched = ids.map(id => allMap.get(String(id))).filter(Boolean);
-          if (matched.length) {
-            lastShownProducts = matched.slice(0, 8);
-            showResultsOnMainPage(matched.map(p => p.id), String(step.label || "ফলাফল").slice(0, 28), step.sort || "");
-          }
-        }
-      } else if (t === "open_details") {
-        // কঠোর গার্ড: কোয়েরির সাথে মিলিয়ে আসল প্রোডাক্ট
-        const matchedProd = findBestProductMatch(queryText, step.id);
-        if (matchedProd && typeof openDetailsModal === "function") {
-          lastActiveProductId = matchedProd.id;
-          if (typeof closeAllOverlays === "function") closeAllOverlays();
-          if (window.innerWidth <= 768) minimizeShopCard();
-          openDetailsModal(matchedProd.id);
-          finalReply = `${matchedProd.name} এর বিস্তারিত দেখাচ্ছি।`;
-        } else {
-          finalReply = "দুঃখিত, এই নামের কোনো পণ্য আমাদের স্টোরে খুঁজে পাইনি।";
-        }
-      } else if (t === "open_order") {
-        const matchedProd = findBestProductMatch(queryText, step.id);
-        if (matchedProd && typeof openOrderModal === "function") {
-          lastActiveProductId = matchedProd.id;
-          if (typeof closeAllOverlays === "function") closeAllOverlays();
-          if (window.innerWidth <= 768) minimizeShopCard();
-          openOrderModal(matchedProd.id, step.size || null);
-          autoFillVoiceCheckout(queryText);
-          finalReply = `${matchedProd.name} এর অর্ডার ফর্ম ওপেন করে দিয়েছি।`;
-        } else {
-          finalReply = "দুঃখিত, এই নামের কোনো পণ্য আমাদের স্টোরে খুঁজে পাইনি।";
-        }
-      } else if (t === "add_to_cart") {
-        const matchedProd = findBestProductMatch(queryText, step.id);
-        if (matchedProd && typeof addToCart === "function") {
-          lastActiveProductId = matchedProd.id;
-          addToCart(matchedProd.id, step.size || "");
-        }
-      } else if (t === "filter_category" && step.category) {
-        const vc = getCategoriesSafe().find(c => c.name.toLowerCase() === String(step.category).toLowerCase());
-        if (vc && typeof filterByCategory === "function") {
-          if (typeof closeAllOverlays === "function") closeAllOverlays();
-          filterByCategory(vc.name);
-          lastShownProducts = getProductsSafe().filter(p => p.category === vc.name).slice(0, 8);
-        }
-      } else if (t === "reset_store") {
-        if (typeof closeAllOverlays === "function") closeAllOverlays();
-        if (typeof resetFilter === "function") resetFilter();
-      } else if (t === "close_modal") {
-        if (typeof closeAllOverlays === "function") closeAllOverlays();
-      } else if (t === "track_order") {
-        const info = await fetchLiveOrderVoice(step.order_id || "");
-        if (info) {
-          finalReply = info.spoken;
-          if (info.oid && typeof viewOrderTracking === "function") {
-            if (typeof closeAllOverlays === "function") closeAllOverlays();
-            if (window.innerWidth <= 768) minimizeShopCard();
-            viewOrderTracking(info.oid);
-          }
-        }
-      } else if (t === "open_whatsapp") {
-        const waEl = document.getElementById("floatWaBtn") || document.getElementById("waHelpHeaderBtn") || document.getElementById("navContactWa");
-        const waUrl = waEl ? waEl.href : `https://wa.me/8801767068529?text=${encodeURIComponent("আসসালামু আলাইকুম! Chitro Mart BD থেকে সাহায্য চাচ্ছি।")}`;
-        window.open(waUrl, "_blank", "noopener");
-      }
-    }
-
-    return finalReply;
   }
 
   function injectUI() {
@@ -987,7 +776,7 @@
             <button type="button" class="cm-go-type-link" id="cmGoToggleType">লিখে বলুন</button>
           </div>
           <form class="cm-go-type-row" id="cmGoTypeForm">
-            <input type="text" id="cmGoTypeInp" placeholder="যেমন: বাটারফ্লাই ঘড়ির ডিটেইলস দেখাও বা Live Chat চাপো...">
+            <input type="text" id="cmGoTypeInp" placeholder="যেমন: কিছু ঘড়ি দেখাও বা Live Chat চাপো...">
             <button type="submit">পাঠান</button>
           </form>
         </div>`;
@@ -1020,7 +809,7 @@
       inp.value = "";
       stopRings();
       stopListening();
-      processCustomerQueryInstant(v, []);
+      processCustomerQueryInstant(v);
     };
 
     document.getElementById("cmGoBtnTalk").onclick = () => {
@@ -1029,14 +818,13 @@
         stopAudioPlayback(false);
         startAutoListeningLoop();
       } else if (isListening) {
-        const txt = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
+        clearTimeout(speechSilenceTimer);
+        const txt = (accumulatedSessionText + " " + currentInterimText).replace(/\s+/g, " ").trim();
         if (txt.length >= 2) {
-          const alts = activeAltTexts.slice();
-          sessionCommittedText = "";
-          activeRunText = "";
-          activeAltTexts = [];
+          accumulatedSessionText = "";
+          currentInterimText = "";
           stopListening();
-          processCustomerQueryInstant(txt, alts);
+          processCustomerQueryInstant(txt);
         }
       } else if (!isThinking) {
         startAutoListeningLoop();
@@ -1084,6 +872,7 @@
     isThinking = false;
     clearInterval(callTimerId);
     clearTimeout(listenScheduleTimer);
+    clearTimeout(speechSilenceTimer);
     stopRings();
     stopAudioPlayback(true);
     stopListening();
@@ -1131,10 +920,10 @@
       if (micTxt) micTxt.innerHTML = '🔴 এখনই বলুন (শুনছি)';
       startWaveVisualizer();
     } else if (state === "thinking") {
-      sub.textContent = "Thinking...";
+      sub.textContent = "Processing...";
       btn.className = "cm-go-btn-talk thinking";
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> কাজ করছি...';
-      if (micTxt) micTxt.innerHTML = '⚡ বুঝে কাজ করছি...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> দেখছি...';
+      if (micTxt) micTxt.innerHTML = '⚡ খুঁজে দেখাচ্ছি...';
       stopWaveVisualizer();
     } else {
       sub.textContent = "Ready";
@@ -1200,7 +989,7 @@
 
   function stopListening() {
     isListening = false;
-    clearTimeout(silenceTimer);
+    clearTimeout(speechSilenceTimer);
     clearTimeout(listenScheduleTimer);
     if (recInstance) {
       try {
@@ -1214,6 +1003,7 @@
     }
   }
 
+  /* ==================== পুরো কথা ধৈর্য ধরে শোনার স্পিচ ইঞ্জিন ==================== */
   function spawnRecognizer() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR || !isCallActive || isSpeaking || isThinking || isRinging) return;
@@ -1235,49 +1025,47 @@
       r.onresult = (e) => {
         if (isSpeaking || isThinking || !isCallActive) return;
 
-        let runPrimary = "";
-        const altSet = new Set();
-        let lastIsFinal = false;
+        let finalPart = "";
+        let interimPart = "";
 
-        for (let i = 0; i < e.results.length; i++) {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
           const resObj = e.results[i];
           if (resObj && resObj[0]) {
-            runPrimary += resObj[0].transcript + " ";
-            if (resObj.length > 1 && resObj[1]?.transcript) altSet.add(resObj[1].transcript.trim());
-            if (resObj.length > 2 && resObj[2]?.transcript) altSet.add(resObj[2].transcript.trim());
-            lastIsFinal = !!resObj.isFinal;
+            if (resObj.isFinal) {
+              finalPart += resObj[0].transcript + " ";
+            } else {
+              interimPart += resObj[0].transcript;
+            }
           }
         }
 
-        activeRunText = runPrimary.replace(/\s+/g, " ").trim();
-        activeAltTexts = Array.from(altSet).filter(Boolean).slice(0, 4);
+        if (finalPart) accumulatedSessionText += finalPart;
+        currentInterimText = interimPart;
 
-        const fullLive = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-        if (!fullLive) return;
+        const liveSentence = (accumulatedSessionText + " " + currentInterimText).replace(/\s+/g, " ").trim();
+        if (!liveSentence) return;
 
-        setCaption(`শুনছি: "${fullLive}"`);
-        clearTimeout(silenceTimer);
+        setCaption(`শুনছি: "${liveSentence}"`);
+        clearTimeout(speechSilenceTimer);
 
-        const waitMs = lastIsFinal ? 550 : 950;
-        silenceTimer = setTimeout(() => {
-          const finalQuery = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-          const finalAlts = activeAltTexts.slice();
-          sessionCommittedText = "";
-          activeRunText = "";
-          activeAltTexts = [];
+        // কথা বলার মাঝে দম নিলে যেন না কাটে — ধৈর্যশীল ১৪০০ms টাইমার
+        speechSilenceTimer = setTimeout(() => {
+          const fullQuery = (accumulatedSessionText + " " + currentInterimText).replace(/\s+/g, " ").trim();
+          accumulatedSessionText = "";
+          currentInterimText = "";
 
-          if (finalQuery.length >= 2) {
+          if (fullQuery.length >= 2) {
             stopListening();
-            processCustomerQueryInstant(finalQuery, finalAlts);
+            processCustomerQueryInstant(fullQuery);
           }
-        }, waitMs);
+        }, 1400);
       };
 
       r.onerror = (ev) => {
         if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
           stopListening();
-          sessionCommittedText = "";
-          activeRunText = "";
+          accumulatedSessionText = "";
+          currentInterimText = "";
           setUiState("idle");
           setCaption("মাইক্রোফোন পারমিশন নেই—নিচের বক্সে লিখে পাঠান।");
           document.getElementById("cmGoTypeForm")?.classList.add("show");
@@ -1286,16 +1074,12 @@
 
       r.onend = () => {
         recInstance = null;
-        if (activeRunText) {
-          sessionCommittedText = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-          activeRunText = "";
-        }
         if (isCallActive && isListening && !isSpeaking && !isThinking && !isRinging) {
           listenScheduleTimer = setTimeout(() => {
             if (isCallActive && isListening && !isSpeaking && !isThinking && !recInstance) {
               spawnRecognizer();
             }
-          }, 40);
+          }, 50);
         }
       };
 
@@ -1303,7 +1087,7 @@
     } catch {
       recInstance = null;
       if (isCallActive && isListening && !isSpeaking && !isThinking) {
-        listenScheduleTimer = setTimeout(spawnRecognizer, 300);
+        listenScheduleTimer = setTimeout(spawnRecognizer, 350);
       }
     }
   }
@@ -1320,9 +1104,8 @@
     }
 
     stopListening();
-    sessionCommittedText = "";
-    activeRunText = "";
-    activeAltTexts = [];
+    accumulatedSessionText = "";
+    currentInterimText = "";
     isListening = true;
     setUiState("preparing");
     spawnRecognizer();
@@ -1342,7 +1125,8 @@
     return false;
   }
 
-  async function processCustomerQueryInstant(query, altQueries = []) {
+  /* ==================== ০-মিলিসেকেন্ড ফাস্ট প্রসেসিং ও হ্যাং-মুক্ত সিস্টেম ==================== */
+  async function processCustomerQueryInstant(query) {
     stopListening();
 
     if (isEchoOfBotSpeech(query)) {
@@ -1369,28 +1153,80 @@
       }
     }
 
-    const { pageState, uiElements, uiInputs, catalog } = scanSiteContext();
+    // ৩. স্ক্রল কমান্ড হলে ০ms-এ স্ক্রল
+    if (/স্ক্রল|নিচে\s*যাও|উপরে\s*যাও|নামো|তোলো/i.test(query)) {
+      isThinking = false;
+      const dir = /উপরে/i.test(query) ? "up" : "down";
+      performPageScroll(dir);
+      const msg = dir === "up" ? "উপরে স্ক্রল করে দিয়েছি।" : "নিচে স্ক্রল করে দিয়েছি।";
+      setCaption(`আপনি: "${query}"\nচিত্রা: ${msg}`);
+      speakCuteVoice(msg);
+      return;
+    }
+
+    // ৪. প্রোডাক্ট সার্চ হলে ০ মিলিসেকেন্ডে লোকাল পেজে দেখানো (সার্ভারের জন্য ১ সেকেন্ডও আটকাবে না!)
+    const instantMatched = findAccurateProductsInstant(query);
+    const isSingleDetailOrOrder = /বিস্তারিত|ডিটেইলস|details|অর্ডার|কিনব|নিব/i.test(query);
+
+    if (!isSingleDetailOrOrder && instantMatched.length > 0) {
+      isThinking = false;
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
+      lastShownProducts = instantMatched.slice(0, 8);
+      showResultsOnMainPage(instantMatched.map(p => p.id), query.slice(0, 26));
+
+      const replyMsg = `আপনার জন্য সেরা ${instantMatched.length}টি পণ্য সাজিয়ে দিয়েছি।`;
+      setCaption(`আপনি: "${query}"\nচিত্রা: ${replyMsg}`);
+      speakCuteVoice(replyMsg);
+      chatHistory.push({ role: "user", text: query }, { role: "assistant", text: replyMsg });
+      return;
+    }
+
+    // ৫. বিস্তারিত বা অর্ডারের ক্ষেত্রে সঠিক প্রোডাক্ট চেক (তসবিহ বাগ কিলার)
+    if (isSingleDetailOrOrder) {
+      const targetProd = findSingleBestProduct(query);
+      if (targetProd) {
+        isThinking = false;
+        lastActiveProductId = targetProd.id;
+        if (typeof closeAllOverlays === "function") closeAllOverlays();
+        if (window.innerWidth <= 768) minimizeShopCard();
+
+        let replyMsg = "";
+        if (/অর্ডার|কিনব|নিব/i.test(query)) {
+          if (typeof openOrderModal === "function") openOrderModal(targetProd.id, null);
+          replyMsg = `${targetProd.name} এর অর্ডার ফর্ম ওপেন করে দিয়েছি।`;
+        } else {
+          if (typeof openDetailsModal === "function") openDetailsModal(targetProd.id);
+          replyMsg = `${targetProd.name} এর বিস্তারিত দেখাচ্ছি।`;
+        }
+
+        setCaption(`আপনি: "${query}"\nচিত্রা: ${replyMsg}`);
+        speakCuteVoice(replyMsg);
+        chatHistory.push({ role: "user", text: query }, { role: "assistant", text: replyMsg });
+        return;
+      }
+    }
+
+    // ৬. সাধারণ প্রশ্ন বা অন্যান্য বিষয়ের জন্য সার্ভার কল (৩.৫ সেকেন্ড হার্ড টাইমআউট সহ — যাতে কখনোই হ্যাং না হয়!)
     const categories = getCategoriesSafe().map(c => c.name);
     const s = typeof getSettings === "function" ? getSettings() : {};
     let dec = null;
 
     try {
+      const abortCtrl = new AbortController();
+      const timeoutId = setTimeout(() => abortCtrl.abort(), 3500);
+
       const res = await fetch("/api/chatbot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: abortCtrl.signal,
         body: JSON.stringify({
           query,
-          altQueries,
           history: chatHistory.slice(-3),
-          pageState,
-          uiElements,
-          uiInputs,
-          catalog,
           categories,
-          lastShown: lastShownProducts.map((p, idx) => ({ num: idx + 1, id: p.id, name: p.name, price: p.price })),
           settings: { dhakaCharge: s.dhakaCharge || 70, outsideCharge: s.outsideCharge || 130 }
         })
       });
+      clearTimeout(timeoutId);
       const j = await res.json();
       if (j && j.ok && j.result) dec = j.result;
     } catch {}
@@ -1398,17 +1234,20 @@
     isThinking = false;
     if (!isCallActive) return;
 
-    let reply = dec?.reply_bn ? String(dec.reply_bn) : "দুঃখিত, একটু বুঝতে পারিনি—আবার বলুন।";
-    const steps = Array.isArray(dec?.steps) ? dec.steps : [];
+    let reply = dec?.reply_bn ? String(dec.reply_bn) : "";
+    if (!reply) {
+      if (instantMatched.length > 0) {
+        reply = "পণ্যগুলো আপনার সামনে সাজিয়ে দিয়েছি।";
+      } else {
+        reply = "দুঃখিত, এই নামে কোনো পণ্য খুঁজে পাইনি। অন্য কোনো নাম বলুন।";
+      }
+    }
 
     if (autofilled.phone || autofilled.name) {
       reply = `${autofilled.name ? autofilled.name + " ভাই, " : ""}আপনার তথ্য অর্ডারে বসিয়ে দিয়েছি।`;
     }
 
-    // স্টেপগুলো এক্সিকিউট করা এবং পণ্যের নাম যাচাই
-    reply = await executeAgentSteps(steps, reply, query);
-
-    setCaption(reply);
+    setCaption(`আপনি: "${query}"\nচিত্রা: ${reply}`);
     speakCuteVoice(reply);
 
     chatHistory.push({ role: "user", text: query });
