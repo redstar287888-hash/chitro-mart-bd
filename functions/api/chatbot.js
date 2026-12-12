@@ -53,6 +53,16 @@ async function safeReadJson(res) {
   }
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+  const ctrl = new AbortController();
+  const tId = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(tId);
+  }
+}
+
 async function runDiagnosticTest(env) {
   const { geminiKey, groqKey, orKey } = getKeys(env);
   const report = {
@@ -65,13 +75,14 @@ async function runDiagnosticTest(env) {
 
   if (geminiKey) {
     try {
-      const r = await fetch(
+      const r = await fetchWithTimeout(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
         {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
           body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
-        }
+        },
+        5000
       );
       const j = await safeReadJson(r);
       report.textTest = { status: r.status, ok: r.ok, error: j?.error?.message || null };
@@ -80,7 +91,7 @@ async function runDiagnosticTest(env) {
     }
 
     try {
-      const tr = await fetch(
+      const tr = await fetchWithTimeout(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
         {
           method: "POST",
@@ -92,7 +103,8 @@ async function runDiagnosticTest(env) {
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } }
             }
           })
-        }
+        },
+        7000
       );
       const tj = await safeReadJson(tr);
       report.ttsTest = {
@@ -108,8 +120,77 @@ async function runDiagnosticTest(env) {
   return jsonResp(report, 200);
 }
 
+async function handleWhisperTranscribe(request, groqKey) {
+  if (!groqKey) {
+    return jsonResp({ ok: false, noGroq: true, error: "GROQ_API_KEY missing" }, 200);
+  }
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    return jsonResp({ ok: false, error: "Invalid audio form" }, 400);
+  }
+
+  const audio = form.get("audio");
+  if (!audio || typeof audio === "string" || !audio.size || audio.size < 400) {
+    return jsonResp({ ok: true, text: "" }, 200);
+  }
+
+  try {
+    const gForm = new FormData();
+    gForm.append("file", audio, audio.name || "voice.webm");
+    gForm.append("model", "whisper-large-v3-turbo");
+    gForm.append("language", "bn");
+    gForm.append("temperature", "0");
+    gForm.append("response_format", "verbose_json");
+    gForm.append(
+      "prompt",
+      "আসসালামু আলাইকুম, CHITRO MART BD, T800 Ultra, CX02, watch, hoodie, ঘড়ি দেখাও, হুডি, শার্ট, প্যান্ট, অর্ডার করবো, দাম কত, কার্ট দেখাও, বন্ধ করো।"
+    );
+
+    const res = await fetchWithTimeout(
+      "https://api.groq.com/openai/v1/audio/transcriptions",
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${groqKey}` },
+        body: gForm
+      },
+      6000
+    );
+
+    const j = await safeReadJson(res);
+    if (!res.ok || !j) {
+      return jsonResp({ ok: false, error: j?.error?.message || `Groq STT ${res.status}` }, 200);
+    }
+
+    const segments = Array.isArray(j.segments) ? j.segments : [];
+    const likelyNoSpeech =
+      segments.length > 0 && segments.every((s) => Number(s.no_speech_prob || 0) > 0.82);
+
+    let text = String(j.text || "").trim();
+    const isNoiseHallucination =
+      !text ||
+      likelyNoSpeech ||
+      /^(\.+|ধন্যবাদ[।.]*|সাবস্ক্রাইব.*|thank you[.!]*|thanks for watching[.!]*|you|mbc)$/i.test(text);
+
+    if (isNoiseHallucination) text = "";
+    return jsonResp({ ok: true, text }, 200);
+  } catch (e) {
+    return jsonResp({ ok: false, error: e.message || "STT timeout" }, 200);
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
+  const { geminiKey, groqKey, orKey } = getKeys(env);
+  const contentType = String(request.headers.get("content-type") || "").toLowerCase();
+
+  // ভয়েস অডিও ট্রান্সক্রিপশন রিকোয়েস্ট (Groq Whisper)
+  if (contentType.includes("multipart/form-data")) {
+    return handleWhisperTranscribe(request, groqKey);
+  }
+
   let body;
   try {
     body = await request.json();
@@ -126,7 +207,6 @@ export async function onRequestPost(context) {
     body?.currentProduct && typeof body.currentProduct === "object" ? body.currentProduct : null;
   const settings = body?.settings && typeof body.settings === "object" ? body.settings : {};
 
-  const { geminiKey, groqKey, orKey } = getKeys(env);
   if (!geminiKey && !groqKey && !orKey) {
     return jsonResp({ ok: false, noKey: true }, 200);
   }
@@ -134,35 +214,29 @@ export async function onRequestPost(context) {
     return jsonResp({ ok: false, error: "Empty query" }, 400);
   }
 
-  const systemPrompt = `You are Chitra (চিত্রা), the smart, female AI shopping assistant for "CHITRO MART BD".
+  const systemPrompt = `You are Chitra (চিত্রা), the smart female AI shopping assistant for "CHITRO MART BD".
 Store Info:
 - Delivery: Dhaka, Gazipur, Narayanganj ৳${settings.dhakaCharge || 70} (24-48h). Outside 64 districts ৳${settings.outsideCharge || 130} (48-72h).
 - Payment: COD, bKash, Nagad.
-- Available Categories: ${JSON.stringify(categories)}
-${currentProduct ? `- Currently open popup on screen: ${currentProduct.name} (৳${currentProduct.price})` : ""}
-${lastShown.length ? `- Currently shown on screen (#1..#8): ${lastShown.map((x) => `#${x.num} ${x.name}`).join(" | ")}` : ""}
-- Top matching store products: ${JSON.stringify(candidates)}
+- Categories: ${JSON.stringify(categories)}
+${currentProduct ? `- Open popup: ${currentProduct.name} (৳${currentProduct.price})` : ""}
+${lastShown.length ? `- Shown (#1..#8): ${lastShown.map((x) => `#${x.num} ${x.name}`).join(" | ")}` : ""}
+- Matching products: ${JSON.stringify(candidates)}
 
 RULES:
-1. Reply in warm, short, natural spoken Bengali (1 crisp sentence max, NO *, #, emojis, or URLs).
-2. Choose the exact "action":
-   - "NONE": general chat, greeting, price/delivery Q&A when no UI action is needed.
-   - "SHOW_PRODUCTS": customer asks to see/search products ("ঘড়ি দেখাও", "টি৮০০ আল্ট্রা", "১০০০ টাকার নিচে হুডি"). Also fill "search_keywords" (English/Bengali keywords) and "search_label".
-   - "OPEN_DETAILS": customer asks for details of an item (set "ordinal" 1..8 if referencing #1..#8, e.g. "২ নম্বরটা", "প্রথমটা").
-   - "OPEN_ORDER": customer wants to order/buy an item directly (set "ordinal" if referencing #1..#8).
-   - "ADD_TO_CART": customer wants to add an item to cart ("কার্টে যোগ করো").
-   - "FILTER_CATEGORY": customer asks for a specific category from Available Categories (set "category").
-   - "RESET_STORE": customer asks to see all products or clear filter ("সব প্রোডাক্ট দেখাও", "ফিল্টার সরাও").
-   - "CLOSE_MODAL": close/remove/hide popup ("ডিটেইলস বন্ধ করো", "সরাও", "ক্লোজ করো", "কেটে দাও").
-   - "OPEN_HELP": Help Center / Customer Support.
-   - "OPEN_ABOUT": About Us ("আমাদের সম্পর্কে বলো").
-   - "OPEN_SHIPPING": Shipping Info ("ডেলিভারি পলিসি খোলো").
-   - "OPEN_RETURN": Return/Refund Policy ("রিটার্ন পলিসি দেখাও").
-   - "OPEN_CART": open shopping cart drawer ("কার্ট দেখাও").
-   - "OPEN_WISHLIST": open wishlist drawer ("উইশলিস্ট দেখাও").
-   - "TRACK_ORDER": track order status ("আমার অর্ডার কোথায়", set "order_id" if spoken).
-   - "OPEN_WHATSAPP": WhatsApp ("হোয়াটসঅ্যাপ দাও", "সরাসরি কথা বলবো").
-3. Set "max_price" (number, 0 if none), "sort" ("low" | "high" | "newest" | ""), "search_label" (short Bengali label), "size", "district", "thana" when mentioned.
+1. Reply in warm, short, natural spoken Bengali (1 crisp sentence max, under 16 words, NO *, #, emojis, or URLs).
+2. Choose exact "action":
+   - "NONE": general chat, greeting, price/delivery Q&A.
+   - "SHOW_PRODUCTS": search/show products ("ঘড়ি দেখাও", "টি৮০০ আল্ট্রা", "১০০০ টাকার নিচে হুডি"). Fill "search_keywords" & "search_label".
+   - "OPEN_DETAILS": details of an item (set "ordinal" 1..8 if #1..#8 mentioned).
+   - "OPEN_ORDER": order/buy directly (set "ordinal" if #1..#8 mentioned).
+   - "ADD_TO_CART": add item to cart.
+   - "FILTER_CATEGORY": filter by one of Categories (set "category").
+   - "RESET_STORE": show all products / clear filter.
+   - "CLOSE_MODAL": close/hide popup ("বন্ধ করো", "সরাও", "ক্লোজ করো", "কেটে দাও").
+   - "OPEN_HELP" | "OPEN_ABOUT" | "OPEN_SHIPPING" | "OPEN_RETURN" | "OPEN_CART" | "OPEN_WISHLIST" | "OPEN_WHATSAPP"
+   - "TRACK_ORDER": track order status (set "order_id" if spoken).
+3. Set "max_price" (number, 0 if none), "sort" ("low"|"high"|"newest"|""), "search_label", "size", "district", "thana" when mentioned.
 Output ONLY valid JSON:
 {"reply_bn":"","action":"NONE","search_keywords":[],"max_price":0,"sort":"","search_label":"","ordinal":0,"size":"","district":"","thana":"","category":"","order_id":""}`;
 
@@ -181,13 +255,14 @@ Output ONLY valid JSON:
       try {
         const generationConfig = {
           temperature: 0.15,
-          responseMimeType: "application/json"
+          maxOutputTokens: 220,
+          responseMimeType: "application/json",
+          thinkingConfig: {
+            thinkingLevel: mdl === "gemini-3.5-flash-lite" ? "minimal" : "LOW"
+          }
         };
-        if (mdl !== "gemini-3.5-flash-lite") {
-          generationConfig.thinkingConfig = { thinkingLevel: "LOW" };
-        }
 
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`,
           {
             method: "POST",
@@ -197,7 +272,8 @@ Output ONLY valid JSON:
               contents,
               generationConfig
             })
-          }
+          },
+          4000
         );
         const j = await safeReadJson(res);
         const raw = j?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -269,14 +345,11 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
   const { geminiKey } = getKeys(env);
   if (geminiKey) {
     for (const mdl of ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]) {
-      const ctrl = new AbortController();
-      const tId = setTimeout(() => ctrl.abort(), 8000);
       try {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`,
           {
             method: "POST",
-            signal: ctrl.signal,
             headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
             body: JSON.stringify({
               contents: [
@@ -296,7 +369,8 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
                 }
               }
             })
-          }
+          },
+          7500
         );
 
         const j = await safeReadJson(res);
@@ -323,10 +397,7 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
           context.waitUntil(cache.put(cacheKey, resp.clone()));
           return resp;
         }
-      } catch {
-      } finally {
-        clearTimeout(tId);
-      }
+      } catch {}
     }
   }
 
@@ -334,9 +405,11 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
     const gUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=bn&q=${encodeURIComponent(
       cleanText.slice(0, 180)
     )}`;
-    const gRes = await fetch(gUrl, {
-      headers: { "User-Agent": "Mozilla/5.0", Referer: "https://translate.google.com/" }
-    });
+    const gRes = await fetchWithTimeout(
+      gUrl,
+      { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://translate.google.com/" } },
+      5000
+    );
     if (gRes.ok) {
       const resp = new Response(await gRes.arrayBuffer(), {
         headers: {
@@ -408,11 +481,15 @@ async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg, js
   const payload = { model, temperature: 0.15, messages };
   if (jsonMode) payload.response_format = { type: "json_object" };
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify(payload)
-  });
+  const res = await fetchWithTimeout(
+    url,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify(payload)
+    },
+    4500
+  );
   const j = await safeReadJson(res);
   const raw = j?.choices?.[0]?.message?.content;
   return res.ok && raw ? safeJsonParse(raw) : null;
