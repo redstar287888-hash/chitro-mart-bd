@@ -5,7 +5,6 @@
   document.querySelectorAll('#cmAiFloatWidget, #cmAiChatModal, #cmAnimeWidget, #cmAnimeModal, #cmMiniCallBar, #cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar').forEach(el => el.remove());
 
   const SALAM_GREETING = "আসসালামু আলাইকুম, আমি চিত্রো মার্ট বিডি থেকে চিত্রা বলছি। বলুন, আপনাকে কীভাবে সাহায্য করতে পারি?";
-  const IS_MOBILE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
   const OFFICE_SCENE_SVG = `
   <svg viewBox="0 0 340 198" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-label="Chitra Realistic Anime Office Assistant">
@@ -229,12 +228,20 @@
     .cm-go-caption {
       background: #fff; border: 1.5px solid #bbf7d0; border-radius: 13px; padding: 11px 13px;
       font-size: 13px; font-weight: 600; color: #07131f; line-height: 1.48;
-      min-height: 62px; max-height: 100px; overflow-y: auto; margin-bottom: 10px;
+      min-height: 62px; max-height: 100px; overflow-y: auto; margin-bottom: 8px;
       box-shadow: 0 3px 10px rgba(14, 166, 70, 0.06);
     }
     .cm-go-live-bar {
       font-size: 11.5px; color: #065f46; font-weight: 700; margin-bottom: 8px;
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .cm-mic-meter {
+      width: 72px; height: 7px; background: #d1fae5; border-radius: 50px; overflow: hidden; flex-shrink: 0;
+      border: 1px solid #86efac;
+    }
+    .cm-mic-meter-fill {
+      width: 0%; height: 100%; background: linear-gradient(90deg, #10b981, #ef4444);
+      transition: width 0.06s linear; border-radius: 50px;
     }
     .cm-go-btns { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 8px; }
     .cm-go-btn-talk {
@@ -300,17 +307,18 @@
   const chitraAudio = new Audio();
   chitraAudio.preload = "auto";
 
-  let isCallActive = false, isSpeaking = false, isListening = false, isThinking = false;
+  let isCallActive = false, isRinging = false, isSpeaking = false, isListening = false, isThinking = false;
   let callSec = 0, callTimerId = null, loadWatchdog = null, speakWatchdog = null;
-  let listenScheduleTimer = null;
+  let ringTimers = [], ringAudioCtx = null, activeRingOscs = [];
 
-  // ০-মিলিসেকেন্ড Warm Mic স্টেট
-  let recInstance = null, silenceTimer = null;
-  let sessionCommittedText = "", activeRunText = "", activeAltTexts = [];
-  let ignoredResultCount = 0, lastKnownResultLength = 0, echoGuardUntil = 0;
+  // সরাসরি ১৬kHz WAV অডিও ক্যাপচার (Pre-roll Ring Buffer + অটো গেইন)
+  let micStream = null, micCtx = null, micSource = null, micProcessor = null, micSilentGain = null;
+  let micRate = 48000;
+  let preRollChunks = [], preRollSampleCount = 0;
+  let speechChunks = [], hasSpoken = false, speechConsecutive = 0, lastSpeechTime = 0, speechStartTime = 0;
+  let calibFrames = [], noiseFloor = 0.012, listenResumeTimer = null;
 
   let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
-  let lastBotSpokenText = "";
   let liveElementRefs = [], liveInputRefs = [];
 
   function getProductsSafe() {
@@ -392,6 +400,309 @@
     if (sortEl && normSort) sortEl.value = normSort;
     if (typeof window.renderProducts === "function") window.renderProducts();
     document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ==================== ৩ বার ফোনের রিং টোন ==================== */
+  function stopRings() {
+    isRinging = false;
+    ringTimers.forEach(id => clearTimeout(id));
+    ringTimers = [];
+    activeRingOscs.forEach(o => { try { o.stop(); o.disconnect(); } catch {} });
+    activeRingOscs = [];
+    if (ringAudioCtx) {
+      try { ringAudioCtx.close(); } catch {}
+      ringAudioCtx = null;
+    }
+  }
+
+  function playOneRingPulse(ctx, startOffsetSec, durationSec = 0.45) {
+    try {
+      const now = ctx.currentTime + startOffsetSec;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc1.type = "sine";
+      osc2.type = "sine";
+      osc1.frequency.setValueAtTime(440, now);
+      osc2.frequency.setValueAtTime(480, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
+      gain.gain.setValueAtTime(0.14, now + durationSec - 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + durationSec + 0.02);
+      osc2.stop(now + durationSec + 0.02);
+      activeRingOscs.push(osc1, osc2);
+    } catch {}
+  }
+
+  function startThreeRingsThenAnswer(onAnswered) {
+    stopRings();
+    isRinging = true;
+    setUiState("ringing");
+    setCaption("📞 চিত্রার ফোনে রিং হচ্ছে (১/৩)...");
+
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        ringAudioCtx = new AC();
+        if (ringAudioCtx.state === "suspended") ringAudioCtx.resume();
+        playOneRingPulse(ringAudioCtx, 0.05, 0.44);
+        playOneRingPulse(ringAudioCtx, 0.85, 0.44);
+        playOneRingPulse(ringAudioCtx, 1.65, 0.44);
+      }
+    } catch {}
+
+    ringTimers.push(setTimeout(() => {
+      if (isCallActive && isRinging) setCaption("📞 চিত্রার ফোনে রিং হচ্ছে (২/৩)...");
+    }, 820));
+
+    ringTimers.push(setTimeout(() => {
+      if (isCallActive && isRinging) setCaption("📞 চিত্রার ফোনে রিং হচ্ছে (৩/৩)...");
+    }, 1620));
+
+    ringTimers.push(setTimeout(() => {
+      if (!isCallActive) return;
+      stopRings();
+      onAnswered();
+    }, 2250));
+  }
+
+  /* ==================== ১৬kHz WAV অডিও ক্যাপচার ও অটো গেইন ==================== */
+  function downsampleTo16k(floatBuf, inRate) {
+    if (inRate === 16000) return new Float32Array(floatBuf);
+    const ratio = inRate / 16000;
+    const outLen = Math.max(1, Math.floor(floatBuf.length / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const start = Math.floor(i * ratio);
+      const end = Math.min(floatBuf.length, Math.floor((i + 1) * ratio));
+      let sum = 0, cnt = 0;
+      for (let j = start; j < end; j++) { sum += floatBuf[j]; cnt++; }
+      out[i] = cnt ? (sum / cnt) : floatBuf[start];
+    }
+    return out;
+  }
+
+  function encodeWav16kBase64(chunks) {
+    let total = 0;
+    for (const c of chunks) total += c.length;
+    if (total < 4800) return null; // ০.৩ সেকেন্ডের কম হলে বাদ
+
+    const merged = new Float32Array(total);
+    let offset = 0;
+    let peak = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.length;
+      for (let i = 0; i < c.length; i++) {
+        const a = Math.abs(c[i]);
+        if (a > peak) peak = a;
+      }
+    }
+
+    if (peak < 0.014) return null;
+
+    // কম ভলিউমের মাইক হলে পরিষ্কারভাবে বুস্ট করে নেবে
+    const gain = (peak < 0.65) ? Math.min(5.0, 0.72 / peak) : 1.0;
+
+    const wavBuf = new ArrayBuffer(44 + total * 2);
+    const view = new DataView(wavBuf);
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0, "RIFF");
+    view.setUint32(4, 36 + total * 2, true);
+    ws(8, "WAVE");
+    ws(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 16000, true);
+    view.setUint32(28, 32000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    ws(36, "data");
+    view.setUint32(40, total * 2, true);
+
+    let byteOffset = 44;
+    for (let i = 0; i < total; i++) {
+      let s = merged[i] * gain;
+      if (s > 1) s = 1;
+      else if (s < -1) s = -1;
+      view.setInt16(byteOffset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      byteOffset += 2;
+    }
+
+    const bytes = new Uint8Array(wavBuf);
+    let bin = "";
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  function updateMicMeter(rms) {
+    const fill = document.getElementById("cmMicMeterFill");
+    if (!fill) return;
+    if (!isListening || isSpeaking || isThinking) {
+      fill.style.width = "0%";
+      return;
+    }
+    const pct = Math.min(100, Math.max(4, Math.round(rms * 700)));
+    fill.style.width = pct + "%";
+  }
+
+  async function initMicCapture() {
+    if (micStream && micStream.active && micCtx && micCtx.state !== "closed") {
+      if (micCtx.state === "suspended") { try { await micCtx.resume(); } catch {} }
+      return true;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      micCtx = new AC();
+      if (micCtx.state === "suspended") await micCtx.resume();
+      micRate = micCtx.sampleRate || 48000;
+
+      micSource = micCtx.createMediaStreamSource(micStream);
+      micProcessor = micCtx.createScriptProcessor(2048, 1, 1);
+      micSilentGain = micCtx.createGain();
+      micSilentGain.gain.value = 0;
+
+      micProcessor.onaudioprocess = (ev) => {
+        if (!isCallActive || !isListening || isSpeaking || isThinking || isRinging) {
+          updateMicMeter(0);
+          return;
+        }
+
+        const raw = ev.inputBuffer.getChannelData(0);
+        const chunk16k = downsampleTo16k(raw, micRate);
+
+        let sum = 0;
+        for (let i = 0; i < chunk16k.length; i++) sum += chunk16k[i] * chunk16k[i];
+        const rms = Math.sqrt(sum / chunk16k.length);
+        updateMicMeter(rms);
+
+        const now = Date.now();
+
+        if (calibFrames.length < 4) {
+          calibFrames.push(rms);
+          if (calibFrames.length === 4) {
+            const avg = calibFrames.reduce((a, b) => a + b, 0) / 4;
+            noiseFloor = Math.min(0.032, Math.max(0.005, avg));
+          }
+          preRollChunks.push(chunk16k);
+          preRollSampleCount += chunk16k.length;
+          return;
+        }
+
+        const startThreshold = Math.min(0.06, Math.max(0.016, noiseFloor * 2.3));
+        const holdThreshold = Math.max(0.011, startThreshold * 0.72);
+
+        if (!hasSpoken) {
+          preRollChunks.push(chunk16k);
+          preRollSampleCount += chunk16k.length;
+          while (preRollSampleCount > 9000 && preRollChunks.length > 1) {
+            preRollSampleCount -= preRollChunks.shift().length;
+          }
+
+          if (rms > startThreshold) {
+            speechConsecutive++;
+            if (speechConsecutive >= 2) {
+              hasSpoken = true;
+              speechStartTime = now;
+              lastSpeechTime = now;
+              speechChunks = preRollChunks.slice();
+              preRollChunks = [];
+              preRollSampleCount = 0;
+              setCaption("শুনছি... কথা বলুন (শেষ হলে ১ সেকেন্ড থামুন)");
+            }
+          } else {
+            speechConsecutive = 0;
+          }
+        } else {
+          speechChunks.push(chunk16k);
+          if (rms > holdThreshold) {
+            lastSpeechTime = now;
+          }
+          if (now - lastSpeechTime >= 1050 || now - speechStartTime >= 14000) {
+            submitRecordedSpeech();
+          }
+        }
+      };
+
+      micSource.connect(micProcessor);
+      micProcessor.connect(micSilentGain);
+      micSilentGain.connect(micCtx.destination);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function releaseMicResources() {
+    isListening = false;
+    clearTimeout(listenResumeTimer);
+    updateMicMeter(0);
+    if (micProcessor) { try { micProcessor.disconnect(); } catch {} micProcessor = null; }
+    if (micSource) { try { micSource.disconnect(); } catch {} micSource = null; }
+    if (micSilentGain) { try { micSilentGain.disconnect(); } catch {} micSilentGain = null; }
+    if (micStream) { try { micStream.getTracks().forEach(t => t.stop()); } catch {} micStream = null; }
+    if (micCtx) { try { micCtx.close(); } catch {} micCtx = null; }
+  }
+
+  function resetMicBuffers() {
+    preRollChunks = [];
+    preRollSampleCount = 0;
+    speechChunks = [];
+    hasSpoken = false;
+    speechConsecutive = 0;
+    calibFrames = [];
+  }
+
+  async function activateListeningNow() {
+    if (!isCallActive || isRinging || isSpeaking || isThinking) return;
+    resetMicBuffers();
+    const ok = await initMicCapture();
+    if (!isCallActive || isSpeaking || isThinking) return;
+
+    if (!ok) {
+      isListening = false;
+      setUiState("idle");
+      setCaption("মাইক্রোফোন চালু হয়নি—নিচের 'লিখে বলুন' বক্সে লিখে পাঠান।");
+      document.getElementById("cmGoTypeForm")?.classList.add("show");
+      return;
+    }
+
+    isListening = true;
+    setUiState("listening");
+  }
+
+  function submitRecordedSpeech() {
+    if (!hasSpoken || !isListening) return;
+    const chunksToSend = speechChunks.slice();
+    isListening = false;
+    resetMicBuffers();
+    updateMicMeter(0);
+
+    const wavB64 = encodeWav16kBase64(chunksToSend);
+    if (!wavB64) {
+      activateListeningNow();
+      return;
+    }
+    processCustomerAudioOrText({ audioBase64: wavB64, audioMime: "audio/wav" });
   }
 
   /* ==================== লাইভ ফুল-ওয়েবসাইট স্ক্যানার ==================== */
@@ -703,7 +1014,7 @@
         <div class="cm-go-top">
           <div class="cm-go-top-left">
             <div class="cm-go-mini-pic">${MINI_CHITRA_SVG}</div>
-            <div><div class="cm-go-title">Chitra • Help Desk</div><div class="cm-go-sub" id="cmGoStatusSub">Connecting...</div></div>
+            <div><div class="cm-go-title">Chitra • Help Desk</div><div class="cm-go-sub" id="cmGoStatusSub">Calling...</div></div>
           </div>
           <div class="cm-go-top-right">
             <span class="cm-go-timer" id="cmGoTimer">0:00</span>
@@ -712,17 +1023,17 @@
         </div>
         <div class="cm-go-stage" id="cmGoStage">${OFFICE_SCENE_SVG}</div>
         <div class="cm-go-body">
-          <div class="cm-go-caption" id="cmGoCaption">${SALAM_GREETING}</div>
+          <div class="cm-go-caption" id="cmGoCaption">📞 কল করা হচ্ছে...</div>
           <div class="cm-go-live-bar" id="cmGoLiveBar">
-            <span id="cmMicStatusText">🔇 স্পিকার চালু (মাইক প্রস্তুত)</span>
-            <span id="cmSpeechIndicator" style="color:#0ea646"></span>
+            <span id="cmMicStatusText">📞 রিং হচ্ছে...</span>
+            <div class="cm-mic-meter"><div class="cm-mic-meter-fill" id="cmMicMeterFill"></div></div>
           </div>
           <div class="cm-go-btns">
-            <button type="button" class="cm-go-btn-talk" id="cmGoBtnTalk"><i class="fa-solid fa-stop"></i> Stop talking</button>
+            <button type="button" class="cm-go-btn-talk" id="cmGoBtnTalk"><i class="fa-solid fa-phone-volume"></i> Ringing...</button>
             <button type="button" class="cm-go-btn-end" id="cmGoBtnEnd"><i class="fa-solid fa-phone-slash"></i> End call</button>
           </div>
           <div class="cm-go-foot-note">
-            <span>CHITRO MART BD • স্মার্ট AI</span>
+            <span>CHITRO MART BD • সরাসরি ভয়েস AI</span>
             <button type="button" class="cm-go-type-link" id="cmGoToggleType">লিখে বলুন</button>
           </div>
           <form class="cm-go-type-row" id="cmGoTypeForm">
@@ -757,26 +1068,21 @@
       const inp = document.getElementById("cmGoTypeInp"), v = (inp.value || "").trim();
       if (!v || isThinking) return;
       inp.value = "";
-      pauseListening(true);
-      processCustomerQueryInstant(v, []);
+      isListening = false;
+      resetMicBuffers();
+      stopRings();
+      processCustomerAudioOrText({ query: v });
     };
 
     document.getElementById("cmGoBtnTalk").onclick = () => {
+      if (isRinging) return;
       if (isSpeaking) {
-        stopAudioPlayback();
-        activateListeningImmediately();
-      } else if (isListening) {
-        const txt = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-        if (txt.length >= 2) {
-          const alts = activeAltTexts.slice();
-          sessionCommittedText = "";
-          activeRunText = "";
-          activeAltTexts = [];
-          pauseListening(false);
-          processCustomerQueryInstant(txt, alts);
-        }
-      } else if (!isThinking) {
-        activateListeningImmediately();
+        stopAudioPlayback(false);
+        activateListeningNow();
+      } else if (isListening && hasSpoken) {
+        submitRecordedSpeech();
+      } else if (!isThinking && !isListening) {
+        activateListeningNow();
       }
     };
   }
@@ -786,21 +1092,24 @@
     callSec = 0;
     clearInterval(callTimerId);
     document.getElementById("cmGoTimer").textContent = "0:00";
-    callTimerId = setInterval(() => {
-      callSec++;
-      const tEl = document.getElementById("cmGoTimer");
-      if (tEl) tEl.textContent = `${Math.floor(callSec / 60)}:${String(callSec % 60).padStart(2, "0")}`;
-    }, 1000);
 
     document.getElementById("cmShopLauncher").style.display = "none";
     document.getElementById("cmSaMiniBar").classList.remove("active");
     document.getElementById("cmShopAssistCard").classList.add("active");
 
-    // পিসিতে কলের শুরুতেই মাইক ওয়ার্ম-আপ করে রাখি যাতে চিত্রা থামার ০ms-এ শুনতে পারে
-    if (!IS_MOBILE) spawnWarmRecognizer();
+    // রিং চলাকালীনই মাইক্রোফোন পারমিশন ও ওয়ার্মআপ করে নিচ্ছি
+    initMicCapture();
 
-    setCaption(SALAM_GREETING);
-    speakCuteVoice(SALAM_GREETING);
+    startThreeRingsThenAnswer(() => {
+      if (!isCallActive) return;
+      callTimerId = setInterval(() => {
+        callSec++;
+        const tEl = document.getElementById("cmGoTimer");
+        if (tEl) tEl.textContent = `${Math.floor(callSec / 60)}:${String(callSec % 60).padStart(2, "0")}`;
+      }, 1000);
+      setCaption(SALAM_GREETING);
+      speakCuteVoice(SALAM_GREETING);
+    });
   }
 
   function minimizeShopCard() {
@@ -818,9 +1127,10 @@
     isCallActive = false;
     isThinking = false;
     clearInterval(callTimerId);
-    clearTimeout(listenScheduleTimer);
-    stopAudioPlayback();
-    destroyRecognizer();
+    stopRings();
+    stopAudioPlayback(true);
+    releaseMicResources();
+    resetMicBuffers();
     document.getElementById("cmShopAssistCard").classList.remove("active");
     document.getElementById("cmSaMiniBar").classList.remove("active");
     document.getElementById("cmShopLauncher").style.display = "flex";
@@ -835,39 +1145,39 @@
     const sub = document.getElementById("cmGoStatusSub");
     const btn = document.getElementById("cmGoBtnTalk");
     const stage = document.getElementById("cmGoStage");
-    const ind = document.getElementById("cmSpeechIndicator");
     const micTxt = document.getElementById("cmMicStatusText");
     if (stage) stage.classList.toggle("cm-go-speaking", state === "speaking");
     if (!sub || !btn) return;
 
-    if (state === "speaking") {
+    if (state === "ringing") {
+      sub.textContent = "Ringing...";
+      btn.className = "cm-go-btn-talk";
+      btn.innerHTML = '<i class="fa-solid fa-phone-volume"></i> Ringing...';
+      if (micTxt) micTxt.innerHTML = '📞 কল হচ্ছে (৩ বার রিং)...';
+    } else if (state === "speaking") {
       sub.textContent = "Speaking...";
       btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop talking';
-      if (ind) ind.textContent = "";
-      if (micTxt) micTxt.innerHTML = '🔇 স্পিকার চালু (কথা শেষে সাথে সাথে বলুন)';
+      if (micTxt) micTxt.innerHTML = '🔇 চিত্রা বলছে (মাইক বন্ধ)';
     } else if (state === "listening") {
       sub.textContent = "Listening... বলুন!";
       btn.className = "cm-go-btn-talk listening";
       btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> বলা শেষ হলে পাঠান';
-      if (ind) ind.textContent = "● শুনছি...";
-      if (micTxt) micTxt.innerHTML = '🔴 মাইক চালু (এখনই বলুন)';
+      if (micTxt) micTxt.innerHTML = '🔴 এখনই বলুন (শুনছি)';
     } else if (state === "thinking") {
       sub.textContent = "Thinking...";
       btn.className = "cm-go-btn-talk thinking";
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> কাজ করছি...';
-      if (ind) ind.textContent = "";
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> বুঝে কাজ করছি...';
       if (micTxt) micTxt.innerHTML = '⚡ বুঝে কাজ করছি...';
     } else {
       sub.textContent = "Ready";
       btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-microphone"></i> কথা বলুন';
-      if (ind) ind.textContent = "";
       if (micTxt) micTxt.innerHTML = 'কথা বলতে প্রস্তুত';
     }
   }
 
-  function stopAudioPlayback() {
+  function stopAudioPlayback(clearSrc = false) {
     isSpeaking = false;
     clearTimeout(loadWatchdog);
     clearTimeout(speakWatchdog);
@@ -877,28 +1187,33 @@
     try {
       chitraAudio.pause();
       chitraAudio.currentTime = 0;
+      if (clearSrc) chitraAudio.removeAttribute("src");
     } catch {}
   }
 
   function speakCuteVoice(text) {
-    pauseListening(IS_MOBILE);
-    stopAudioPlayback();
+    isListening = false;
+    resetMicBuffers();
+    updateMicMeter(0);
+    stopAudioPlayback(false);
 
     const clean = String(text || "").replace(/<[^>]*>/g, " ").replace(/[*_#`~]/g, "").replace(/\s+/g, " ").trim();
     if (!clean || !isCallActive) {
-      if (isCallActive) activateListeningImmediately();
+      if (isCallActive) activateListeningNow();
       return;
     }
 
     isSpeaking = true;
-    lastBotSpokenText = clean.toLowerCase();
     setUiState("speaking");
 
     const done = () => {
       if (!isSpeaking) return;
-      stopAudioPlayback();
+      stopAudioPlayback(false);
       if (isCallActive && !isThinking) {
-        activateListeningImmediately();
+        clearTimeout(listenResumeTimer);
+        listenResumeTimer = setTimeout(() => {
+          if (isCallActive && !isSpeaking && !isThinking) activateListeningNow();
+        }, 220);
       }
     };
 
@@ -906,8 +1221,8 @@
       clearTimeout(loadWatchdog);
       clearTimeout(speakWatchdog);
       const durMs = (Number.isFinite(chitraAudio.duration) && chitraAudio.duration > 0)
-        ? Math.ceil(chitraAudio.duration * 1000) + 500
-        : Math.min(12000, Math.max(3000, clean.length * 115));
+        ? Math.ceil(chitraAudio.duration * 1000) + 700
+        : Math.min(12000, Math.max(3500, clean.length * 120));
       speakWatchdog = setTimeout(done, durMs);
     };
     chitraAudio.onended = done;
@@ -919,199 +1234,11 @@
     if (p && p.catch) p.catch(done);
   }
 
-  function pauseListening(hardAbort = false) {
+  async function processCustomerAudioOrText({ query = "", audioBase64 = "", audioMime = "audio/wav" }) {
     isListening = false;
-    clearTimeout(silenceTimer);
-    clearTimeout(listenScheduleTimer);
-    ignoredResultCount = lastKnownResultLength;
-    sessionCommittedText = "";
-    activeRunText = "";
-    activeAltTexts = [];
-    if (hardAbort) destroyRecognizer();
-  }
-
-  function destroyRecognizer() {
-    isListening = false;
-    clearTimeout(silenceTimer);
-    clearTimeout(listenScheduleTimer);
-    lastKnownResultLength = 0;
-    ignoredResultCount = 0;
-    if (recInstance) {
-      try {
-        recInstance.onresult = null;
-        recInstance.onerror = null;
-        recInstance.onend = null;
-        recInstance.abort();
-      } catch {}
-      recInstance = null;
-    }
-  }
-
-  function activateListeningImmediately() {
-    if (!isCallActive || isSpeaking || isThinking) return;
-
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      setUiState("idle");
-      setCaption("এই ব্রাউজারে ভয়েস সাপোর্ট নেই—নিচে লিখে বলুন।");
-      document.getElementById("cmGoTypeForm")?.classList.add("show");
-      return;
-    }
-
-    // চিত্রা কথা শেষ করার সময় পর্যন্ত যা শোনা হয়েছিল সব ইগনোর করি
-    ignoredResultCount = lastKnownResultLength;
-    sessionCommittedText = "";
-    activeRunText = "";
-    activeAltTexts = [];
-    echoGuardUntil = Date.now() + 320;
-    isListening = true;
-    setUiState("listening");
-
-    if (!recInstance) {
-      spawnWarmRecognizer();
-    }
-  }
-
-  function spawnWarmRecognizer() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR || !isCallActive || recInstance) return;
-
-    try {
-      const r = new SR();
-      r.lang = "bn-BD";
-      r.continuous = true;
-      r.interimResults = true;
-      r.maxAlternatives = 3;
-      recInstance = r;
-
-      r.onresult = (e) => {
-        if (!isCallActive) return;
-        lastKnownResultLength = e.results.length;
-
-        // চিত্রা কথা বলা বা প্রসেস করার সময় নিজের আওয়াজ সম্পূর্ণ ইগনোর করবে
-        if (isSpeaking || isThinking || !isListening) {
-          ignoredResultCount = e.results.length;
-          return;
-        }
-
-        let runPrimary = "";
-        const altSet = new Set();
-        let lastIsFinal = false;
-
-        for (let i = ignoredResultCount; i < e.results.length; i++) {
-          const resObj = e.results[i];
-          if (resObj && resObj[0]) {
-            runPrimary += resObj[0].transcript + " ";
-            if (resObj.length > 1 && resObj[1]?.transcript) altSet.add(resObj[1].transcript.trim());
-            if (resObj.length > 2 && resObj[2]?.transcript) altSet.add(resObj[2].transcript.trim());
-            lastIsFinal = !!resObj.isFinal;
-          }
-        }
-
-        activeRunText = runPrimary.replace(/\s+/g, " ").trim();
-        activeAltTexts = Array.from(altSet).filter(Boolean).slice(0, 4);
-
-        const fullLive = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-        if (!fullLive) return;
-
-        // স্পিকারের শেষ লেজটুকু থাকলে ইগনোর করবে
-        if (Date.now() < echoGuardUntil && isEchoOfBotSpeech(fullLive)) {
-          ignoredResultCount = e.results.length;
-          activeRunText = "";
-          sessionCommittedText = "";
-          return;
-        }
-
-        setCaption(`শুনছি: "${fullLive}"`);
-        clearTimeout(silenceTimer);
-
-        // খুব ছোট ১-২ অক্ষরের নয়েজ হলে একটু বেশি সময় অপেক্ষা করে, নাহলে দ্রুত পাঠায়
-        const waitMs = fullLive.length <= 2 ? 1400 : (lastIsFinal ? 650 : 1050);
-
-        silenceTimer = setTimeout(() => {
-          const finalQuery = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-          const finalAlts = activeAltTexts.slice();
-          sessionCommittedText = "";
-          activeRunText = "";
-          activeAltTexts = [];
-
-          // ১-২ অক্ষরের র‍্যান্ডম নয়েজ হলে বাদ দেবে (যেমন ভুলে "a" বা "9")
-          if (finalQuery.length <= 2 && !/^[০-৯0-9]+$/.test(finalQuery)) {
-            ignoredResultCount = lastKnownResultLength;
-            setCaption("শুনছি... আরেকটু স্পষ্ট করে বলুন।");
-            return;
-          }
-
-          if (finalQuery.length >= 2) {
-            pauseListening(IS_MOBILE);
-            processCustomerQueryInstant(finalQuery, finalAlts);
-          }
-        }, waitMs);
-      };
-
-      r.onerror = (ev) => {
-        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-          destroyRecognizer();
-          setUiState("idle");
-          setCaption("মাইক্রোফোন পারমিশন নেই—দয়া করে নিচের বক্সে লিখে পাঠান।");
-          document.getElementById("cmGoTypeForm")?.classList.add("show");
-        }
-      };
-
-      r.onend = () => {
-        recInstance = null;
-        lastKnownResultLength = 0;
-        ignoredResultCount = 0;
-
-        if (isListening && activeRunText) {
-          sessionCommittedText = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-          activeRunText = "";
-        }
-
-        // পিসিতে সবসময় ওয়ার্ম রাখি; মোবাইলে শুধু লিসেনিং মোডে থাকলে সাথে সাথে রিস্টার্ট করি
-        if (isCallActive && (!IS_MOBILE || (isListening && !isSpeaking && !isThinking))) {
-          setTimeout(() => {
-            if (isCallActive && !recInstance && (!IS_MOBILE || (isListening && !isSpeaking && !isThinking))) {
-              spawnWarmRecognizer();
-            }
-          }, 50);
-        }
-      };
-
-      r.start();
-    } catch {
-      recInstance = null;
-      if (isCallActive && isListening && !isSpeaking && !isThinking) {
-        listenScheduleTimer = setTimeout(spawnWarmRecognizer, 400);
-      }
-    }
-  }
-
-  function isEchoOfBotSpeech(query) {
-    if (!lastBotSpokenText) return false;
-    const q = String(query || "").trim().toLowerCase();
-    if (!q) return false;
-    if (lastBotSpokenText.includes(q) && q.length > 5) return true;
-    const botTokens = lastBotSpokenText.split(/[\s,।?!.]+/).filter(t => t.length >= 3);
-    const qTokens = q.split(/[\s,।?!.]+/).filter(t => t.length >= 3);
-    if (qTokens.length > 0) {
-      const overlap = qTokens.filter(t => botTokens.includes(t)).length;
-      if (overlap / qTokens.length >= 0.75 && qTokens.length >= 2) return true;
-    }
-    return false;
-  }
-
-  async function processCustomerQueryInstant(query, altQueries = []) {
-    pauseListening(IS_MOBILE);
-
-    if (isEchoOfBotSpeech(query)) {
-      activateListeningImmediately();
-      return;
-    }
-
     isThinking = true;
     setUiState("thinking");
-    setCaption(`আপনি বললেন: "${query}"`);
+    setCaption(query ? `আপনি বললেন: "${query}"` : "আপনার কথা শুনছি ও বুঝতেছি...");
 
     const { pageState, uiElements, uiInputs, catalog } = scanSiteContext();
     const categories = getCategoriesSafe().map(c => c.name);
@@ -1124,7 +1251,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query,
-          altQueries,
+          audioBase64,
+          audioMime,
           history: chatHistory.slice(-4),
           pageState,
           uiElements,
@@ -1142,22 +1270,32 @@
     isThinking = false;
     if (!isCallActive) return;
 
-    let reply = dec?.reply_bn ? String(dec.reply_bn) : "দুঃখিত, একটু নেটওয়ার্ক সমস্যা হয়েছে—আবার বলুন তো।";
+    // নয়েজ বা নীরবতা হলে কিছু না বলে চুপচাপ আবার শুনতে থাকবে
+    if (dec && dec.is_noise) {
+      setCaption("শুনছি... কথা বলুন।");
+      activateListeningNow();
+      return;
+    }
+
+    const heardText = String(dec?.heard_bn || query || "").trim();
+    let reply = dec?.reply_bn ? String(dec.reply_bn) : "দুঃখিত, নেটওয়ার্কে একটু সমস্যা হয়েছে—দয়া করে আবার বলুন।";
     const steps = Array.isArray(dec?.steps) ? dec.steps : [];
     const hasTrackOrder = steps.some(st => st && String(st.type).toLowerCase() === "track_order");
 
+    if (heardText) {
+      chatHistory.push({ role: "user", text: heardText });
+    }
+
     if (hasTrackOrder) {
       reply = await executeAgentSteps(steps, reply);
-      setCaption(reply);
+      setCaption(heardText ? `আপনি: "${heardText}"\nচিত্রা: ${reply}` : reply);
       speakCuteVoice(reply);
     } else {
-      // অ্যাকশন এবং ভয়েস প্যারালালি সাথে সাথে চলবে!
-      setCaption(reply);
+      setCaption(heardText ? `আপনি: "${heardText}"\nচিত্রা: ${reply}` : reply);
       speakCuteVoice(reply);
       if (steps.length > 0) executeAgentSteps(steps, reply);
     }
 
-    chatHistory.push({ role: "user", text: query });
     chatHistory.push({ role: "assistant", text: reply });
     if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
   }
