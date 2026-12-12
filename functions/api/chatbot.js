@@ -1,13 +1,73 @@
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
-  const ttsText = (url.searchParams.get("tts") || "").trim();
 
+  // ডায়াগনস্টিক টেস্ট: আপনার API Key ঠিকমতো পাচ্ছে কি না তা দেখতে /api/chatbot?debug=1 খুলুন
+  if (url.searchParams.get("debug") === "1") {
+    return runDiagnosticTest(env);
+  }
+
+  const ttsText = (url.searchParams.get("tts") || "").trim();
   if (!ttsText) {
     return jsonResp({ ok: true, msg: "Chitra AI Voice Endpoint Active" }, 200);
   }
 
   return handleGirlVoiceTts(request, env, ttsText, context);
+}
+
+function getKeys(env) {
+  const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.GOOGLE_GEMINI_API_KEY || env.GEMINI_KEY || env.AI_API_KEY || env.API_KEY || "";
+  const groqKey = env.GROQ_API_KEY || env.GROQ_KEY || "";
+  const orKey = env.OPENROUTER_API_KEY || env.OPENROUTER_KEY || "";
+  return { geminiKey: String(geminiKey).trim(), groqKey: String(groqKey).trim(), orKey: String(orKey).trim() };
+}
+
+async function runDiagnosticTest(env) {
+  const { geminiKey, groqKey, orKey } = getKeys(env);
+  const report = {
+    hasGeminiKey: !!geminiKey,
+    hasGroqKey: !!groqKey,
+    hasOpenRouterKey: !!orKey,
+    textTest: null,
+    ttsTest: null
+  };
+
+  if (geminiKey) {
+    try {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
+        body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
+      });
+      const j = await r.json();
+      report.textTest = { status: r.status, ok: r.ok, error: j?.error?.message || null };
+    } catch (e) {
+      report.textTest = { ok: false, error: e.message };
+    }
+
+    try {
+      const tr = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: "আসসালামু আলাইকুম!" }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } }
+          }
+        })
+      });
+      const tj = await tr.json();
+      report.ttsTest = {
+        status: tr.status,
+        ok: tr.ok && !!tj?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data,
+        error: tj?.error?.message || null
+      };
+    } catch (e) {
+      report.ttsTest = { ok: false, error: e.message };
+    }
+  }
+  return jsonResp(report, 200);
 }
 
 export async function onRequestPost(context) {
@@ -34,38 +94,39 @@ export async function onRequestPost(context) {
     return jsonResp({ ok: false, error: "Empty query" }, 400);
   }
 
-  const systemPrompt = `You are Chitra (চিত্রা), a sweet, cheerful, polite young Bangladeshi female AI voice shopping assistant for "CHITRO MART BD".
+  const systemPrompt = `You are Chitra (চিত্রা), a sweet, cheerful, intelligent Bangladeshi female AI shopping assistant for "CHITRO MART BD".
 Store Info:
 - Inside Dhaka (Dhaka, Gazipur, Narayanganj) delivery: ৳${settings.dhakaCharge || 70} (24-48h). Outside Dhaka (64 districts): ৳${settings.outsideCharge || 130} (48-72h).
 - Payment: Cash on Delivery (COD), bKash, Nagad.
 - Available Categories: ${JSON.stringify(categories)}
-${currentProduct ? `- Customer is currently viewing Product Details: ${JSON.stringify(currentProduct)}` : ""}
-${lastShown.length ? `- Products shown in previous chat turn (in order #1, #2...): ${JSON.stringify(lastShown)}` : ""}
-- Top matching real products from store database: ${JSON.stringify(candidates)}
+${currentProduct ? `- Currently open Product Details: ${JSON.stringify(currentProduct)}` : ""}
+${lastShown.length ? `- Previously shown products (#1, #2...): ${JSON.stringify(lastShown)}` : ""}
+- Top matching real store products: ${JSON.stringify(candidates)}
 
 STRICT RULES:
-1. Reply in warm, friendly, sweet spoken Bengali (1 to 2 short sentences max, since it is spoken aloud!). Never use markdown *, #, emojis, or raw URLs in reply_bn.
-2. If the customer greets you or says salam (সালাম / হ্যালো / কেমন আছো), reply warmly starting with "ওয়ালাইকুমুস সালাম!" or "আসসালামু আলাইকুম!".
+1. Reply in natural, friendly, spoken Bengali (1 to 2 short sentences max, since it is spoken aloud!). Never use *, #, emojis, or URLs in reply_bn.
+2. If user greets / says salam, greet back warmly ("ওয়ালাইকুমুস সালাম!" / "আসসালামু আলাইকুম!").
 3. Pick the exact right "action":
-   - "SHOW_PRODUCTS": User wants to see/search products. Put 1 to 4 exact IDs from candidates ONLY in "product_ids".
-   - "OPEN_DETAILS": User wants details/specs/photos of a specific product. Put exact ID in "target_product_id".
-   - "OPEN_ORDER": User wants to order/buy a specific product now. Put exact ID in "target_product_id" (and optional "size").
-   - "ADD_TO_CART": User wants to add a product to cart. Put exact ID in "target_product_id" (and optional "size").
-   - "FILTER_CATEGORY": User wants to browse a full category. Put exact name from Available Categories in "category".
-   - "TRACK_ORDER": User asks to track an order ("order_id" like "CM-123456" if mentioned, else "").
+   - "SHOW_PRODUCTS": User searches/asks to see products (e.g. "আমাকে ঘড়ি দেখাও", "৫০০ টাকার নিচে হুডি দেখাও", "সবচেয়ে কম দামের হেডফোন দেখাও"). Set "product_ids" to 1-4 best matching IDs from candidates ONLY, set "show_on_main": true, "sort" ("low" | "high" | ""), and "search_label" (short Bengali label like "ঘড়ি").
+   - "OPEN_DETAILS": User asks for details/specs/photos of a specific item (e.g. "প্রথমটার ডিটেইলস দেখাও", "২ নম্বরটা খোলো", "এটার বিস্তারিত বলো"). Set "target_product_id".
+   - "OPEN_ORDER": User wants to buy/order a product (e.g. "এটা অর্ডার করবো", "২ নম্বরটার L সাইজ অর্ডার করো"). Set "target_product_id", optional "size", optional "district", optional "thana".
+   - "ADD_TO_CART": User wants to add an item to cart. Set "target_product_id" and optional "size".
+   - "FILTER_CATEGORY": User specifically asks to browse a full category from Available Categories. Set "category" to exact category name.
+   - "RESET_STORE": User says "সব প্রোডাক্ট দেখাও", "হোমে যাও", "ফিল্টার সরাও".
+   - "TRACK_ORDER": User asks where their order is or gives an Order ID ("CM-..."). Set "order_id" if given.
    - "OPEN_CART": Open cart drawer.
    - "OPEN_WISHLIST": Open wishlist drawer.
-   - "OPEN_WHATSAPP": Connect to WhatsApp support.
-   - "NONE": Normal spoken reply (delivery, payment, greetings, or politely saying no product matched).
-4. NEVER invent any product_id! Only use exact "id" values from candidates, lastShown, or currentProduct.
-5. Return ONLY valid raw JSON:
-{"reply_bn":"...","action":"...","product_ids":[],"target_product_id":"","size":"","category":"","order_id":""}`;
+   - "OPEN_WHATSAPP": Open WhatsApp support.
+   - "NONE": Delivery/payment/general advice or politely saying no match found.
+4. NEVER invent product_ids! Use ONLY exact "id" values from candidates, lastShown, or currentProduct.
+5. Output ONLY valid JSON:
+{"reply_bn":"...","action":"...","product_ids":[],"show_on_main":true,"search_label":"","sort":"","target_product_id":"","size":"","district":"","thana":"","category":"","order_id":""}`;
 
   const userMessage = `Customer said: "${query}"`;
+  const { geminiKey, groqKey, orKey } = getKeys(env);
 
-  const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.AI_API_KEY || "";
   if (geminiKey) {
-    const gModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"];
+    const gModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
     const contents = [
       ...history.slice(-6).map(h => ({
         role: h.role === "assistant" ? "model" : "user",
@@ -81,7 +142,7 @@ STRICT RULES:
           body: JSON.stringify({
             system_instruction: { parts: [{ text: systemPrompt }] },
             contents,
-            generationConfig: { temperature: 0.25, responseMimeType: "application/json" }
+            generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
           })
         });
         const j = await res.json();
@@ -94,7 +155,6 @@ STRICT RULES:
     }
   }
 
-  const groqKey = env.GROQ_API_KEY || "";
   if (groqKey) {
     const grModels = ["openai/gpt-oss-20b", "meta-llama/llama-4-scout-17b-16e-instruct"];
     for (const mdl of grModels) {
@@ -105,7 +165,6 @@ STRICT RULES:
     }
   }
 
-  const orKey = env.OPENROUTER_API_KEY || "";
   if (orKey) {
     try {
       const parsed = await callOpenAiCompat("https://openrouter.ai/api/v1/chat/completions", orKey, "openrouter/free", systemPrompt, history, userMessage);
@@ -116,7 +175,6 @@ STRICT RULES:
   return jsonResp({ ok: false, noKey: true }, 200);
 }
 
-/* ==================== CUTE GIRL VOICE TTS ENGINE ==================== */
 async function handleGirlVoiceTts(request, env, rawText, context) {
   const cleanText = rawText.replace(/<[^>]*>/g, " ").replace(/[*_#`~]/g, "").replace(/\s+/g, " ").trim().slice(0, 260);
   if (!cleanText) return new Response("Empty", { status: 400 });
@@ -126,10 +184,9 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
-  // ১. প্রাইমারি: Gemini Cute Female Voice (Leda) — ফ্রি টিয়ার সাপোর্টেড
-  const geminiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.AI_API_KEY || "";
+  const { geminiKey } = getKeys(env);
   if (geminiKey) {
-    const ttsModels = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"];
+    const ttsModels = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"];
     for (const mdl of ttsModels) {
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
@@ -155,12 +212,9 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
           let outBytes = bytes;
           let outType = "audio/wav";
 
-          if (mime.includes("mpeg") || mime.includes("mp3")) {
-            outType = "audio/mpeg";
-          } else if (mime.includes("wav")) {
-            outType = "audio/wav";
-          } else {
-            // Raw PCM 24kHz -> Playable WAV হেডার যুক্ত করা
+          if (mime.includes("mpeg") || mime.includes("mp3")) outType = "audio/mpeg";
+          else if (mime.includes("wav")) outType = "audio/wav";
+          else {
             const rateMatch = mime.match(/rate=(\d+)/);
             const rate = rateMatch ? Number(rateMatch[1]) : 24000;
             outBytes = pcmToWav(bytes, rate);
@@ -180,7 +234,7 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
     }
   }
 
-  // ২. ফ্রি ব্যাকআপ (API Key ছাড়াই কাজ করবে): বাংলা মেয়েদের ন্যাচারাল MP3 ভয়েস
+  // ফ্রি ব্যাকআপ বাংলা মেয়েদের ভয়েস (MP3)
   try {
     const chunk = cleanText.slice(0, 190);
     const gUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=bn&q=${encodeURIComponent(chunk)}`;
