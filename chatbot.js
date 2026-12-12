@@ -5,6 +5,7 @@
   document.querySelectorAll('#cmAiFloatWidget, #cmAiChatModal, #cmAnimeWidget, #cmAnimeModal, #cmMiniCallBar, #cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar').forEach(el => el.remove());
 
   const SALAM_GREETING = "আসসালামু আলাইকুম, আমি চিত্রো মার্ট বিডি থেকে চিত্রা বলছি। বলুন, আপনাকে কীভাবে সাহায্য করতে পারি?";
+  const IS_MOBILE = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
   const OFFICE_SCENE_SVG = `
   <svg viewBox="0 0 340 198" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-label="Chitra Realistic Anime Office Assistant">
@@ -303,9 +304,10 @@
   let callSec = 0, callTimerId = null, loadWatchdog = null, speakWatchdog = null;
   let listenScheduleTimer = null;
 
-  // Chrome SpeechRecognition স্টেট (০% শব্দ বাদ, মাঝপথে না কাটার জন্য)
+  // ০-মিলিসেকেন্ড Warm Mic স্টেট
   let recInstance = null, silenceTimer = null;
-  let sessionCommittedText = "", activeRunText = "";
+  let sessionCommittedText = "", activeRunText = "", activeAltTexts = [];
+  let ignoredResultCount = 0, lastKnownResultLength = 0, echoGuardUntil = 0;
 
   let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
   let lastBotSpokenText = "";
@@ -378,7 +380,6 @@
     if (!ids || !ids.length) return;
     hookMainStoreRenderer();
 
-    // আগে সাইটের পুরনো ক্যাটাগরি, সার্চ বা পেজ রিসেট করে নিই যাতে খালি না দেখায়!
     if (typeof window.__CM_ORIG_RESET__ === "function") {
       try { window.__CM_ORIG_RESET__(); } catch {}
     }
@@ -452,6 +453,14 @@
     return "";
   }
 
+  function getOpenDetailsSnapshot() {
+    const detModal = document.getElementById("detailsModal");
+    if (!detModal || !detModal.classList.contains("active")) return null;
+    const title = (detModal.querySelector(".details-title, h2, h3")?.textContent || "").trim();
+    const p = getProductsSafe().find(x => x.name === title || String(x.id) === String(lastActiveProductId));
+    return p ? { id: p.id, name: p.name, price: p.price, sizes: p.sizes || "", category: p.category } : { title };
+  }
+
   function scanSiteContext() {
     liveElementRefs = [];
     liveInputRefs = [];
@@ -514,7 +523,7 @@
     }
 
     const prods = getProductsSafe();
-    const catalog = prods.slice(0, 85).map(p => ({
+    const catalog = prods.slice(0, 95).map(p => ({
       id: p.id,
       n: String(p.name || "").slice(0, 55),
       p: Number(p.price || 0),
@@ -526,6 +535,7 @@
       scrollY: Math.round(window.scrollY),
       maxScroll: Math.round(maxScroll),
       openModals,
+      openProduct: getOpenDetailsSnapshot(),
       searchValue: document.getElementById("searchInput")?.value || "",
       sortValue: document.getElementById("sortSelect")?.value || ""
     };
@@ -569,7 +579,7 @@
           try {
             el.scrollIntoView({ behavior: "smooth", block: "center" });
             el.classList.add("cm-ai-click-glow");
-            await new Promise(r => setTimeout(r, 280));
+            await new Promise(r => setTimeout(r, 220));
             el.classList.remove("cm-ai-click-glow");
             if (window.innerWidth <= 768 && (el.closest(".product-card") || /order|details|chat|login|cart|wish/i.test(inferButtonLabel(el)))) {
               minimizeShopCard();
@@ -656,7 +666,7 @@
         window.open(waUrl, "_blank", "noopener");
       }
 
-      await new Promise(r => setTimeout(r, 140));
+      await new Promise(r => setTimeout(r, 90));
     }
 
     return finalReply;
@@ -704,7 +714,7 @@
         <div class="cm-go-body">
           <div class="cm-go-caption" id="cmGoCaption">${SALAM_GREETING}</div>
           <div class="cm-go-live-bar" id="cmGoLiveBar">
-            <span id="cmMicStatusText">🔇 স্পিকার চালু (মাইক বন্ধ)</span>
+            <span id="cmMicStatusText">🔇 স্পিকার চালু (মাইক প্রস্তুত)</span>
             <span id="cmSpeechIndicator" style="color:#0ea646"></span>
           </div>
           <div class="cm-go-btns">
@@ -747,24 +757,26 @@
       const inp = document.getElementById("cmGoTypeInp"), v = (inp.value || "").trim();
       if (!v || isThinking) return;
       inp.value = "";
-      stopListening();
-      processCustomerQueryInstant(v);
+      pauseListening(true);
+      processCustomerQueryInstant(v, []);
     };
 
     document.getElementById("cmGoBtnTalk").onclick = () => {
       if (isSpeaking) {
         stopAudioPlayback();
-        scheduleNextListening(220);
+        activateListeningImmediately();
       } else if (isListening) {
         const txt = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
         if (txt.length >= 2) {
+          const alts = activeAltTexts.slice();
           sessionCommittedText = "";
           activeRunText = "";
-          stopListening();
-          processCustomerQueryInstant(txt);
+          activeAltTexts = [];
+          pauseListening(false);
+          processCustomerQueryInstant(txt, alts);
         }
       } else if (!isThinking) {
-        startAutoListeningLoop();
+        activateListeningImmediately();
       }
     };
   }
@@ -783,6 +795,10 @@
     document.getElementById("cmShopLauncher").style.display = "none";
     document.getElementById("cmSaMiniBar").classList.remove("active");
     document.getElementById("cmShopAssistCard").classList.add("active");
+
+    // পিসিতে কলের শুরুতেই মাইক ওয়ার্ম-আপ করে রাখি যাতে চিত্রা থামার ০ms-এ শুনতে পারে
+    if (!IS_MOBILE) spawnWarmRecognizer();
+
     setCaption(SALAM_GREETING);
     speakCuteVoice(SALAM_GREETING);
   }
@@ -804,7 +820,7 @@
     clearInterval(callTimerId);
     clearTimeout(listenScheduleTimer);
     stopAudioPlayback();
-    stopListening();
+    destroyRecognizer();
     document.getElementById("cmShopAssistCard").classList.remove("active");
     document.getElementById("cmSaMiniBar").classList.remove("active");
     document.getElementById("cmShopLauncher").style.display = "flex";
@@ -829,13 +845,13 @@
       btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop talking';
       if (ind) ind.textContent = "";
-      if (micTxt) micTxt.innerHTML = '🔇 স্পিকার চালু (মাইক বন্ধ)';
+      if (micTxt) micTxt.innerHTML = '🔇 স্পিকার চালু (কথা শেষে সাথে সাথে বলুন)';
     } else if (state === "listening") {
       sub.textContent = "Listening... বলুন!";
       btn.className = "cm-go-btn-talk listening";
       btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> বলা শেষ হলে পাঠান';
       if (ind) ind.textContent = "● শুনছি...";
-      if (micTxt) micTxt.innerHTML = '🔴 মাইক সক্রিয় (স্বাভাবিকভাবে বলুন)';
+      if (micTxt) micTxt.innerHTML = '🔴 মাইক চালু (এখনই বলুন)';
     } else if (state === "thinking") {
       sub.textContent = "Thinking...";
       btn.className = "cm-go-btn-talk thinking";
@@ -860,18 +876,17 @@
     chitraAudio.onerror = null;
     try {
       chitraAudio.pause();
-      chitraAudio.removeAttribute("src");
-      chitraAudio.load();
+      chitraAudio.currentTime = 0;
     } catch {}
   }
 
   function speakCuteVoice(text) {
-    stopListening();
+    pauseListening(IS_MOBILE);
     stopAudioPlayback();
 
     const clean = String(text || "").replace(/<[^>]*>/g, " ").replace(/[*_#`~]/g, "").replace(/\s+/g, " ").trim();
     if (!clean || !isCallActive) {
-      if (isCallActive) scheduleNextListening(250);
+      if (isCallActive) activateListeningImmediately();
       return;
     }
 
@@ -883,7 +898,7 @@
       if (!isSpeaking) return;
       stopAudioPlayback();
       if (isCallActive && !isThinking) {
-        scheduleNextListening(300);
+        activateListeningImmediately();
       }
     };
 
@@ -891,8 +906,8 @@
       clearTimeout(loadWatchdog);
       clearTimeout(speakWatchdog);
       const durMs = (Number.isFinite(chitraAudio.duration) && chitraAudio.duration > 0)
-        ? Math.ceil(chitraAudio.duration * 1000) + 1200
-        : Math.min(13000, Math.max(3500, clean.length * 125));
+        ? Math.ceil(chitraAudio.duration * 1000) + 500
+        : Math.min(12000, Math.max(3000, clean.length * 115));
       speakWatchdog = setTimeout(done, durMs);
     };
     chitraAudio.onended = done;
@@ -904,19 +919,23 @@
     if (p && p.catch) p.catch(done);
   }
 
-  function scheduleNextListening(delayMs = 300) {
-    clearTimeout(listenScheduleTimer);
-    listenScheduleTimer = setTimeout(() => {
-      if (isCallActive && !isSpeaking && !isThinking && !isListening) {
-        startAutoListeningLoop();
-      }
-    }, delayMs);
-  }
-
-  function stopListening() {
+  function pauseListening(hardAbort = false) {
     isListening = false;
     clearTimeout(silenceTimer);
     clearTimeout(listenScheduleTimer);
+    ignoredResultCount = lastKnownResultLength;
+    sessionCommittedText = "";
+    activeRunText = "";
+    activeAltTexts = [];
+    if (hardAbort) destroyRecognizer();
+  }
+
+  function destroyRecognizer() {
+    isListening = false;
+    clearTimeout(silenceTimer);
+    clearTimeout(listenScheduleTimer);
+    lastKnownResultLength = 0;
+    ignoredResultCount = 0;
     if (recInstance) {
       try {
         recInstance.onresult = null;
@@ -928,81 +947,8 @@
     }
   }
 
-  function spawnRecognizer() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR || !isCallActive || isSpeaking || isThinking) return;
-
-    try {
-      const r = new SR();
-      r.lang = "bn-BD";
-      r.continuous = true;
-      r.interimResults = true;
-      recInstance = r;
-
-      r.onresult = (e) => {
-        if (isSpeaking || !isCallActive) return;
-
-        // পুরো সেশনের ০ থেকে শেষ পর্যন্ত পড়ায় কখনো শব্দ ডবল বা বাদ হবে না
-        let runText = "";
-        for (let i = 0; i < e.results.length; i++) {
-          runText += e.results[i][0].transcript + " ";
-        }
-        activeRunText = runText.replace(/\s+/g, " ").trim();
-        const fullLive = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-
-        if (fullLive) {
-          setCaption(`শুনছি: "${fullLive}"`);
-          clearTimeout(silenceTimer);
-          silenceTimer = setTimeout(() => {
-            const finalQuery = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-            sessionCommittedText = "";
-            activeRunText = "";
-            if (finalQuery.length >= 2) {
-              stopListening();
-              processCustomerQueryInstant(finalQuery);
-            }
-          }, 1250);
-        }
-      };
-
-      r.onerror = (ev) => {
-        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-          stopListening();
-          sessionCommittedText = "";
-          activeRunText = "";
-          setUiState("idle");
-          setCaption("মাইক্রোফোন পারমিশন নেই—দয়া করে নিচের বক্সে লিখে পাঠান।");
-          document.getElementById("cmGoTypeForm")?.classList.add("show");
-        }
-      };
-
-      r.onend = () => {
-        recInstance = null;
-        if (activeRunText) {
-          sessionCommittedText = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
-          activeRunText = "";
-        }
-        // কথা শেষ করার মাঝে দম নিলে ব্রাউজার বন্ধ করলেও সাথে সাথে আবার চালু হবে
-        if (isCallActive && isListening && !isSpeaking && !isThinking) {
-          setTimeout(() => {
-            if (isCallActive && isListening && !isSpeaking && !isThinking && !recInstance) {
-              spawnRecognizer();
-            }
-          }, 90);
-        }
-      };
-
-      r.start();
-    } catch {
-      recInstance = null;
-      if (isCallActive && !isSpeaking && !isThinking) {
-        scheduleNextListening(500);
-      }
-    }
-  }
-
-  function startAutoListeningLoop() {
-    if (!isCallActive || isSpeaking || isThinking || isListening) return;
+  function activateListeningImmediately() {
+    if (!isCallActive || isSpeaking || isThinking) return;
 
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
@@ -1012,33 +958,154 @@
       return;
     }
 
-    stopListening();
+    // চিত্রা কথা শেষ করার সময় পর্যন্ত যা শোনা হয়েছিল সব ইগনোর করি
+    ignoredResultCount = lastKnownResultLength;
     sessionCommittedText = "";
     activeRunText = "";
+    activeAltTexts = [];
+    echoGuardUntil = Date.now() + 320;
     isListening = true;
     setUiState("listening");
-    spawnRecognizer();
+
+    if (!recInstance) {
+      spawnWarmRecognizer();
+    }
+  }
+
+  function spawnWarmRecognizer() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || !isCallActive || recInstance) return;
+
+    try {
+      const r = new SR();
+      r.lang = "bn-BD";
+      r.continuous = true;
+      r.interimResults = true;
+      r.maxAlternatives = 3;
+      recInstance = r;
+
+      r.onresult = (e) => {
+        if (!isCallActive) return;
+        lastKnownResultLength = e.results.length;
+
+        // চিত্রা কথা বলা বা প্রসেস করার সময় নিজের আওয়াজ সম্পূর্ণ ইগনোর করবে
+        if (isSpeaking || isThinking || !isListening) {
+          ignoredResultCount = e.results.length;
+          return;
+        }
+
+        let runPrimary = "";
+        const altSet = new Set();
+        let lastIsFinal = false;
+
+        for (let i = ignoredResultCount; i < e.results.length; i++) {
+          const resObj = e.results[i];
+          if (resObj && resObj[0]) {
+            runPrimary += resObj[0].transcript + " ";
+            if (resObj.length > 1 && resObj[1]?.transcript) altSet.add(resObj[1].transcript.trim());
+            if (resObj.length > 2 && resObj[2]?.transcript) altSet.add(resObj[2].transcript.trim());
+            lastIsFinal = !!resObj.isFinal;
+          }
+        }
+
+        activeRunText = runPrimary.replace(/\s+/g, " ").trim();
+        activeAltTexts = Array.from(altSet).filter(Boolean).slice(0, 4);
+
+        const fullLive = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
+        if (!fullLive) return;
+
+        // স্পিকারের শেষ লেজটুকু থাকলে ইগনোর করবে
+        if (Date.now() < echoGuardUntil && isEchoOfBotSpeech(fullLive)) {
+          ignoredResultCount = e.results.length;
+          activeRunText = "";
+          sessionCommittedText = "";
+          return;
+        }
+
+        setCaption(`শুনছি: "${fullLive}"`);
+        clearTimeout(silenceTimer);
+
+        // খুব ছোট ১-২ অক্ষরের নয়েজ হলে একটু বেশি সময় অপেক্ষা করে, নাহলে দ্রুত পাঠায়
+        const waitMs = fullLive.length <= 2 ? 1400 : (lastIsFinal ? 650 : 1050);
+
+        silenceTimer = setTimeout(() => {
+          const finalQuery = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
+          const finalAlts = activeAltTexts.slice();
+          sessionCommittedText = "";
+          activeRunText = "";
+          activeAltTexts = [];
+
+          // ১-২ অক্ষরের র‍্যান্ডম নয়েজ হলে বাদ দেবে (যেমন ভুলে "a" বা "9")
+          if (finalQuery.length <= 2 && !/^[০-৯0-9]+$/.test(finalQuery)) {
+            ignoredResultCount = lastKnownResultLength;
+            setCaption("শুনছি... আরেকটু স্পষ্ট করে বলুন।");
+            return;
+          }
+
+          if (finalQuery.length >= 2) {
+            pauseListening(IS_MOBILE);
+            processCustomerQueryInstant(finalQuery, finalAlts);
+          }
+        }, waitMs);
+      };
+
+      r.onerror = (ev) => {
+        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+          destroyRecognizer();
+          setUiState("idle");
+          setCaption("মাইক্রোফোন পারমিশন নেই—দয়া করে নিচের বক্সে লিখে পাঠান।");
+          document.getElementById("cmGoTypeForm")?.classList.add("show");
+        }
+      };
+
+      r.onend = () => {
+        recInstance = null;
+        lastKnownResultLength = 0;
+        ignoredResultCount = 0;
+
+        if (isListening && activeRunText) {
+          sessionCommittedText = (sessionCommittedText + " " + activeRunText).replace(/\s+/g, " ").trim();
+          activeRunText = "";
+        }
+
+        // পিসিতে সবসময় ওয়ার্ম রাখি; মোবাইলে শুধু লিসেনিং মোডে থাকলে সাথে সাথে রিস্টার্ট করি
+        if (isCallActive && (!IS_MOBILE || (isListening && !isSpeaking && !isThinking))) {
+          setTimeout(() => {
+            if (isCallActive && !recInstance && (!IS_MOBILE || (isListening && !isSpeaking && !isThinking))) {
+              spawnWarmRecognizer();
+            }
+          }, 50);
+        }
+      };
+
+      r.start();
+    } catch {
+      recInstance = null;
+      if (isCallActive && isListening && !isSpeaking && !isThinking) {
+        listenScheduleTimer = setTimeout(spawnWarmRecognizer, 400);
+      }
+    }
   }
 
   function isEchoOfBotSpeech(query) {
     if (!lastBotSpokenText) return false;
     const q = String(query || "").trim().toLowerCase();
     if (!q) return false;
-    if (lastBotSpokenText.includes(q) && q.length > 6) return true;
+    if (lastBotSpokenText.includes(q) && q.length > 5) return true;
     const botTokens = lastBotSpokenText.split(/[\s,।?!.]+/).filter(t => t.length >= 3);
     const qTokens = q.split(/[\s,।?!.]+/).filter(t => t.length >= 3);
     if (qTokens.length > 0) {
       const overlap = qTokens.filter(t => botTokens.includes(t)).length;
-      if (overlap / qTokens.length >= 0.8 && qTokens.length >= 3) return true;
+      if (overlap / qTokens.length >= 0.75 && qTokens.length >= 2) return true;
     }
     return false;
   }
 
-  async function processCustomerQueryInstant(query) {
-    stopListening();
+  async function processCustomerQueryInstant(query, altQueries = []) {
+    pauseListening(IS_MOBILE);
 
     if (isEchoOfBotSpeech(query)) {
-      scheduleNextListening(250);
+      activateListeningImmediately();
       return;
     }
 
@@ -1057,6 +1124,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query,
+          altQueries,
           history: chatHistory.slice(-4),
           pageState,
           uiElements,
@@ -1074,19 +1142,24 @@
     isThinking = false;
     if (!isCallActive) return;
 
-    let reply = dec?.reply_bn ? String(dec.reply_bn) : "দুঃখিত, নেটওয়ার্কে একটু সমস্যা হয়েছে—দয়া করে আবার বলুন।";
+    let reply = dec?.reply_bn ? String(dec.reply_bn) : "দুঃখিত, একটু নেটওয়ার্ক সমস্যা হয়েছে—আবার বলুন তো।";
     const steps = Array.isArray(dec?.steps) ? dec.steps : [];
+    const hasTrackOrder = steps.some(st => st && String(st.type).toLowerCase() === "track_order");
 
-    if (steps.length > 0) {
+    if (hasTrackOrder) {
       reply = await executeAgentSteps(steps, reply);
+      setCaption(reply);
+      speakCuteVoice(reply);
+    } else {
+      // অ্যাকশন এবং ভয়েস প্যারালালি সাথে সাথে চলবে!
+      setCaption(reply);
+      speakCuteVoice(reply);
+      if (steps.length > 0) executeAgentSteps(steps, reply);
     }
 
     chatHistory.push({ role: "user", text: query });
     chatHistory.push({ role: "assistant", text: reply });
     if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
-
-    setCaption(reply);
-    speakCuteVoice(reply);
   }
 
   async function fetchLiveOrderVoice(oid) {
