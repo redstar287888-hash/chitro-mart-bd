@@ -120,75 +120,9 @@ async function runDiagnosticTest(env) {
   return jsonResp(report, 200);
 }
 
-async function handleWhisperTranscribe(request, groqKey) {
-  if (!groqKey) {
-    return jsonResp({ ok: false, noGroq: true, error: "GROQ_API_KEY missing" }, 200);
-  }
-
-  let form;
-  try {
-    form = await request.formData();
-  } catch {
-    return jsonResp({ ok: false, error: "Invalid audio form" }, 400);
-  }
-
-  const audio = form.get("audio");
-  if (!audio || typeof audio === "string" || !audio.size || audio.size < 400) {
-    return jsonResp({ ok: true, text: "" }, 200);
-  }
-
-  try {
-    const gForm = new FormData();
-    gForm.append("file", audio, audio.name || "voice.webm");
-    gForm.append("model", "whisper-large-v3-turbo");
-    gForm.append("language", "bn");
-    gForm.append("temperature", "0");
-    gForm.append("response_format", "verbose_json");
-    gForm.append(
-      "prompt",
-      "আসসালামু আলাইকুম, CHITRO MART BD, T800 Ultra, CX02, Live Chat, Order Now, Details, ঘড়ি দেখাও, হুডি, নিচে স্ক্রল করো, উপরে যাও, বাটনে চাপ দাও, ক্লিক করো, কার্ট দেখাও, বন্ধ করো।"
-    );
-
-    const res = await fetchWithTimeout(
-      "https://api.groq.com/openai/v1/audio/transcriptions",
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${groqKey}` },
-        body: gForm
-      },
-      6000
-    );
-
-    const j = await safeReadJson(res);
-    if (!res.ok || !j) {
-      return jsonResp({ ok: false, error: j?.error?.message || `Groq STT ${res.status}` }, 200);
-    }
-
-    const segments = Array.isArray(j.segments) ? j.segments : [];
-    const likelyNoSpeech =
-      segments.length > 0 && segments.every((s) => Number(s.no_speech_prob || 0) > 0.82);
-
-    let text = String(j.text || "").trim();
-    const isNoiseHallucination =
-      !text ||
-      likelyNoSpeech ||
-      /^(\.+|ধন্যবাদ[।.]*|সাবস্ক্রাইব.*|thank you[.!]*|thanks for watching[.!]*|you|mbc)$/i.test(text);
-
-    if (isNoiseHallucination) text = "";
-    return jsonResp({ ok: true, text }, 200);
-  } catch (e) {
-    return jsonResp({ ok: false, error: e.message || "STT timeout" }, 200);
-  }
-}
-
 export async function onRequestPost(context) {
   const { request, env } = context;
   const { geminiKey, groqKey, orKey } = getKeys(env);
-  const contentType = String(request.headers.get("content-type") || "").toLowerCase();
-
-  if (contentType.includes("multipart/form-data")) {
-    return handleWhisperTranscribe(request, groqKey);
-  }
 
   let body;
   try {
@@ -199,12 +133,12 @@ export async function onRequestPost(context) {
 
   const query = String(body?.query || "").trim();
   const history = Array.isArray(body?.history) ? body.history : [];
-  const candidates = Array.isArray(body?.candidates) ? body.candidates : [];
+  const pageState = body?.pageState && typeof body.pageState === "object" ? body.pageState : {};
+  const uiElements = Array.isArray(body?.uiElements) ? body.uiElements : [];
+  const uiInputs = Array.isArray(body?.uiInputs) ? body.uiInputs : [];
+  const catalog = Array.isArray(body?.catalog) ? body.catalog : [];
   const categories = Array.isArray(body?.categories) ? body.categories : [];
   const lastShown = Array.isArray(body?.lastShown) ? body.lastShown : [];
-  const visibleButtons = Array.isArray(body?.visibleButtons) ? body.visibleButtons : [];
-  const currentProduct =
-    body?.currentProduct && typeof body.currentProduct === "object" ? body.currentProduct : null;
   const settings = body?.settings && typeof body.settings === "object" ? body.settings : {};
 
   if (!geminiKey && !groqKey && !orKey) {
@@ -214,34 +148,42 @@ export async function onRequestPost(context) {
     return jsonResp({ ok: false, error: "Empty query" }, 400);
   }
 
-  const systemPrompt = `You are Chitra (চিত্রা), the smart female AI shopping assistant for "CHITRO MART BD".
-Store Info:
+  const systemPrompt = `You are Chitra (চিত্রা), the intelligent, warm, human-like female AI shopping assistant & live website operator for "CHITRO MART BD".
+You control the ENTIRE live website on behalf of the customer. Whatever the customer asks in natural Bengali, Banglish, or English—understand their real intent and execute it using the live DOM tools below.
+
+STORE INFO:
 - Delivery: Dhaka, Gazipur, Narayanganj ৳${settings.dhakaCharge || 70} (24-48h). Outside 64 districts ৳${settings.outsideCharge || 130} (48-72h).
-- Payment: COD, bKash, Nagad.
+- Payment: Cash on Delivery (COD), bKash, Nagad.
 - Categories: ${JSON.stringify(categories)}
-${currentProduct ? `- Open popup: ${currentProduct.name} (৳${currentProduct.price})` : ""}
-${lastShown.length ? `- Shown (#1..#8): ${lastShown.map((x) => `#${x.num} ${x.name}`).join(" | ")}` : ""}
-${visibleButtons.length ? `- Visible UI buttons/links on screen right now: ${JSON.stringify(visibleButtons)}` : ""}
-- Matching products: ${JSON.stringify(candidates)}
+
+LIVE SCREEN RIGHT NOW:
+- Page State: ${JSON.stringify(pageState)}
+- Clickable UI Elements (index i, text t, context ctx, visible vis): ${JSON.stringify(uiElements)}
+- Visible Input/Select Fields (index i, label/placeholder, current value val, options): ${JSON.stringify(uiInputs)}
+${lastShown.length ? `- Recently Shown Cards (#1..#8): ${JSON.stringify(lastShown)}` : ""}
+- Store Product Catalog (id, name n, price p, category c): ${JSON.stringify(catalog)}
+
+AVAILABLE STEP TOOLS (return 0, 1, or multiple steps in order):
+1. {"type":"click","index":NUMBER} -> Click ANY button/link/banner/tab/icon/size/heart/close button from Clickable UI Elements using its exact "i" index! Match phonetic Bengali to English too (e.g. "লাইভ চ্যাট" -> "Live Chat", "শপ নাও" -> "Shop Now", "অর্ডার নাও" -> "Order Now", "ডিটেইলস" -> "Details", "উপরে যাওয়ার তীর" -> "Scroll Top ↑", "মুছুন" -> "মুছুন").
+2. {"type":"fill","index":NUMBER,"value":"STRING"} -> Type text into an input/search/textarea OR select an option in a dropdown from Visible Input/Select Fields using its exact "i" index.
+3. {"type":"scroll","dir":"down"|"up"|"top"|"bottom"} -> Scroll the page or open modal smoothly.
+4. {"type":"show_products","ids":["ID1","ID2",...],"label":"SHORT_BN_LABEL","sort":"low"|"high"|"newest"|""} -> Filter and show matching products from Store Product Catalog on the main page (use exact product "id"s!). Useful when customer searches or describes a product (even indirectly like "হাত গরম করার জিনিস" or "১০০০ টাকার নিচে হুডি").
+5. {"type":"open_details","id":"PRODUCT_ID"} -> Open product details popup directly.
+6. {"type":"open_order","id":"PRODUCT_ID","size":"OPTIONAL"} -> Open direct order popup for a product.
+7. {"type":"add_to_cart","id":"PRODUCT_ID","size":"OPTIONAL"} -> Add product to cart.
+8. {"type":"filter_category","category":"CATEGORY_NAME"} -> Filter store by exact category name.
+9. {"type":"reset_store"} -> Show all products / clear filters.
+10. {"type":"close_modal"} -> Close any currently open popup/drawer.
+11. {"type":"track_order","order_id":"OPTIONAL_ID"} -> Check live order status.
+12. {"type":"open_whatsapp"} -> Open WhatsApp support chat.
 
 RULES:
-1. Reply in warm, short, natural spoken Bengali (1 crisp sentence max, under 16 words, NO *, #, emojis, or URLs).
-2. Choose exact "action":
-   - "SCROLL_PAGE": user wants to scroll ("নিচে স্ক্রল করো", "নিচে যাও", "আরও দেখাও", "উপরে যাও", "একদম উপরে যাও", "নিচে শেষে যাও"). Set "scroll_dir": "down" | "up" | "top" | "bottom". Never tell user to scroll manually—perform SCROLL_PAGE yourself!
-   - "CLICK_UI": user asks to click/press/open any visible button/tab/link ("Live Chat বাটনে চাপ দাও", "Order Now তে ক্লিক করো", "লগইন বাটনে টিপ দাও", "৩ নম্বরটার Details বাটনে চাপ দাও"). Set "target_text" to the closest label from Visible UI buttons or spoken button/product name, and "ordinal" if a number (#1..#8) is spoken.
-   - "SHOW_PRODUCTS": search/show products ("ঘড়ি দেখাও", "টি৮০০ আল্ট্রা", "১০০০ টাকার নিচে হুডি"). Fill "search_keywords" & "search_label".
-   - "OPEN_DETAILS": open product details ("ordinal" 1..8 if #1..#8 mentioned).
-   - "OPEN_ORDER": open order popup ("ordinal" if #1..#8 mentioned).
-   - "ADD_TO_CART": add item to cart.
-   - "FILTER_CATEGORY": filter by one of Categories (set "category").
-   - "RESET_STORE": show all products / clear filter.
-   - "CLOSE_MODAL": close/hide popup ("বন্ধ করো", "সরাও", "ক্লোজ করো", "কেটে দাও").
-   - "OPEN_HELP" | "OPEN_ABOUT" | "OPEN_SHIPPING" | "OPEN_RETURN" | "OPEN_CART" | "OPEN_WISHLIST" | "OPEN_WHATSAPP"
-   - "TRACK_ORDER": track order status (set "order_id" if spoken).
-   - "NONE": general chat, greeting, price/delivery Q&A.
-3. Set "max_price" (number, 0 if none), "sort" ("low"|"high"|"newest"|""), "search_label", "size", "district", "thana" when mentioned.
-Output ONLY valid JSON:
-{"reply_bn":"","action":"NONE","scroll_dir":"","target_text":"","search_keywords":[],"max_price":0,"sort":"","search_label":"","ordinal":0,"size":"","district":"","thana":"","category":"","order_id":""}`;
+1. Speak like a real, helpful, friendly Bangladeshi young woman in natural spoken Bengali (1 crisp sentence, max 18 words, NO *, #, emojis, or URLs).
+2. NEVER tell the customer to scroll or click manually—DO IT YOURSELF with steps!
+3. If the customer asks to do multiple things in one sentence (e.g. "সার্চ বক্সে ঘড়ি লেখো" or "নিচে গিয়ে ৩ নম্বরটার ডিটেইলস খোলো"), return multiple steps in order.
+4. Only use exact "i" indices from uiElements/uiInputs and exact "id"s from catalog.
+5. Output ONLY valid JSON:
+{"reply_bn":"","steps":[]}`;
 
   const userMessage = `Customer said: "${query}"`;
   const errors = [];
@@ -258,7 +200,7 @@ Output ONLY valid JSON:
       try {
         const generationConfig = {
           temperature: 0.15,
-          maxOutputTokens: 240,
+          maxOutputTokens: 320,
           responseMimeType: "application/json",
           thinkingConfig: {
             thinkingLevel: mdl === "gemini-3.5-flash-lite" ? "minimal" : "LOW"
@@ -276,13 +218,15 @@ Output ONLY valid JSON:
               generationConfig
             })
           },
-          4000
+          4800
         );
         const j = await safeReadJson(res);
         const raw = j?.candidates?.[0]?.content?.parts?.[0]?.text;
         if (res.ok && raw) {
           const parsed = safeJsonParse(raw);
-          if (parsed) return jsonResp({ ok: true, result: parsed, provider: mdl }, 200);
+          if (parsed && typeof parsed.reply_bn === "string") {
+            return jsonResp({ ok: true, result: parsed, provider: mdl }, 200);
+          }
         }
         errors.push(`${mdl}:${res.status}`);
       } catch (e) {
@@ -302,7 +246,9 @@ Output ONLY valid JSON:
         userMessage,
         true
       );
-      if (parsed) return jsonResp({ ok: true, result: parsed, provider: "groq" }, 200);
+      if (parsed && typeof parsed.reply_bn === "string") {
+        return jsonResp({ ok: true, result: parsed, provider: "groq" }, 200);
+      }
       errors.push("groq:invalid_response");
     } catch (e) {
       errors.push(`groq:${e.message}`);
@@ -320,7 +266,9 @@ Output ONLY valid JSON:
         userMessage,
         true
       );
-      if (parsed) return jsonResp({ ok: true, result: parsed, provider: "openrouter" }, 200);
+      if (parsed && typeof parsed.reply_bn === "string") {
+        return jsonResp({ ok: true, result: parsed, provider: "openrouter" }, 200);
+      }
       errors.push("openrouter:invalid_response");
     } catch (e) {
       errors.push(`openrouter:${e.message}`);
@@ -491,7 +439,7 @@ async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg, js
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify(payload)
     },
-    4500
+    5000
   );
   const j = await safeReadJson(res);
   const raw = j?.choices?.[0]?.message?.content;
