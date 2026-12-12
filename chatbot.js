@@ -241,7 +241,7 @@
     }
     .cm-mic-meter-fill {
       width: 0%; height: 100%; background: linear-gradient(90deg, #10b981, #ef4444);
-      transition: width 0.06s linear; border-radius: 50px;
+      transition: width 0.05s linear; border-radius: 50px;
     }
     .cm-go-btns { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 8px; }
     .cm-go-btn-talk {
@@ -311,11 +311,11 @@
   let callSec = 0, callTimerId = null, loadWatchdog = null, speakWatchdog = null;
   let ringTimers = [], ringAudioCtx = null, activeRingOscs = [];
 
-  // সরাসরি ১৬kHz WAV অডিও ক্যাপচার (Pre-roll Ring Buffer + অটো গেইন)
+  // সুপার-ফাস্ট ১৬kHz WAV অডিও ক্যাপচার
   let micStream = null, micCtx = null, micSource = null, micProcessor = null, micSilentGain = null;
   let micRate = 48000;
   let preRollChunks = [], preRollSampleCount = 0;
-  let speechChunks = [], hasSpoken = false, speechConsecutive = 0, lastSpeechTime = 0, speechStartTime = 0;
+  let speechChunks = [], hasSpoken = false, speechConsecutive = 0, lastSpeechTime = 0, speechStartTime = 0, speechPeakRms = 0;
   let calibFrames = [], noiseFloor = 0.012, listenResumeTimer = null;
 
   let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
@@ -415,7 +415,7 @@
     }
   }
 
-  function playOneRingPulse(ctx, startOffsetSec, durationSec = 0.45) {
+  function playOneRingPulse(ctx, startOffsetSec, durationSec = 0.36) {
     try {
       const now = ctx.currentTime + startOffsetSec;
       const osc1 = ctx.createOscillator();
@@ -427,8 +427,8 @@
       osc2.frequency.setValueAtTime(480, now);
 
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
-      gain.gain.setValueAtTime(0.14, now + durationSec - 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+      gain.gain.setValueAtTime(0.14, now + durationSec - 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
       osc1.connect(gain);
@@ -454,28 +454,28 @@
       if (AC) {
         ringAudioCtx = new AC();
         if (ringAudioCtx.state === "suspended") ringAudioCtx.resume();
-        playOneRingPulse(ringAudioCtx, 0.05, 0.44);
-        playOneRingPulse(ringAudioCtx, 0.85, 0.44);
-        playOneRingPulse(ringAudioCtx, 1.65, 0.44);
+        playOneRingPulse(ringAudioCtx, 0.04, 0.34);
+        playOneRingPulse(ringAudioCtx, 0.58, 0.34);
+        playOneRingPulse(ringAudioCtx, 1.12, 0.34);
       }
     } catch {}
 
     ringTimers.push(setTimeout(() => {
       if (isCallActive && isRinging) setCaption("📞 চিত্রার ফোনে রিং হচ্ছে (২/৩)...");
-    }, 820));
+    }, 560));
 
     ringTimers.push(setTimeout(() => {
       if (isCallActive && isRinging) setCaption("📞 চিত্রার ফোনে রিং হচ্ছে (৩/৩)...");
-    }, 1620));
+    }, 1100));
 
     ringTimers.push(setTimeout(() => {
       if (!isCallActive) return;
       stopRings();
       onAnswered();
-    }, 2250));
+    }, 1580));
   }
 
-  /* ==================== ১৬kHz WAV অডিও ক্যাপচার ও অটো গেইন ==================== */
+  /* ==================== সুপার-ফাস্ট ১৬kHz WAV অডিও ক্যাপচার ==================== */
   function downsampleTo16k(floatBuf, inRate) {
     if (inRate === 16000) return new Float32Array(floatBuf);
     const ratio = inRate / 16000;
@@ -492,26 +492,42 @@
   }
 
   function encodeWav16kBase64(chunks) {
+    if (!chunks.length) return null;
+
+    let globalPeak = 0;
+    const chunkPeaks = [];
+    for (const c of chunks) {
+      let cp = 0;
+      for (let i = 0; i < c.length; i++) {
+        const a = Math.abs(c[i]);
+        if (a > cp) cp = a;
+      }
+      chunkPeaks.push(cp);
+      if (cp > globalPeak) globalPeak = cp;
+    }
+
+    if (globalPeak < 0.014) return null;
+
+    // শেষের বাড়তি নীরবতা কেটে ছোট ও ফাস্ট WAV বানাই
+    const trimCutoff = Math.max(0.007, globalPeak * 0.14);
+    let lastVoiceIdx = chunks.length - 1;
+    while (lastVoiceIdx > 2 && chunkPeaks[lastVoiceIdx] < trimCutoff) {
+      lastVoiceIdx--;
+    }
+    const trimmed = chunks.slice(0, Math.min(chunks.length, lastVoiceIdx + 3));
+
     let total = 0;
-    for (const c of chunks) total += c.length;
-    if (total < 4800) return null; // ০.৩ সেকেন্ডের কম হলে বাদ
+    for (const c of trimmed) total += c.length;
+    if (total < 4200) return null;
 
     const merged = new Float32Array(total);
     let offset = 0;
-    let peak = 0;
-    for (const c of chunks) {
+    for (const c of trimmed) {
       merged.set(c, offset);
       offset += c.length;
-      for (let i = 0; i < c.length; i++) {
-        const a = Math.abs(c[i]);
-        if (a > peak) peak = a;
-      }
     }
 
-    if (peak < 0.014) return null;
-
-    // কম ভলিউমের মাইক হলে পরিষ্কারভাবে বুস্ট করে নেবে
-    const gain = (peak < 0.65) ? Math.min(5.0, 0.72 / peak) : 1.0;
+    const gain = (globalPeak < 0.65) ? Math.min(5.0, 0.72 / globalPeak) : 1.0;
 
     const wavBuf = new ArrayBuffer(44 + total * 2);
     const view = new DataView(wavBuf);
@@ -597,10 +613,10 @@
 
         const now = Date.now();
 
-        if (calibFrames.length < 4) {
+        if (calibFrames.length < 2) {
           calibFrames.push(rms);
-          if (calibFrames.length === 4) {
-            const avg = calibFrames.reduce((a, b) => a + b, 0) / 4;
+          if (calibFrames.length === 2) {
+            const avg = (calibFrames[0] + calibFrames[1]) / 2;
             noiseFloor = Math.min(0.032, Math.max(0.005, avg));
           }
           preRollChunks.push(chunk16k);
@@ -608,13 +624,12 @@
           return;
         }
 
-        const startThreshold = Math.min(0.06, Math.max(0.016, noiseFloor * 2.3));
-        const holdThreshold = Math.max(0.011, startThreshold * 0.72);
+        const startThreshold = Math.min(0.055, Math.max(0.015, noiseFloor * 2.2));
 
         if (!hasSpoken) {
           preRollChunks.push(chunk16k);
           preRollSampleCount += chunk16k.length;
-          while (preRollSampleCount > 9000 && preRollChunks.length > 1) {
+          while (preRollSampleCount > 5800 && preRollChunks.length > 1) {
             preRollSampleCount -= preRollChunks.shift().length;
           }
 
@@ -624,20 +639,26 @@
               hasSpoken = true;
               speechStartTime = now;
               lastSpeechTime = now;
+              speechPeakRms = rms;
               speechChunks = preRollChunks.slice();
               preRollChunks = [];
               preRollSampleCount = 0;
-              setCaption("শুনছি... কথা বলুন (শেষ হলে ১ সেকেন্ড থামুন)");
+              setCaption("শুনছি... বলুন");
             }
           } else {
             speechConsecutive = 0;
           }
         } else {
           speechChunks.push(chunk16k);
+          if (rms > speechPeakRms) speechPeakRms = rms;
+
+          // ফ্যানের শব্দে যেন আটকে না থাকে সেজন্য ডায়নামিক হোল্ড থ্রেশহোল্ড
+          const holdThreshold = Math.max(noiseFloor * 1.85, startThreshold * 0.9, speechPeakRms * 0.24);
           if (rms > holdThreshold) {
             lastSpeechTime = now;
           }
-          if (now - lastSpeechTime >= 1050 || now - speechStartTime >= 14000) {
+
+          if ((now - lastSpeechTime >= 620 && now - speechStartTime >= 420) || now - speechStartTime >= 7500) {
             submitRecordedSpeech();
           }
         }
@@ -669,6 +690,7 @@
     speechChunks = [];
     hasSpoken = false;
     speechConsecutive = 0;
+    speechPeakRms = 0;
     calibFrames = [];
   }
 
@@ -705,7 +727,7 @@
     processCustomerAudioOrText({ audioBase64: wavB64, audioMime: "audio/wav" });
   }
 
-  /* ==================== লাইভ ফুল-ওয়েবসাইট স্ক্যানার ==================== */
+  /* ==================== কম্প্যাক্ট লাইভ সাইট স্ক্যানার ==================== */
   function isVisibleDom(el) {
     if (!el || el.closest("#cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar")) return false;
     const st = getComputedStyle(el);
@@ -718,7 +740,7 @@
     const rawTxt = (el.innerText || el.textContent || el.value || el.getAttribute("aria-label") || el.getAttribute("title") || "")
       .replace(/\s+/g, " ")
       .trim();
-    if (rawTxt && rawTxt.length <= 55) return rawTxt;
+    if (rawTxt && rawTxt.length <= 45) return rawTxt;
 
     const html = (el.innerHTML || "").toLowerCase();
     const cls = (el.className || "").toString().toLowerCase();
@@ -733,7 +755,7 @@
     if (html.includes("fa-times") || html.includes("fa-xmark") || cls.includes("close")) return "Close ×";
     if (html.includes("fa-bars")) return "Menu";
     if (html.includes("fa-moon") || html.includes("fa-sun")) return "Theme Toggle";
-    return rawTxt.slice(0, 40) || "Button";
+    return rawTxt.slice(0, 35) || "Button";
   }
 
   function inferElementContext(el, cardCounterMap) {
@@ -743,8 +765,8 @@
       const title = (card.querySelector("h1, h2, h3, h4, .product-title, .card-title, .product-name")?.textContent || "")
         .replace(/\s+/g, " ")
         .trim()
-        .slice(0, 42);
-      return num ? `Card #${num}: ${title}` : title;
+        .slice(0, 32);
+      return num ? `#${num} ${title}` : title;
     }
 
     const banner = el.closest("[class*='banner'], [class*='promo'], [class*='hero'], section, .modal, .drawer");
@@ -753,12 +775,12 @@
       let colorHint = "";
       if (/244,\s*114|236,\s*72|251,\s*113|pink|fce7f3|fbcfe8/i.test(bg)) colorHint = "Pink ";
       else if (/16,\s*185|6,\s*78|green|065f46|047857/i.test(bg)) colorHint = "Green ";
-      else if (/79,\s*70|99,\s*102|purple|indigo|blue|37,\s*99/i.test(bg)) colorHint = "Purple/Blue ";
+      else if (/79,\s*70|99,\s*102|purple|indigo|blue|37,\s*99/i.test(bg)) colorHint = "Blue/Purple ";
 
       const heading = (banner.querySelector("h1, h2, h3, h4, .modal-title, .section-title")?.textContent || "")
         .replace(/\s+/g, " ")
         .trim()
-        .slice(0, 40);
+        .slice(0, 32);
       return (colorHint + heading).trim();
     }
     return "";
@@ -769,7 +791,7 @@
     if (!detModal || !detModal.classList.contains("active")) return null;
     const title = (detModal.querySelector(".details-title, h2, h3")?.textContent || "").trim();
     const p = getProductsSafe().find(x => x.name === title || String(x.id) === String(lastActiveProductId));
-    return p ? { id: p.id, name: p.name, price: p.price, sizes: p.sizes || "", category: p.category } : { title };
+    return p ? { id: p.id, name: p.name, price: p.price, sizes: p.sizes || "" } : { title };
   }
 
   function scanSiteContext() {
@@ -782,7 +804,7 @@
       const t = (m.querySelector("h1, h2, h3, h4, .modal-title, .details-title")?.textContent || m.id || "Popup")
         .replace(/\s+/g, " ")
         .trim()
-        .slice(0, 45);
+        .slice(0, 35);
       openModals.push(t);
     });
 
@@ -798,22 +820,26 @@
     const uiElements = [];
     const clickableNodes = document.querySelectorAll("button, a, [role='button'], input[type='submit'], input[type='button'], .category-card, .cat-pill, [onclick]");
     for (const el of clickableNodes) {
-      if (uiElements.length >= 75) break;
+      if (uiElements.length >= 42) break;
       if (!isVisibleDom(el)) continue;
+      const r = el.getBoundingClientRect();
+      const inView = (r.top >= -120 && r.bottom <= window.innerHeight + 250);
+      const isCardChild = !!el.closest(".product-card, .card");
+      // অফ-স্ক্রিন দূরে থাকা অপ্রয়োজনীয় কার্ড বাটন বাদ দিয়ে শুধু কাজের বাটনগুলো রাখি যাতে AI সুপার-ফাস্ট হয়
+      if (isCardChild && !inView) continue;
+
       const label = inferButtonLabel(el);
       if (!label) continue;
-      const r = el.getBoundingClientRect();
-      const vis = (r.top >= -10 && r.bottom <= window.innerHeight + 10) ? 1 : 0;
       const ctx = inferElementContext(el, cardCounterMap);
       const idx = liveElementRefs.length;
       liveElementRefs.push(el);
-      uiElements.push({ i: idx, t: label, ctx, vis });
+      uiElements.push(`${idx}|${label}|${ctx}`);
     }
 
     const uiInputs = [];
     const inputNodes = document.querySelectorAll("input:not([type='hidden']):not([type='submit']):not([type='button']), select, textarea");
     for (const el of inputNodes) {
-      if (uiInputs.length >= 20) break;
+      if (uiInputs.length >= 14) break;
       if (!isVisibleDom(el)) continue;
       const idx = liveInputRefs.length;
       liveInputRefs.push(el);
@@ -824,37 +850,28 @@
         el.id ||
         el.name ||
         "Input"
-      ).replace(/\s+/g, " ").trim().slice(0, 40);
+      ).replace(/\s+/g, " ").trim().slice(0, 30);
 
-      const entry = { i: idx, tag: el.tagName.toLowerCase(), label, val: String(el.value || "").slice(0, 40) };
+      let opts = "";
       if (el.tagName === "SELECT") {
-        entry.options = [...el.options].slice(0, 25).map(o => `${o.value}:${o.textContent.trim()}`);
+        opts = [...el.options].slice(0, 15).map(o => `${o.value}:${o.textContent.trim()}`).join(",");
       }
-      uiInputs.push(entry);
+      uiInputs.push(`${idx}|${el.tagName.toLowerCase()}|${label}|${String(el.value || "").slice(0, 25)}|${opts}`);
     }
 
     const prods = getProductsSafe();
-    const catalog = prods.slice(0, 95).map(p => ({
-      id: p.id,
-      n: String(p.name || "").slice(0, 55),
-      p: Number(p.price || 0),
-      c: String(p.category || "")
-    }));
+    const catalog = prods.slice(0, 70).map(p => `${p.id}|${String(p.name || "").slice(0, 42)}|${Number(p.price || 0)}|${String(p.category || "")}`);
 
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const pageState = {
       scrollY: Math.round(window.scrollY),
-      maxScroll: Math.round(maxScroll),
       openModals,
-      openProduct: getOpenDetailsSnapshot(),
-      searchValue: document.getElementById("searchInput")?.value || "",
-      sortValue: document.getElementById("sortSelect")?.value || ""
+      openProduct: getOpenDetailsSnapshot()
     };
 
     return { pageState, uiElements, uiInputs, catalog };
   }
 
-  /* ==================== অ্যাকশন স্টেপ এক্সিকিউটর ==================== */
+  /* ==================== ০-মিলিসেকেন্ড অ্যাকশন এক্সিকিউটর ==================== */
   function performPageScroll(dir) {
     const d = String(dir || "down").toLowerCase();
     const activeModalBody = document.querySelector(".modal.active .modal-content, .modal.active .modal-body");
@@ -890,8 +907,7 @@
           try {
             el.scrollIntoView({ behavior: "smooth", block: "center" });
             el.classList.add("cm-ai-click-glow");
-            await new Promise(r => setTimeout(r, 220));
-            el.classList.remove("cm-ai-click-glow");
+            setTimeout(() => { try { el.classList.remove("cm-ai-click-glow"); } catch {} }, 400);
             if (window.innerWidth <= 768 && (el.closest(".product-card") || /order|details|chat|login|cart|wish/i.test(inferButtonLabel(el)))) {
               minimizeShopCard();
             }
@@ -976,8 +992,6 @@
         const waUrl = waEl ? waEl.href : `https://wa.me/8801767068529?text=${encodeURIComponent("আসসালামু আলাইকুম! Chitro Mart BD থেকে সাহায্য চাচ্ছি।")}`;
         window.open(waUrl, "_blank", "noopener");
       }
-
-      await new Promise(r => setTimeout(r, 90));
     }
 
     return finalReply;
@@ -1033,7 +1047,7 @@
             <button type="button" class="cm-go-btn-end" id="cmGoBtnEnd"><i class="fa-solid fa-phone-slash"></i> End call</button>
           </div>
           <div class="cm-go-foot-note">
-            <span>CHITRO MART BD • সরাসরি ভয়েস AI</span>
+            <span>CHITRO MART BD • ইনস্ট্যান্ট AI</span>
             <button type="button" class="cm-go-type-link" id="cmGoToggleType">লিখে বলুন</button>
           </div>
           <form class="cm-go-type-row" id="cmGoTypeForm">
@@ -1097,8 +1111,9 @@
     document.getElementById("cmSaMiniBar").classList.remove("active");
     document.getElementById("cmShopAssistCard").classList.add("active");
 
-    // রিং চলাকালীনই মাইক্রোফোন পারমিশন ও ওয়ার্মআপ করে নিচ্ছি
+    // রিং হওয়ার সময়েই মাইক ও সালাম অডিও দুটোই ব্যাকগ্রাউন্ডে প্রি-লোড হয়ে যাবে!
     initMicCapture();
+    fetch(`/api/chatbot?tts=${encodeURIComponent(SALAM_GREETING)}`).catch(() => {});
 
     startThreeRingsThenAnswer(() => {
       if (!isCallActive) return;
@@ -1158,7 +1173,7 @@
       sub.textContent = "Speaking...";
       btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop talking';
-      if (micTxt) micTxt.innerHTML = '🔇 চিত্রা বলছে (মাইক বন্ধ)';
+      if (micTxt) micTxt.innerHTML = '🔇 চিত্রা বলছে (চাপ দিলে থামবে)';
     } else if (state === "listening") {
       sub.textContent = "Listening... বলুন!";
       btn.className = "cm-go-btn-talk listening";
@@ -1167,7 +1182,7 @@
     } else if (state === "thinking") {
       sub.textContent = "Thinking...";
       btn.className = "cm-go-btn-talk thinking";
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> বুঝে কাজ করছি...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> কাজ করছি...';
       if (micTxt) micTxt.innerHTML = '⚡ বুঝে কাজ করছি...';
     } else {
       sub.textContent = "Ready";
@@ -1213,7 +1228,7 @@
         clearTimeout(listenResumeTimer);
         listenResumeTimer = setTimeout(() => {
           if (isCallActive && !isSpeaking && !isThinking) activateListeningNow();
-        }, 220);
+        }, 80);
       }
     };
 
@@ -1221,14 +1236,14 @@
       clearTimeout(loadWatchdog);
       clearTimeout(speakWatchdog);
       const durMs = (Number.isFinite(chitraAudio.duration) && chitraAudio.duration > 0)
-        ? Math.ceil(chitraAudio.duration * 1000) + 700
-        : Math.min(12000, Math.max(3500, clean.length * 120));
+        ? Math.ceil(chitraAudio.duration * 1000) + 500
+        : Math.min(11000, Math.max(3000, clean.length * 115));
       speakWatchdog = setTimeout(done, durMs);
     };
     chitraAudio.onended = done;
     chitraAudio.onerror = done;
 
-    loadWatchdog = setTimeout(done, 8500);
+    loadWatchdog = setTimeout(done, 7500);
     chitraAudio.src = `/api/chatbot?tts=${encodeURIComponent(clean)}`;
     const p = chitraAudio.play();
     if (p && p.catch) p.catch(done);
@@ -1238,7 +1253,7 @@
     isListening = false;
     isThinking = true;
     setUiState("thinking");
-    setCaption(query ? `আপনি বললেন: "${query}"` : "আপনার কথা শুনছি ও বুঝতেছি...");
+    setCaption(query ? `আপনি বললেন: "${query}"` : "⚡ বুঝে কাজ করছি...");
 
     const { pageState, uiElements, uiInputs, catalog } = scanSiteContext();
     const categories = getCategoriesSafe().map(c => c.name);
@@ -1253,7 +1268,7 @@
           query,
           audioBase64,
           audioMime,
-          history: chatHistory.slice(-4),
+          history: chatHistory.slice(-3),
           pageState,
           uiElements,
           uiInputs,
@@ -1270,15 +1285,14 @@
     isThinking = false;
     if (!isCallActive) return;
 
-    // নয়েজ বা নীরবতা হলে কিছু না বলে চুপচাপ আবার শুনতে থাকবে
     if (dec && dec.is_noise) {
-      setCaption("শুনছি... কথা বলুন।");
+      setCaption("শুনছি... বলুন।");
       activateListeningNow();
       return;
     }
 
     const heardText = String(dec?.heard_bn || query || "").trim();
-    let reply = dec?.reply_bn ? String(dec.reply_bn) : "দুঃখিত, নেটওয়ার্কে একটু সমস্যা হয়েছে—দয়া করে আবার বলুন।";
+    let reply = dec?.reply_bn ? String(dec.reply_bn) : "দুঃখিত, নেটওয়ার্কে সমস্যা হয়েছে—আবার বলুন।";
     const steps = Array.isArray(dec?.steps) ? dec.steps : [];
     const hasTrackOrder = steps.some(st => st && String(st.type).toLowerCase() === "track_order");
 
@@ -1297,7 +1311,7 @@
     }
 
     chatHistory.push({ role: "assistant", text: reply });
-    if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+    if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
   }
 
   async function fetchLiveOrderVoice(oid) {
