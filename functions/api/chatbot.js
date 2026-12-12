@@ -53,7 +53,7 @@ async function safeReadJson(res) {
   }
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 5500) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
   const ctrl = new AbortController();
   const tId = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -82,7 +82,7 @@ async function runDiagnosticTest(env) {
           headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
           body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
         },
-        5000
+        4500
       );
       const j = await safeReadJson(r);
       report.textTest = { status: r.status, ok: r.ok, error: j?.error?.message || null };
@@ -104,7 +104,7 @@ async function runDiagnosticTest(env) {
             }
           })
         },
-        7000
+        6500
       );
       const tj = await safeReadJson(tr);
       report.ttsTest = {
@@ -138,7 +138,7 @@ async function transcribeWithGroqFallback(audioBase64, audioMime, groqKey) {
         headers: { Authorization: `Bearer ${groqKey}` },
         body: gForm
       },
-      6000
+      5000
     );
     const j = await safeReadJson(res);
     return res.ok && j?.text ? String(j.text).trim() : "";
@@ -177,53 +177,37 @@ export async function onRequestPost(context) {
     return jsonResp({ ok: false, error: "Empty query or audio" }, 400);
   }
 
-  const systemPrompt = `You are Chitra (চিত্রা), the intelligent, warm, human-like female AI shopping assistant & live website operator for "CHITRO MART BD" in Bangladesh.
-You hear the customer's voice audio directly (or read their typed text) and control the ENTIRE live website on their behalf.
+  const systemPrompt = `You are Chitra (চিত্রা), fast, warm female AI shopping assistant & website operator for "CHITRO MART BD" (Bangladesh).
+Store: Dhaka/Gazipur/Narayanganj delivery ৳${settings.dhakaCharge || 70} (24-48h), outside ৳${settings.outsideCharge || 130} (48-72h). Payment: COD, bKash, Nagad.
+Categories: ${categories.join(", ")}
+Page: ${JSON.stringify(pageState)}
+UI Buttons (idx|label|context):
+${uiElements.join("\n")}
+UI Inputs (idx|tag|label|val|options):
+${uiInputs.join("\n")}
+${lastShown.length ? `Shown: ${lastShown.map((x) => `#${x.num}:${x.name}(৳${x.price})`).join(", ")}` : ""}
+Catalog (id|name|price|cat):
+${catalog.join("\n")}
 
-AUDIO UNDERSTANDING RULES:
-- When audio is provided, listen carefully to natural Bangladeshi Bengali, Banglish, and English product/button names (e.g. "WiFi router", "T800 Ultra", "Shop Now", "Order Now", "Details", "Live Chat", "স্ক্রল করো", "হুডি", "মাস্ক").
-- Put the exact words you heard in "heard_bn" (using natural Bengali/English script).
-- If the audio is ONLY silence, breathing, fan/background noise, or unintelligible sound with NO actual speech, set "is_noise": true, "heard_bn": "", "reply_bn": "", and "steps": [].
+TOOLS for "steps":
+- {"type":"click","index":NUM} -> click any button/link/icon/size/banner in UI Buttons.
+- {"type":"fill","index":NUM,"value":"STR"} -> fill input or select dropdown in UI Inputs.
+- {"type":"scroll","dir":"down"|"up"|"top"|"bottom"} -> scroll page/modal.
+- {"type":"show_products","ids":["ID"],"label":"BN_LABEL","sort":"low"|"high"|"newest"|""} -> show products on main page.
+- {"type":"open_details","id":"ID"} | {"type":"open_order","id":"ID","size":""} | {"type":"add_to_cart","id":"ID","size":""}
+- {"type":"filter_category","category":"NAME"} | {"type":"reset_store"} | {"type":"close_modal"} | {"type":"track_order","order_id":""} | {"type":"open_whatsapp"}
 
-STORE INFO:
-- Delivery: Dhaka, Gazipur, Narayanganj ৳${settings.dhakaCharge || 70} (24-48h). Outside 64 districts ৳${settings.outsideCharge || 130} (48-72h).
-- Payment: Cash on Delivery (COD), bKash, Nagad.
-- Categories: ${JSON.stringify(categories)}
-
-LIVE SCREEN RIGHT NOW:
-- Page State: ${JSON.stringify(pageState)}
-- Clickable UI Elements (index i, text t, context ctx, visible vis): ${JSON.stringify(uiElements)}
-- Visible Input/Select Fields (index i, label/placeholder, current value val, options): ${JSON.stringify(uiInputs)}
-${lastShown.length ? `- Recently Shown Cards (#1..#8): ${JSON.stringify(lastShown)}` : ""}
-- Store Product Catalog (id, name n, price p, category c): ${JSON.stringify(catalog)}
-
-AVAILABLE STEP TOOLS (return 0, 1, or multiple steps in order):
-1. {"type":"click","index":NUMBER} -> Click ANY button/link/banner/tab/icon/size/heart/close button from Clickable UI Elements using its exact "i" index!
-2. {"type":"fill","index":NUMBER,"value":"STRING"} -> Type text into an input/search/textarea OR select an option in a dropdown from Visible Input/Select Fields using its exact "i" index.
-3. {"type":"scroll","dir":"down"|"up"|"top"|"bottom"} -> Scroll the page or active popup smoothly.
-4. {"type":"show_products","ids":["ID1","ID2",...],"label":"SHORT_BN_LABEL","sort":"low"|"high"|"newest"|""} -> Filter & show matching products on the main page (use exact product "id"s).
-5. {"type":"open_details","id":"PRODUCT_ID"} -> Open product details popup directly.
-6. {"type":"open_order","id":"PRODUCT_ID","size":"OPTIONAL"} -> Open direct order popup for a product.
-7. {"type":"add_to_cart","id":"PRODUCT_ID","size":"OPTIONAL"} -> Add product to cart.
-8. {"type":"filter_category","category":"CATEGORY_NAME"} -> Filter store by exact category name.
-9. {"type":"reset_store"} -> Show all products / clear filters.
-10. {"type":"close_modal"} -> Close any currently open popup/drawer.
-11. {"type":"track_order","order_id":"OPTIONAL_ID"} -> Check live order status.
-12. {"type":"open_whatsapp"} -> Open WhatsApp support chat.
-
-BEHAVIOR RULES:
-1. Speak like a real, friendly Bangladeshi young woman in natural spoken Bengali (1 crisp sentence, max 16 words, NO *, #, emojis, or URLs).
-2. NEVER tell the customer to scroll or click manually—DO IT YOURSELF with steps!
-3. Use exact "i" indices from uiElements/uiInputs and exact "id"s from catalog.
-4. Output ONLY valid JSON:
-{"is_noise":false,"heard_bn":"","reply_bn":"","steps":[]}`;
+RULES:
+1. If audio is only noise/silence with no human words, return {"is_noise":true,"heard_bn":"","reply_bn":"","steps":[]}.
+2. Understand natural Bengali, Banglish, English product/button names. Put what customer said in "heard_bn".
+3. Reply in crisp natural spoken Bengali (5-10 words max, NO *, #, emojis, URLs).
+4. Never tell customer to click/scroll manually—execute via "steps"!
+5. Output ONLY JSON: {"is_noise":false,"heard_bn":"","reply_bn":"","steps":[]}`;
 
   const userParts = audioBase64
     ? [
         { inlineData: { mimeType: audioMime || "audio/wav", data: audioBase64 } },
-        {
-          text: "Listen to the customer's voice audio, write what they said in 'heard_bn', reply warmly in 'reply_bn', and execute their requested 'steps'."
-        }
+        { text: "Transcribe customer voice to heard_bn, reply shortly in reply_bn, and return exact steps JSON." }
       ]
     : [{ text: `Customer typed: "${query}"` }];
 
@@ -231,7 +215,7 @@ BEHAVIOR RULES:
 
   if (geminiKey) {
     const gModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"];
-    const contents = history.slice(-4).map((h) => ({
+    const contents = history.slice(-3).map((h) => ({
       role: h?.role === "assistant" ? "model" : "user",
       parts: [{ text: String(h?.text || "") }]
     }));
@@ -240,7 +224,7 @@ BEHAVIOR RULES:
     for (const mdl of gModels) {
       try {
         const generationConfig = {
-          maxOutputTokens: 340,
+          maxOutputTokens: 200,
           responseMimeType: "application/json",
           thinkingConfig: {
             thinkingLevel: mdl === "gemini-3.5-flash-lite" ? "minimal" : "LOW"
@@ -261,7 +245,7 @@ BEHAVIOR RULES:
               generationConfig
             })
           },
-          audioBase64 ? 6500 : 4500
+          audioBase64 ? 5000 : 3800
         );
         const j = await safeReadJson(res);
         const raw = j?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -278,7 +262,6 @@ BEHAVIOR RULES:
     }
   }
 
-  // Gemini ফেল করলে এবং অডিও থাকলে Groq Whisper দিয়ে টেক্সট করে Groq LLM চালাবে
   let fallbackText = query;
   if (!fallbackText && audioBase64 && groqKey) {
     fallbackText = await transcribeWithGroqFallback(audioBase64, audioMime, groqKey);
@@ -338,7 +321,7 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
     .replace(/[*_#`~]/g, "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 200);
+    .slice(0, 180);
   if (!cleanText) return new Response("Empty", { status: 400, headers: CORS_HEADERS });
 
   const url = new URL(request.url);
@@ -375,7 +358,7 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
               }
             })
           },
-          7500
+          6500
         );
 
         const j = await safeReadJson(res);
@@ -413,7 +396,7 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
     const gRes = await fetchWithTimeout(
       gUrl,
       { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://translate.google.com/" } },
-      5000
+      4500
     );
     if (gRes.ok) {
       const resp = new Response(await gRes.arrayBuffer(), {
@@ -477,7 +460,7 @@ function pcmToWav(pcmBytes, sampleRate = 24000) {
 async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg, jsonMode = false) {
   const messages = [
     { role: "system", content: sysPrompt },
-    ...history.slice(-4).map((h) => ({
+    ...history.slice(-3).map((h) => ({
       role: h?.role === "assistant" ? "assistant" : "user",
       content: String(h?.text || "")
     })),
@@ -493,7 +476,7 @@ async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg, js
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify(payload)
     },
-    5000
+    4500
   );
   const j = await safeReadJson(res);
   const raw = j?.choices?.[0]?.message?.content;
