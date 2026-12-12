@@ -8,7 +8,7 @@ export async function onRequestGet(context) {
 
   const ttsText = (url.searchParams.get("tts") || "").trim();
   if (!ttsText) {
-    return jsonResp({ ok: true, msg: "Chitra Super-Fast Endpoint Ready" }, 200);
+    return jsonResp({ ok: true, msg: "Chitra AI Voice Endpoint Ready" }, 200);
   }
 
   return handleGirlVoiceTts(request, env, ttsText, context);
@@ -69,39 +69,32 @@ export async function onRequestPost(context) {
   if (!geminiKey && !groqKey && !orKey) return jsonResp({ ok: false, noKey: true }, 200);
   if (!String(query).trim()) return jsonResp({ ok: false, error: "Empty query" }, 400);
 
-  const systemPrompt = `You are Chitra (চিত্রা), a sweet, cheerful, highly efficient female AI corporate shopping assistant for "CHITRO MART BD".
+  const systemPrompt = `You are Chitra (চিত্রা), the smart, female AI shopping assistant for "CHITRO MART BD".
 Store Info:
 - Delivery: Dhaka, Gazipur, Narayanganj ৳${settings.dhakaCharge || 70} (24-48h). Outside 64 districts ৳${settings.outsideCharge || 130} (48-72h).
 - Payment: COD, bKash, Nagad.
 - Available Categories: ${JSON.stringify(categories)}
-${currentProduct ? `- Currently open Product: ${currentProduct.name} (৳${currentProduct.price})` : ""}
-${lastShown.length ? `- Currently visible products on screen (#1..#8): ${lastShown.map(x => `#${x.num} ${x.name}`).join(" | ")}` : ""}
+${currentProduct ? `- Currently open popup on screen: ${currentProduct.name} (৳${currentProduct.price})` : ""}
+${lastShown.length ? `- Currently shown on screen (#1..#8): ${lastShown.map(x => `#${x.num} ${x.name}`).join(" | ")}` : ""}
 - Top matching store products: ${JSON.stringify(candidates)}
 
 RULES:
-1. Reply in warm, natural, short spoken Bengali (1 crisp sentence max, NO *, #, emojis, or URLs).
-2. If customer says salam/hello, reply warmly ("ওয়ালাইকুমুস সালাম!" / "আসসালামু আলাইকুম!").
-3. Determine customer intent and output action:
-   - "SHOW_PRODUCTS": User wants to search/view products (e.g. "T800 Ultra", "ঘড়ি দেখাও", "৫০০ টাকার নিচে হুডি"). Set "search_keywords" (1-3 English/Bengali words), optional "max_price" (number), "sort" ("low"|"high"|""), and "search_label".
-   - "OPEN_DETAILS": User wants details of an item (#1, #2, or product name). Set "ordinal" or "search_keywords".
-   - "OPEN_ORDER": User wants to buy/order. Set "ordinal" or "search_keywords", optional "size", "district", "thana".
-   - "ADD_TO_CART": Add to cart.
-   - "FILTER_CATEGORY": Browse an entire category. Set exact "category".
-   - "RESET_STORE": User says "সব প্রোডাক্ট দেখাও" or "হোমে যাও".
-   - "TRACK_ORDER": Track order.
-   - "OPEN_CART" | "OPEN_WISHLIST" | "OPEN_WHATSAPP" | "NONE".
+1. Reply in warm, short, natural spoken Bengali (1 crisp sentence max, NO *, #, emojis, or URLs).
+2. If customer asks to close/remove/hide popup (e.g. "ডিটেইলস বন্ধ করো", "সরাও", "ক্লোজ করো", "কেটে দাও"), use action "CLOSE_MODAL".
+3. If customer asks to open Help Center / Customer Support, use action "OPEN_HELP".
+4. If customer asks for About Us ("আমাদের সম্পর্কে বলো"), use action "OPEN_ABOUT".
+5. If customer asks for Shipping Info ("ডেলিভারি পলিসি খোলো"), use action "OPEN_SHIPPING".
+6. If customer asks for WhatsApp ("হোয়াটসঅ্যাপ দাও", "সরাসরি কথা বলবো"), use action "OPEN_WHATSAPP".
+7. If customer asks for a product ("ঘড়ি দেখাও", "টি৮০০ আল্ট্রা", "হুডি"), use "SHOW_PRODUCTS".
+8. If customer asks for details/order of an item, use "OPEN_DETAILS" or "OPEN_ORDER".
 Output ONLY valid JSON:
 {"reply_bn":"","action":"NONE","search_keywords":[],"max_price":0,"sort":"","search_label":"","ordinal":0,"size":"","district":"","thana":"","category":"","order_id":""}`;
 
   const userMessage = `Customer said: "${query}"`;
 
-  // অতি দ্রুত রেসপন্সের জন্য Gemini Flash Lite
   if (geminiKey) {
     const gModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"];
-    const contents = history.slice(-4).map(h => ({
-      role: h.role === "assistant" ? "model" : "user",
-      parts: [{ text: String(h.text || "") }]
-    }));
+    const contents = history.slice(-4).map(h => ({ role: h.role === "assistant" ? "model" : "user", parts: [{ text: String(h.text || "") }] }));
     contents.push({ role: "user", parts: [{ text: userMessage }] });
 
     for (const mdl of gModels) {
@@ -175,7 +168,6 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
     }
   }
 
-  // ফাস্ট ব্যাকআপ অডিও
   try {
     const gUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=bn&q=${encodeURIComponent(cleanText.slice(0, 180))}`;
     const gRes = await fetch(gUrl, { headers: { "User-Agent": "Mozilla/5.0", "Referer": "https://translate.google.com/" } });
@@ -222,7 +214,7 @@ async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg) {
 
 function safeJsonParse(txt) {
   try {
-    let s = String(txt || "").trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const s = String(txt || "").trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
     const m = s.match(/\{[\s\S]*\}/);
     return JSON.parse(m ? m[0] : s);
   } catch (e) { return null; }
