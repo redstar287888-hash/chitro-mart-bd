@@ -146,7 +146,7 @@ async function handleWhisperTranscribe(request, groqKey) {
     gForm.append("response_format", "verbose_json");
     gForm.append(
       "prompt",
-      "আসসালামু আলাইকুম, CHITRO MART BD, T800 Ultra, CX02, watch, hoodie, ঘড়ি দেখাও, হুডি, শার্ট, প্যান্ট, অর্ডার করবো, দাম কত, কার্ট দেখাও, বন্ধ করো।"
+      "আসসালামু আলাইকুম, CHITRO MART BD, T800 Ultra, CX02, Live Chat, Order Now, Details, ঘড়ি দেখাও, হুডি, নিচে স্ক্রল করো, উপরে যাও, বাটনে চাপ দাও, ক্লিক করো, কার্ট দেখাও, বন্ধ করো।"
     );
 
     const res = await fetchWithTimeout(
@@ -186,7 +186,6 @@ export async function onRequestPost(context) {
   const { geminiKey, groqKey, orKey } = getKeys(env);
   const contentType = String(request.headers.get("content-type") || "").toLowerCase();
 
-  // ভয়েস অডিও ট্রান্সক্রিপশন রিকোয়েস্ট (Groq Whisper)
   if (contentType.includes("multipart/form-data")) {
     return handleWhisperTranscribe(request, groqKey);
   }
@@ -203,6 +202,7 @@ export async function onRequestPost(context) {
   const candidates = Array.isArray(body?.candidates) ? body.candidates : [];
   const categories = Array.isArray(body?.categories) ? body.categories : [];
   const lastShown = Array.isArray(body?.lastShown) ? body.lastShown : [];
+  const visibleButtons = Array.isArray(body?.visibleButtons) ? body.visibleButtons : [];
   const currentProduct =
     body?.currentProduct && typeof body.currentProduct === "object" ? body.currentProduct : null;
   const settings = body?.settings && typeof body.settings === "object" ? body.settings : {};
@@ -221,24 +221,27 @@ Store Info:
 - Categories: ${JSON.stringify(categories)}
 ${currentProduct ? `- Open popup: ${currentProduct.name} (৳${currentProduct.price})` : ""}
 ${lastShown.length ? `- Shown (#1..#8): ${lastShown.map((x) => `#${x.num} ${x.name}`).join(" | ")}` : ""}
+${visibleButtons.length ? `- Visible UI buttons/links on screen right now: ${JSON.stringify(visibleButtons)}` : ""}
 - Matching products: ${JSON.stringify(candidates)}
 
 RULES:
 1. Reply in warm, short, natural spoken Bengali (1 crisp sentence max, under 16 words, NO *, #, emojis, or URLs).
 2. Choose exact "action":
-   - "NONE": general chat, greeting, price/delivery Q&A.
+   - "SCROLL_PAGE": user wants to scroll ("নিচে স্ক্রল করো", "নিচে যাও", "আরও দেখাও", "উপরে যাও", "একদম উপরে যাও", "নিচে শেষে যাও"). Set "scroll_dir": "down" | "up" | "top" | "bottom". Never tell user to scroll manually—perform SCROLL_PAGE yourself!
+   - "CLICK_UI": user asks to click/press/open any visible button/tab/link ("Live Chat বাটনে চাপ দাও", "Order Now তে ক্লিক করো", "লগইন বাটনে টিপ দাও", "৩ নম্বরটার Details বাটনে চাপ দাও"). Set "target_text" to the closest label from Visible UI buttons or spoken button/product name, and "ordinal" if a number (#1..#8) is spoken.
    - "SHOW_PRODUCTS": search/show products ("ঘড়ি দেখাও", "টি৮০০ আল্ট্রা", "১০০০ টাকার নিচে হুডি"). Fill "search_keywords" & "search_label".
-   - "OPEN_DETAILS": details of an item (set "ordinal" 1..8 if #1..#8 mentioned).
-   - "OPEN_ORDER": order/buy directly (set "ordinal" if #1..#8 mentioned).
+   - "OPEN_DETAILS": open product details ("ordinal" 1..8 if #1..#8 mentioned).
+   - "OPEN_ORDER": open order popup ("ordinal" if #1..#8 mentioned).
    - "ADD_TO_CART": add item to cart.
    - "FILTER_CATEGORY": filter by one of Categories (set "category").
    - "RESET_STORE": show all products / clear filter.
    - "CLOSE_MODAL": close/hide popup ("বন্ধ করো", "সরাও", "ক্লোজ করো", "কেটে দাও").
    - "OPEN_HELP" | "OPEN_ABOUT" | "OPEN_SHIPPING" | "OPEN_RETURN" | "OPEN_CART" | "OPEN_WISHLIST" | "OPEN_WHATSAPP"
    - "TRACK_ORDER": track order status (set "order_id" if spoken).
+   - "NONE": general chat, greeting, price/delivery Q&A.
 3. Set "max_price" (number, 0 if none), "sort" ("low"|"high"|"newest"|""), "search_label", "size", "district", "thana" when mentioned.
 Output ONLY valid JSON:
-{"reply_bn":"","action":"NONE","search_keywords":[],"max_price":0,"sort":"","search_label":"","ordinal":0,"size":"","district":"","thana":"","category":"","order_id":""}`;
+{"reply_bn":"","action":"NONE","scroll_dir":"","target_text":"","search_keywords":[],"max_price":0,"sort":"","search_label":"","ordinal":0,"size":"","district":"","thana":"","category":"","order_id":""}`;
 
   const userMessage = `Customer said: "${query}"`;
   const errors = [];
@@ -255,7 +258,7 @@ Output ONLY valid JSON:
       try {
         const generationConfig = {
           temperature: 0.15,
-          maxOutputTokens: 220,
+          maxOutputTokens: 240,
           responseMimeType: "application/json",
           thinkingConfig: {
             thinkingLevel: mdl === "gemini-3.5-flash-lite" ? "minimal" : "LOW"
