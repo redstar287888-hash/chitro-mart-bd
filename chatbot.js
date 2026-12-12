@@ -1,220 +1,225 @@
-(function initChitroShopAssistant() {
-  if (window.__CM_SHOP_ASSIST_LOADED__) return;
-  window.__CM_SHOP_ASSIST_LOADED__ = true;
+(function initChitroGreenOfficeAssistant() {
+  if (window.__CM_GREEN_OFFICE_BOT__) return;
+  window.__CM_GREEN_OFFICE_BOT__ = true;
 
-  document.querySelectorAll('#cmAiFloatWidget, #cmAiChatModal, #cmAnimeWidget, #cmAnimeModal, #cmMiniCallBar, #cmShopLauncher, #cmShopAssistCard').forEach(el => el.remove());
+  document.querySelectorAll('#cmAiFloatWidget, #cmAiChatModal, #cmAnimeWidget, #cmAnimeModal, #cmMiniCallBar, #cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar').forEach(el => el.remove());
 
   const SALAM_GREETING = "আসসালামু আলাইকুম, আমি চিত্রো মার্ট বিডি থেকে চিত্রা বলছি। বলুন, আপনাকে কীভাবে সাহায্য করতে পারি?";
 
-  const SHOP_SCENE_SVG = `
-  <svg viewBox="0 0 320 205" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" aria-label="Chitra Shop Assistant">
+  // ১০০% নিজস্ব এমারেল্ড গ্রিন অফিস-ডেস্ক + স্মার্ট চশমা পরা কর্পোরেট চিত্রা SVG
+  const OFFICE_SCENE_SVG = `
+  <svg viewBox="0 0 320 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" aria-label="Chitra Office AI Assistant">
     <defs>
-      <linearGradient id="saWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff8eb"/><stop offset="100%" stop-color="#fde8c8"/></linearGradient>
-      <linearGradient id="saHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4b2c20"/><stop offset="100%" stop-color="#29150e"/></linearGradient>
+      <linearGradient id="ofBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ecfdf5"/><stop offset="60%" stop-color="#d1fae5"/><stop offset="100%" stop-color="#a7f3d0"/></linearGradient>
+      <linearGradient id="ofWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#07131f"/><stop offset="100%" stop-color="#064e3b"/></linearGradient>
+      <linearGradient id="ofHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+      <linearGradient id="ofDesk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>
     </defs>
-    <rect width="320" height="205" fill="url(#saWall)"/>
-    <!-- শপের তাক ও পণ্য (বাম ও ডান) -->
-    <rect x="12" y="78" width="66" height="4" rx="2" fill="#d97706"/><rect x="12" y="128" width="66" height="4" rx="2" fill="#d97706"/>
-    <rect x="242" y="78" width="66" height="4" rx="2" fill="#d97706"/><rect x="242" y="128" width="66" height="4" rx="2" fill="#d97706"/>
-    <rect x="18" y="58" width="14" height="20" rx="2" fill="#0284c7"/><rect x="36" y="54" width="16" height="24" rx="2" fill="#1e293b"/>
-    <rect x="56" y="62" width="14" height="16" rx="2" fill="#f59e0b"/>
-    <rect x="16" y="106" width="18" height="22" rx="3" fill="#facc15"/><rect x="38" y="104" width="16" height="24" rx="2" fill="#0ea5e9"/>
-    <rect x="58" y="110" width="14" height="18" rx="2" fill="#ea580c"/>
-    <rect x="246" y="54" width="16" height="24" rx="2" fill="#facc15"/><rect x="266" y="58" width="16" height="20" rx="2" fill="#0284c7"/>
-    <rect x="286" y="62" width="14" height="16" rx="2" fill="#f97316"/>
-    <rect x="244" y="106" width="18" height="22" rx="2" fill="#f59e0b"/><rect x="266" y="102" width="18" height="26" rx="2" fill="#334155"/>
-    <rect x="288" y="110" width="14" height="18" rx="2" fill="#0284c7"/>
-    <!-- OPEN সাইন -->
-    <path d="M270 28 L258 38 M270 28 L282 38" stroke="#1e293b" stroke-width="1.5"/>
-    <rect x="250" y="38" width="40" height="15" rx="3" fill="#fff" stroke="#166534" stroke-width="1.8"/>
-    <text x="270" y="49" text-anchor="middle" font-size="9" font-weight="800" fill="#166534" font-family="Arial,sans-serif">OPEN</text>
-    <!-- দোকানের কমলা-সাদা ছাউনি -->
-    <g>
-      <rect x="0" y="0" width="20" height="24" fill="#f97316"/><rect x="20" y="0" width="20" height="24" fill="#fff"/>
-      <rect x="40" y="0" width="20" height="24" fill="#f97316"/><rect x="60" y="0" width="20" height="24" fill="#fff"/>
-      <rect x="80" y="0" width="20" height="24" fill="#f97316"/><rect x="100" y="0" width="20" height="24" fill="#fff"/>
-      <rect x="120" y="0" width="20" height="24" fill="#f97316"/><rect x="140" y="0" width="20" height="24" fill="#fff"/>
-      <rect x="160" y="0" width="20" height="24" fill="#f97316"/><rect x="180" y="0" width="20" height="24" fill="#fff"/>
-      <rect x="200" y="0" width="20" height="24" fill="#f97316"/><rect x="220" y="0" width="20" height="24" fill="#fff"/>
-      <rect x="240" y="0" width="20" height="24" fill="#f97316"/><rect x="260" y="0" width="20" height="24" fill="#fff"/>
-      <rect x="280" y="0" width="20" height="24" fill="#f97316"/><rect x="300" y="0" width="20" height="24" fill="#fff"/>
-      <circle cx="10" cy="24" r="10" fill="#f97316"/><circle cx="30" cy="24" r="10" fill="#fff"/>
-      <circle cx="50" cy="24" r="10" fill="#f97316"/><circle cx="70" cy="24" r="10" fill="#fff"/>
-      <circle cx="90" cy="24" r="10" fill="#f97316"/><circle cx="110" cy="24" r="10" fill="#fff"/>
-      <circle cx="130" cy="24" r="10" fill="#f97316"/><circle cx="150" cy="24" r="10" fill="#fff"/>
-      <circle cx="170" cy="24" r="10" fill="#f97316"/><circle cx="190" cy="24" r="10" fill="#fff"/>
-      <circle cx="210" cy="24" r="10" fill="#f97316"/><circle cx="230" cy="24" r="10" fill="#fff"/>
-      <circle cx="250" cy="24" r="10" fill="#f97316"/><circle cx="270" cy="24" r="10" fill="#fff"/>
-      <circle cx="290" cy="24" r="10" fill="#f97316"/><circle cx="310" cy="24" r="10" fill="#fff"/>
-    </g>
-    <!-- চিত্রা অ্যানিমে মেয়ে -->
-    <ellipse cx="160" cy="96" rx="40" ry="42" fill="url(#saHair)"/>
-    <path d="M122 105 C118 145, 132 162, 138 162 L182 162 C188 162, 202 145, 198 105 Z" fill="url(#saHair)"/>
-    <path d="M114 195 C118 158, 138 152, 160 152 C182 152, 202 158, 206 195 Z" fill="#f97316"/>
-    <path d="M148 152 L160 168 L172 152 Z" fill="#fff"/>
-    <!-- নেমট্যাগ: Chitra -->
-    <rect x="171" y="166" width="27" height="13" rx="3" fill="#fff" stroke="#cbd5e1"/>
-    <text x="184.5" y="175" text-anchor="middle" font-size="7.5" font-weight="800" fill="#0f172a" font-family="Arial,sans-serif">Chitra</text>
-    <!-- মুখ ও হেডসেট -->
-    <rect x="152" y="137" width="16" height="17" rx="6" fill="#fed7aa"/>
-    <path d="M128 104 C128 76, 192 76, 192 104 C192 130, 176 143, 160 143 C144 143, 128 130, 128 104 Z" fill="#ffedd5"/>
-    <path d="M126 102 C126 66, 194 66, 194 102" fill="none" stroke="#1e293b" stroke-width="5" stroke-linecap="round"/>
-    <rect x="119" y="96" width="10" height="20" rx="5" fill="#1e293b"/>
-    <rect x="191" y="96" width="10" height="20" rx="5" fill="#1e293b"/>
-    <path d="M195 113 C194 128, 180 132, 167 131" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
-    <circle cx="166" cy="131" r="3" fill="#0f172a"/>
-    <!-- অ্যানিমে চোখ -->
-    <ellipse cx="145" cy="107" rx="7" ry="9" fill="#fff"/>
-    <ellipse cx="145.5" cy="107.5" rx="5.2" ry="7.2" fill="#451a03"/>
-    <circle cx="145.5" cy="108" r="2.5" fill="#0f172a"/>
-    <circle cx="143.5" cy="104.5" r="2" fill="#fff"/>
-    <path d="M137 99 Q145 94 153 99" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
-    <ellipse cx="175" cy="107" rx="7" ry="9" fill="#fff"/>
-    <ellipse cx="174.5" cy="107.5" rx="5.2" ry="7.2" fill="#451a03"/>
-    <circle cx="174.5" cy="108" r="2.5" fill="#0f172a"/>
-    <circle cx="172.5" cy="104.5" r="2" fill="#fff"/>
-    <path d="M167 99 Q175 94 183 99" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
-    <!-- ব্লাশ ও ঠোঁট -->
-    <ellipse cx="137" cy="117" rx="5.5" ry="2.8" fill="#fb7185" opacity="0.45"/>
-    <ellipse cx="183" cy="117" rx="5.5" ry="2.8" fill="#fb7185" opacity="0.45"/>
-    <path class="cm-sa-mouth" d="M154 126 Q160 132 166 126" fill="#f43f5e" stroke="#be123c" stroke-width="1.5" stroke-linecap="round"/>
-    <!-- সামনের চুল ও গোল্ডেন ব্যান্ড ক্লিপ -->
-    <path d="M126 98 C128 68, 192 68, 194 98 C186 84, 178 82, 172 95 C167 82, 160 82, 158 94 C153 81, 144 83, 141 96 C135 84, 130 89, 126 98 Z" fill="url(#saHair)"/>
-    <circle cx="160" cy="70" r="4" fill="#fbbf24"/>
-    <!-- কাউন্টার ডেস্ক -->
-    <rect x="0" y="185" width="320" height="20" fill="#1e293b"/>
-    <text x="160" y="198" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fde68a" font-family="Poppins,Arial,sans-serif">★  CHITRO MART BD  ★</text>
+    <!-- অফিস দেয়াল ও বড় গ্লাস জানালা -->
+    <rect width="320" height="200" fill="url(#ofBg)"/>
+    <rect x="14" y="14" width="110" height="108" rx="8" fill="url(#ofWin)" stroke="#10b981" stroke-width="2"/>
+    <line x1="69" y1="14" x2="69" y2="122" stroke="#065f46" stroke-width="2"/>
+    <line x1="14" y1="68" x2="124" y2="68" stroke="#065f46" stroke-width="2"/>
+    <circle cx="96" cy="36" r="10" fill="#1fd161" opacity="0.22"/>
+    <!-- অফিস ডিজিটাল বোর্ড (ডান পাশে) -->
+    <rect x="196" y="18" width="110" height="62" rx="8" fill="#07131f" stroke="#0ea646" stroke-width="2"/>
+    <text x="251" y="42" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1fd161" font-family="Poppins,Arial,sans-serif">CHITRO MART BD</text>
+    <text x="251" y="57" text-anchor="middle" font-size="7.5" font-weight="600" fill="#fde68a" font-family="Poppins,Arial,sans-serif">24/7 AI HELP DESK</text>
+    <circle cx="208" cy="30" r="3" fill="#10b981"/>
+    <!-- ইনডোর অফিস প্ল্যান্ট -->
+    <rect x="24" y="122" width="22" height="24" rx="4" fill="#065f46"/>
+    <path d="M35 122 C24 106, 20 98, 28 95 C34 102, 35 112, 35 122 Z" fill="#10b981"/>
+    <path d="M35 122 C46 104, 52 96, 43 92 C37 100, 35 112, 35 122 Z" fill="#059669"/>
+    <path d="M35 122 C31 98, 35 84, 39 98 Z" fill="#34d399"/>
+
+    <!-- স্মার্ট কর্পোরেট চিত্রা (গ্রিন ব্লেজার, চশমা, ব্লুটুথ ইয়ারপিস) -->
+    <ellipse cx="160" cy="76" rx="35" ry="38" fill="url(#ofHair)"/>
+    <path d="M126 84 C122 122, 134 138, 140 138 L180 138 C186 138, 198 122, 194 84 Z" fill="url(#ofHair)"/>
+    <!-- কর্পোরেট গ্রিন ব্লেজার ও সাদা শার্ট -->
+    <path d="M112 162 C116 128, 138 122, 160 122 C182 122, 204 128, 208 162 Z" fill="#065f46"/>
+    <path d="M145 122 L160 146 L175 122 Z" fill="#ffffff"/>
+    <path d="M156 132 L160 148 L164 132 L160 128 Z" fill="#0ea646"/>
+    <!-- গোল্ড ল্যাপেল ব্যাজ -->
+    <circle cx="182" cy="139" r="4" fill="#f59e0b" stroke="#fff" stroke-width="1"/>
+    <!-- গলা ও মুখ -->
+    <rect x="153" y="109" width="14" height="15" rx="6" fill="#fed7aa"/>
+    <path d="M132 82 C132 56, 188 56, 188 82 C188 106, 174 117, 160 117 C146 117, 132 106, 132 82 Z" fill="#ffedd5"/>
+    <!-- স্মার্ট কর্পোরেট ওয়্যারলেস মাইক -->
+    <rect x="186" y="80" width="5" height="12" rx="2.5" fill="#0ea646"/>
+    <path d="M188 90 C186 101, 176 104, 166 103" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="166" cy="103" r="2.3" fill="#10b981"/>
+    <!-- চোখ + স্মার্ট চশমা -->
+    <ellipse cx="147" cy="84" rx="5.8" ry="7.2" fill="#fff"/>
+    <ellipse cx="147.5" cy="84.5" rx="4.2" ry="5.5" fill="#0f172a"/>
+    <circle cx="145.5" cy="82" r="1.7" fill="#fff"/>
+    <ellipse cx="173" cy="84" rx="5.8" ry="7.2" fill="#fff"/>
+    <ellipse cx="172.5" cy="84.5" rx="4.2" ry="5.5" fill="#0f172a"/>
+    <circle cx="170.5" cy="82" r="1.7" fill="#fff"/>
+    <!-- আধুনিক পাতলা চশমা -->
+    <rect x="137" y="77" width="19" height="14" rx="5" fill="rgba(16,185,129,0.08)" stroke="#0f172a" stroke-width="1.8"/>
+    <rect x="164" y="77" width="19" height="14" rx="5" fill="rgba(16,185,129,0.08)" stroke="#0f172a" stroke-width="1.8"/>
+    <line x1="156" y1="83" x2="164" y2="83" stroke="#0f172a" stroke-width="1.8"/>
+    <!-- ব্লাশ ও হাসি -->
+    <ellipse cx="140" cy="95" rx="4.5" ry="2.2" fill="#fb7185" opacity="0.4"/>
+    <ellipse cx="180" cy="95" rx="4.5" ry="2.2" fill="#fb7185" opacity="0.4"/>
+    <path class="cm-go-mouth" d="M155 103 Q160 108 165 103" fill="#f43f5e" stroke="#be123c" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- সামনের স্মার্ট চুল ও হেয়ারক্লিপ -->
+    <path d="M130 78 C132 50, 188 50, 190 78 C182 64, 172 62, 166 74 C161 62, 154 64, 148 75 C142 63, 134 68, 130 78 Z" fill="url(#ofHair)"/>
+    <rect x="174" y="61" width="10" height="3.5" rx="1.5" fill="#10b981"/>
+
+    <!-- অফিস টেবিল (Executive Office Desk) -->
+    <polygon points="0,152 320,152 320,200 0,200" fill="url(#ofDesk)"/>
+    <rect x="0" y="152" width="320" height="5" fill="#0ea646"/>
+    <!-- টেবিলের ওপর ল্যাপটপ -->
+    <polygon points="105,174 148,174 143,144 100,144" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+    <circle cx="124" cy="159" r="4" fill="#1fd161" class="cm-go-laptop-glow"/>
+    <rect x="98" y="174" width="56" height="4" rx="2" fill="#475569"/>
+    <!-- টেবিলের ওপর কফি মগ ও পেন হোল্ডার -->
+    <rect x="262" y="155" width="16" height="19" rx="3" fill="#065f46"/>
+    <path d="M278 160 C284 160, 284 169, 278 169" fill="none" stroke="#065f46" stroke-width="2.2"/>
+    <rect x="44" y="156" width="14" height="18" rx="2" fill="#0f172a"/>
+    <line x1="48" y1="156" x2="45" y2="145" stroke="#f59e0b" stroke-width="2"/>
+    <line x1="53" y1="156" x2="55" y2="146" stroke="#10b981" stroke-width="2"/>
+    <!-- অফিস টেবিল নেমপ্লেট -->
+    <rect x="166" y="160" width="84" height="22" rx="5" fill="#07131f" stroke="#10b981" stroke-width="1.5"/>
+    <text x="208" y="170" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff" font-family="Poppins,Arial,sans-serif">CHITRA</text>
+    <text x="208" y="179" text-anchor="middle" font-size="6.2" font-weight="700" fill="#1fd161" font-family="Poppins,Arial,sans-serif">AI SHOP EXECUTIVE</text>
   </svg>`;
 
-  const MINI_AVA_SVG = `
+  const MINI_CHITRA_SVG = `
   <svg viewBox="0 0 80 80" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <rect width="80" height="80" rx="14" fill="#fff7ed"/>
-    <rect width="80" height="12" fill="#f97316"/>
-    <circle cx="40" cy="44" r="21" fill="#4b2c20"/>
-    <path d="M22 78 C24 60, 56 60, 58 78 Z" fill="#f97316"/>
-    <circle cx="40" cy="43" r="15" fill="#ffedd5"/>
-    <circle cx="34" cy="43" r="2.5" fill="#1e293b"/><circle cx="46" cy="43" r="2.5" fill="#1e293b"/>
-    <path d="M36 51 Q40 55 44 51" fill="none" stroke="#e11d48" stroke-width="2" stroke-linecap="round"/>
-    <path d="M25 38 C28 24, 52 24, 55 38 Z" fill="#4b2c20"/>
+    <circle cx="40" cy="40" r="40" fill="#d1fae5"/>
+    <circle cx="40" cy="36" r="20" fill="#1e1b4b"/>
+    <path d="M20 76 C22 57, 58 57, 60 76 Z" fill="#065f46"/>
+    <path d="M33 58 L40 68 L47 58 Z" fill="#fff"/>
+    <circle cx="40" cy="38" r="14" fill="#ffedd5"/>
+    <rect x="29" y="34" width="9" height="7" rx="2.5" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+    <rect x="42" y="34" width="9" height="7" rx="2.5" fill="none" stroke="#0f172a" stroke-width="1.4"/>
+    <line x1="38" y1="37" x2="42" y2="37" stroke="#0f172a" stroke-width="1.4"/>
+    <circle cx="33.5" cy="37.5" r="1.8" fill="#0f172a"/><circle cx="46.5" cy="37.5" r="1.8" fill="#0f172a"/>
+    <path d="M36 45 Q40 49 44 45" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M25 32 C28 18, 52 18, 55 32 Z" fill="#1e1b4b"/>
   </svg>`;
 
   const CSS = `
-    .cm-sa-launcher {
+    .cm-go-launcher {
       position: fixed; bottom: 24px; left: 18px; z-index: 9992;
       display: flex; align-items: center; gap: 11px;
       font-family: 'Poppins', 'Hind Siliguri', sans-serif;
     }
-    .cm-sa-ava-btn {
+    .cm-go-ava-btn {
       position: relative; width: 78px; height: 78px; border-radius: 50%; padding: 3px;
-      background: linear-gradient(135deg, #f97316, #fbbf24, #0ea646);
-      box-shadow: 0 12px 30px rgba(249, 115, 22, 0.42);
-      cursor: pointer; flex-shrink: 0; animation: cmSaBob 3s ease-in-out infinite;
+      background: linear-gradient(135deg, #0ea646, #1fd161, #07131f);
+      box-shadow: 0 12px 30px rgba(14, 166, 70, 0.42);
+      cursor: pointer; flex-shrink: 0; animation: cmGoBob 3s ease-in-out infinite;
     }
-    .cm-sa-ava-btn:hover { transform: scale(1.06); }
-    @keyframes cmSaBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-    .cm-sa-ava-inner { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 2px solid #fff; background: #fff7ed; }
-    .cm-sa-online {
+    .cm-go-ava-btn:hover { transform: scale(1.06); }
+    @keyframes cmGoBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    .cm-go-ava-inner { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 2px solid #fff; background: #ecfdf5; }
+    .cm-go-online {
       position: absolute; top: 3px; right: 3px; width: 15px; height: 15px;
-      background: #10b981; border: 2.5px solid #fff; border-radius: 50%;
+      background: #1fd161; border: 2.5px solid #fff; border-radius: 50%;
     }
-    .cm-sa-bubble {
-      background: #fffbeb; color: #0f172a; padding: 10px 30px 10px 14px; border-radius: 16px;
+    .cm-go-bubble {
+      background: #ffffff; color: #07131f; padding: 10px 30px 10px 14px; border-radius: 16px;
       font-size: 12.5px; font-weight: 700; line-height: 1.35; max-width: 248px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18); border: 1.5px solid #fcd34d;
+      box-shadow: 0 12px 28px rgba(7, 19, 31, 0.16); border: 1.5px solid #10b981;
       position: relative; cursor: pointer;
     }
-    .cm-sa-bubble::before {
+    .cm-go-bubble::before {
       content: ''; position: absolute; left: -7px; top: 50%; transform: translateY(-50%);
-      border-width: 7px 7px 7px 0; border-style: solid; border-color: transparent #fffbeb transparent transparent;
+      border-width: 7px 7px 7px 0; border-style: solid; border-color: transparent #ffffff transparent transparent;
     }
-    .cm-sa-bclose {
+    .cm-go-bclose {
       position: absolute; top: 4px; right: 7px; background: none; border: none;
       color: #94a3b8; font-size: 15px; cursor: pointer; line-height: 1;
     }
 
-    /* গ্যাজেট গার্ডেন স্টাইলের শপ অ্যাসিস্ট্যান্ট কার্ড (বাম পাশে) */
-    .cm-sa-card {
+    /* CHITRO MART BD নিজস্ব গ্রিন অফিস-ডেস্ক কার্ড */
+    .cm-go-card {
       display: none; position: fixed; bottom: 16px; left: 16px; z-index: 9998;
-      width: 336px; max-width: calc(100vw - 24px);
-      background: #fef9c3; border-radius: 18px; overflow: hidden;
-      border: 1.5px solid #f59e0b; box-shadow: 0 24px 55px rgba(15, 23, 42, 0.35);
+      width: 340px; max-width: calc(100vw - 24px);
+      background: #ffffff; border-radius: 20px; overflow: hidden;
+      border: 2px solid #0ea646; box-shadow: 0 24px 55px rgba(7, 19, 31, 0.35);
       font-family: 'Poppins', 'Hind Siliguri', sans-serif;
     }
-    .cm-sa-card.active { display: block; animation: cmSaUp 0.22s ease; }
-    @keyframes cmSaUp { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .cm-go-card.active { display: block; animation: cmGoUp 0.22s ease; }
+    @keyframes cmGoUp { from { opacity: 0; transform: translateY(14px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-    .cm-sa-top {
-      background: #fef3c7; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      border-bottom: 1px solid #fde68a;
+    .cm-go-top {
+      background: linear-gradient(135deg, #07131f, #064e3b);
+      color: #fff; padding: 10px 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    .cm-sa-top-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .cm-sa-mini-pic { width: 38px; height: 38px; border-radius: 9px; overflow: hidden; border: 1.5px solid #f97316; flex-shrink: 0; }
-    .cm-sa-title { font-size: 13.5px; font-weight: 800; color: #0f172a; line-height: 1.15; }
-    .cm-sa-sub { font-size: 11px; font-weight: 600; color: #b45309; }
-    .cm-sa-top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .cm-sa-timer { background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
-    .cm-sa-x { background: none; border: none; color: #475569; font-size: 19px; cursor: pointer; line-height: 1; padding: 2px; }
+    .cm-go-top-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .cm-go-mini-pic { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; border: 2px solid #1fd161; flex-shrink: 0; }
+    .cm-go-title { font-size: 13.5px; font-weight: 800; color: #fff; line-height: 1.15; }
+    .cm-go-sub { font-size: 11px; font-weight: 600; color: #6ee7b7; }
+    .cm-go-top-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .cm-go-timer { background: rgba(16, 185, 129, 0.22); border: 1px solid #10b981; color: #ecfdf5; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 50px; font-variant-numeric: tabular-nums; }
+    .cm-go-x { background: none; border: none; color: #cbd5e1; font-size: 20px; cursor: pointer; line-height: 1; padding: 2px; }
 
-    .cm-sa-stage { width: 100%; height: 205px; overflow: hidden; background: #fff8eb; }
-    .cm-sa-speaking .cm-sa-mouth { transform-origin: 160px 127px; animation: cmSaTalk 0.22s ease-in-out infinite alternate; }
-    @keyframes cmSaTalk { 0% { transform: scaleY(0.7); } 100% { transform: scaleY(1.7); } }
+    .cm-go-stage { width: 100%; height: 198px; overflow: hidden; background: #ecfdf5; border-bottom: 1px solid #d1fae5; }
+    .cm-go-speaking .cm-go-mouth { transform-origin: 160px 104px; animation: cmGoTalk 0.22s ease-in-out infinite alternate; }
+    .cm-go-speaking .cm-go-laptop-glow { animation: cmGoLap 0.6s ease-in-out infinite alternate; }
+    @keyframes cmGoTalk { 0% { transform: scaleY(0.7); } 100% { transform: scaleY(1.65); } }
+    @keyframes cmGoLap { 0% { opacity: 0.5; } 100% { opacity: 1; } }
 
-    .cm-sa-body { padding: 12px; background: #fefce8; }
-    .cm-sa-caption {
-      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 13px;
-      font-size: 13px; font-weight: 500; color: #0f172a; line-height: 1.48;
-      min-height: 64px; max-height: 105px; overflow-y: auto; margin-bottom: 10px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    .cm-go-body { padding: 12px; background: #f0fdf4; }
+    .cm-go-caption {
+      background: #fff; border: 1.5px solid #bbf7d0; border-radius: 13px; padding: 11px 13px;
+      font-size: 13px; font-weight: 600; color: #07131f; line-height: 1.48;
+      min-height: 62px; max-height: 100px; overflow-y: auto; margin-bottom: 10px;
+      box-shadow: 0 3px 10px rgba(14, 166, 70, 0.06);
     }
-    .cm-sa-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .cm-sa-btn-talk {
-      background: #fff; color: #0f172a; border: 1.5px solid #cbd5e1; border-radius: 10px;
+    .cm-go-btns { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 8px; }
+    .cm-go-btn-talk {
+      background: linear-gradient(135deg, #0ea646, #059669); color: #fff; border: none; border-radius: 10px;
+      padding: 9px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 5px 14px rgba(14, 166, 70, 0.28);
+    }
+    .cm-go-btn-talk.listening { background: linear-gradient(135deg, #ef4444, #dc2626); animation: cmGoPulse 1.1s infinite; }
+    .cm-go-btn-talk.thinking { background: #07131f; color: #6ee7b7; }
+    @keyframes cmGoPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.38); } 50% { box-shadow: 0 0 0 7px rgba(239,68,68,0); } }
+    .cm-go-btn-end {
+      background: #fff; color: #dc2626; border: 1.5px solid #fecaca; border-radius: 10px;
       padding: 9px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .cm-sa-btn-talk.listening { background: #fef2f2; color: #dc2626; border-color: #f87171; animation: cmSaPulse 1.1s infinite; }
-    .cm-sa-btn-talk.thinking { background: #eef2ff; color: #4338ca; border-color: #a5b4fc; }
-    @keyframes cmSaPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.3); } 50% { box-shadow: 0 0 0 7px rgba(239,68,68,0); } }
-    .cm-sa-btn-end {
-      background: #b91c1c; color: #fff; border: none; border-radius: 10px;
-      padding: 9px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-    }
-    .cm-sa-foot-note {
+    .cm-go-btn-end:hover { background: #fee2e2; }
+    .cm-go-foot-note {
       display: flex; justify-content: space-between; align-items: center; margin-top: 8px;
-      font-size: 10.5px; color: #64748b;
+      font-size: 10.5px; color: #475569;
     }
-    .cm-sa-type-link { background: none; border: none; color: #0284c7; font-size: 10.5px; font-weight: 700; cursor: pointer; text-decoration: underline; }
-    .cm-sa-type-row { display: none; gap: 6px; margin-top: 8px; }
-    .cm-sa-type-row.show { display: flex; }
-    .cm-sa-type-row input { flex: 1; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; background: #fff; outline: none; }
-    .cm-sa-type-row button { background: #0ea646; color: #fff; border: none; padding: 0 12px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12px; }
+    .cm-go-type-link { background: none; border: none; color: #059669; font-size: 10.5px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+    .cm-go-type-row { display: none; gap: 6px; margin-top: 8px; }
+    .cm-go-type-row.show { display: flex; }
+    .cm-go-type-row input { flex: 1; padding: 7px 10px; border: 1px solid #86efac; border-radius: 8px; font-size: 12px; background: #fff; outline: none; }
+    .cm-go-type-row button { background: #0ea646; color: #fff; border: none; padding: 0 12px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 12px; }
 
-    /* মেইন পেজে প্রোডাক্ট রেজাল্ট ব্যানার */
     .cm-ai-main-banner {
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-      background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 12px; padding: 10px 14px;
-      margin-bottom: 14px; font-size: 13px; color: #0f172a;
+      background: linear-gradient(135deg, #ecfdf5, #f0fdf4); border: 1.5px solid #10b981; border-radius: 12px; padding: 10px 14px;
+      margin-bottom: 14px; font-size: 13px; color: #064e3b;
     }
     .cm-ai-clear-btn {
-      background: #0f172a; color: #fff; border: none; padding: 6px 14px;
+      background: #0ea646; color: #fff; border: none; padding: 6px 14px;
       border-radius: 50px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
-    /* মিনি বার (মোবাইলে ডিটেইলস খোলার সময়) */
-    .cm-sa-minibar {
+    .cm-go-minibar {
       display: none; position: fixed; bottom: 76px; left: 10px; z-index: 9999;
-      background: #0f172a; color: #fff; padding: 7px 12px; border-radius: 50px;
-      align-items: center; gap: 8px; border: 2px solid #f97316; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      background: linear-gradient(135deg, #07131f, #064e3b); color: #fff; padding: 7px 12px; border-radius: 50px;
+      align-items: center; gap: 8px; border: 2px solid #1fd161; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
     }
-    .cm-sa-minibar.active { display: flex; }
+    .cm-go-minibar.active { display: flex; }
 
     @media (max-width: 768px) {
-      .cm-sa-launcher { bottom: 78px; left: 12px; gap: 8px; }
-      .cm-sa-ava-btn { width: 66px; height: 66px; }
-      .cm-sa-bubble { max-width: calc(100vw - 108px); font-size: 11.5px; }
-      .cm-sa-card { left: 10px; bottom: 72px; width: calc(100vw - 20px); max-width: 340px; }
-      .cm-sa-stage { height: 175px; }
+      .cm-go-launcher { bottom: 78px; left: 12px; gap: 8px; }
+      .cm-go-ava-btn { width: 66px; height: 66px; }
+      .cm-go-bubble { max-width: calc(100vw - 108px); font-size: 11.5px; }
+      .cm-go-card { left: 10px; bottom: 72px; width: calc(100vw - 20px); max-width: 340px; }
+      .cm-go-stage { height: 170px; }
     }
   `;
 
@@ -245,27 +250,11 @@
   const chitraAudio = new Audio();
   chitraAudio.preload = "auto";
 
-  let isCallActive = false;
-  let isSpeaking = false;
-  let isRecording = false;
-  let isThinking = false;
-  let callSec = 0;
-  let callTimerId = null;
-  let speakWatchdog = null;
+  let isCallActive = false, isSpeaking = false, isRecording = false, isThinking = false;
+  let callSec = 0, callTimerId = null, speakWatchdog = null;
+  let micStream = null, mediaRecorder = null, audioChunks = [], audioCtx = null, vadInterval = null, speechRecFallback = null;
+  let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
 
-  let micStream = null;
-  let mediaRecorder = null;
-  let audioChunks = [];
-  let audioCtx = null;
-  let vadInterval = null;
-  let speechRecFallback = null;
-
-  let chatHistory = [];
-  let lastShownProducts = [];
-  let lastActiveProductId = "";
-  let aiMainFilter = null;
-
-  /* ==================== মেইন পেজে ফিল্টার ও স্ক্রল ==================== */
   function hookMainStoreRenderer() {
     if (window.__CM_AI_RENDER_HOOKED__ || typeof window.renderProducts !== "function") return;
     window.__CM_AI_RENDER_HOOKED__ = true;
@@ -299,18 +288,15 @@
 
   function renderAiMainBanner(label, count) {
     const titleEl = document.getElementById("productSectionTitle");
-    if (titleEl) titleEl.textContent = `✨ চিত্রা দেখিয়েছে: "${label}" (${count}টি)`;
+    if (titleEl) titleEl.textContent = `✨ চিত্রা খুঁজেছে: "${label}" (${count}টি)`;
     const sec = document.getElementById("products-section"), grid = document.getElementById("productContainer");
     if (!sec || !grid) return;
     let b = document.getElementById("cmAiMainBanner");
     if (!b) { b = document.createElement("div"); b.id = "cmAiMainBanner"; b.className = "cm-ai-main-banner"; sec.insertBefore(b, grid); }
-    b.innerHTML = `<div><b>🛍️ চিত্রা AI রেজাল্ট:</b> "${escSafe(label)}" — <b>${count}টি</b> পণ্য মেইন পেজে দেখানো হচ্ছে</div><button type="button" class="cm-ai-clear-btn" onclick="resetFilter()">✕ সব প্রোডাক্ট দেখুন</button>`;
+    b.innerHTML = `<div><b>🤖 চিত্রা AI রেজাল্ট:</b> "${escSafe(label)}" — <b>${count}টি</b> পণ্য মেইন পেজে দেখানো হচ্ছে</div><button type="button" class="cm-ai-clear-btn" onclick="resetFilter()">✕ সব প্রোডাক্ট দেখুন</button>`;
   }
 
-  function removeAiMainBanner() {
-    const b = document.getElementById("cmAiMainBanner");
-    if (b) b.remove();
-  }
+  function removeAiMainBanner() { document.getElementById("cmAiMainBanner")?.remove(); }
 
   function showResultsOnMainPage(ids, label, sortMode = "") {
     if (!ids || !ids.length) return;
@@ -322,26 +308,25 @@
     document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  /* ==================== UI তৈরি ==================== */
   function injectUI() {
     hookMainStoreRenderer();
-    if (!document.getElementById("cmShopAssistCss")) {
+    if (!document.getElementById("cmGoCss")) {
       const st = document.createElement("style");
-      st.id = "cmShopAssistCss"; st.textContent = CSS;
+      st.id = "cmGoCss"; st.textContent = CSS;
       document.head.appendChild(st);
     }
 
     if (!document.getElementById("cmShopLauncher")) {
       const w = document.createElement("div");
-      w.id = "cmShopLauncher"; w.className = "cm-sa-launcher";
+      w.id = "cmShopLauncher"; w.className = "cm-go-launcher";
       w.innerHTML = `
-        <div class="cm-sa-ava-btn" id="cmSaLaunchBtn" title="চিত্রাকে কল করুন">
-          <div class="cm-sa-ava-inner">${MINI_AVA_SVG}</div>
-          <span class="cm-sa-online"></span>
+        <div class="cm-go-ava-btn" id="cmGoLaunchBtn" title="চিত্রাকে কল করুন">
+          <div class="cm-go-ava-inner">${MINI_CHITRA_SVG}</div>
+          <span class="cm-go-online"></span>
         </div>
-        <div class="cm-sa-bubble" id="cmSaBubble">
-          <button type="button" class="cm-sa-bclose" id="cmSaBubbleClose">&times;</button>
-          <div style="color:#ea580c;font-size:10.5px;font-weight:800"><i class="fa-solid fa-phone-volume"></i> Shop Assistant</div>
+        <div class="cm-go-bubble" id="cmGoBubble">
+          <button type="button" class="cm-go-bclose" id="cmGoBubbleClose">&times;</button>
+          <div style="color:#0ea646;font-size:10.5px;font-weight:800"><i class="fa-solid fa-headset"></i> CHITRO AI DESK</div>
           <div>আমাকে কল করুন, আমি আপনাকে সাহায্য করতে পারি!</div>
         </div>`;
       document.body.appendChild(w);
@@ -349,31 +334,31 @@
 
     if (!document.getElementById("cmShopAssistCard")) {
       const c = document.createElement("div");
-      c.id = "cmShopAssistCard"; c.className = "cm-sa-card";
+      c.id = "cmShopAssistCard"; c.className = "cm-go-card";
       c.innerHTML = `
-        <div class="cm-sa-top">
-          <div class="cm-sa-top-left">
-            <div class="cm-sa-mini-pic">${MINI_AVA_SVG}</div>
-            <div><div class="cm-sa-title">Shop assistant</div><div class="cm-sa-sub" id="cmSaStatusSub">Connecting...</div></div>
+        <div class="cm-go-top">
+          <div class="cm-go-top-left">
+            <div class="cm-go-mini-pic">${MINI_CHITRA_SVG}</div>
+            <div><div class="cm-go-title">Chitra • Help Desk</div><div class="cm-go-sub" id="cmGoStatusSub">Connecting...</div></div>
           </div>
-          <div class="cm-sa-top-right">
-            <span class="cm-sa-timer" id="cmSaTimer">0:00</span>
-            <button type="button" class="cm-sa-x" id="cmSaCloseX" title="ছোট করুন">&times;</button>
+          <div class="cm-go-top-right">
+            <span class="cm-go-timer" id="cmGoTimer">0:00</span>
+            <button type="button" class="cm-go-x" id="cmGoCloseX" title="ছোট করুন">&times;</button>
           </div>
         </div>
-        <div class="cm-sa-stage" id="cmSaStage">${SHOP_SCENE_SVG}</div>
-        <div class="cm-sa-body">
-          <div class="cm-sa-caption" id="cmSaCaption">${SALAM_GREETING}</div>
-          <div class="cm-sa-btns">
-            <button type="button" class="cm-sa-btn-talk" id="cmBtnTalkToggle"><i class="fa-solid fa-stop"></i> Stop talking</button>
-            <button type="button" class="cm-sa-btn-end" id="cmBtnEndCall"><i class="fa-solid fa-phone-slash"></i> End call</button>
+        <div class="cm-go-stage" id="cmGoStage">${OFFICE_SCENE_SVG}</div>
+        <div class="cm-go-body">
+          <div class="cm-go-caption" id="cmGoCaption">${SALAM_GREETING}</div>
+          <div class="cm-go-btns">
+            <button type="button" class="cm-go-btn-talk" id="cmGoBtnTalk"><i class="fa-solid fa-stop"></i> Stop talking</button>
+            <button type="button" class="cm-go-btn-end" id="cmGoBtnEnd"><i class="fa-solid fa-phone-slash"></i> End call</button>
           </div>
-          <div class="cm-sa-foot-note">
-            <span>আপনার কণ্ঠ কোথাও সেভ করা হয় না।</span>
-            <button type="button" class="cm-sa-type-link" id="cmToggleTypeBtn">লিখে বলুন</button>
+          <div class="cm-go-foot-note">
+            <span>CHITRO MART BD • ভয়েস সেভ হয় না</span>
+            <button type="button" class="cm-go-type-link" id="cmGoToggleType">লিখে বলুন</button>
           </div>
-          <form class="cm-sa-type-row" id="cmSaTypeForm">
-            <input type="text" id="cmSaTypeInp" placeholder="পণ্যের নাম লিখুন...">
+          <form class="cm-go-type-row" id="cmGoTypeForm">
+            <input type="text" id="cmGoTypeInp" placeholder="যেমন: T800 Ultra বা ঘড়ি...">
             <button type="submit">পাঠান</button>
           </form>
         </div>`;
@@ -382,41 +367,36 @@
 
     if (!document.getElementById("cmSaMiniBar")) {
       const mb = document.createElement("div");
-      mb.id = "cmSaMiniBar"; mb.className = "cm-sa-minibar";
-      mb.innerHTML = `<div style="width:28px;height:28px;border-radius:50%;overflow:hidden">${MINI_AVA_SVG}</div><span style="font-size:11.5px;font-weight:700;cursor:pointer" id="cmSaMiniOpen">📞 চিত্রা কল চলছে</span><button type="button" onclick="window.__cmEndShopCall()" style="background:#ef4444;color:#fff;border:none;border-radius:50px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer">End</button>`;
+      mb.id = "cmSaMiniBar"; mb.className = "cm-go-minibar";
+      mb.innerHTML = `<div style="width:28px;height:28px;border-radius:50%;overflow:hidden">${MINI_CHITRA_SVG}</div><span style="font-size:11.5px;font-weight:700;cursor:pointer" id="cmGoMiniOpen">📞 চিত্রা কল চলছে</span><button type="button" onclick="window.__cmEndGreenCall()" style="background:#ef4444;color:#fff;border:none;border-radius:50px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer">End</button>`;
       document.body.appendChild(mb);
     }
 
-    document.getElementById("cmSaLaunchBtn").onclick = startShopCall;
-    document.getElementById("cmSaBubble").onclick = (e) => { if (e.target.id !== "cmSaBubbleClose") startShopCall(); };
-    document.getElementById("cmSaBubbleClose").onclick = (e) => { e.stopPropagation(); document.getElementById("cmSaBubble").style.display = "none"; };
-    document.getElementById("cmSaCloseX").onclick = minimizeShopCard;
-    document.getElementById("cmSaMiniOpen").onclick = expandShopCard;
-    document.getElementById("cmBtnEndCall").onclick = endShopCall;
-    window.__cmEndShopCall = endShopCall;
+    document.getElementById("cmGoLaunchBtn").onclick = startShopCall;
+    document.getElementById("cmGoBubble").onclick = (e) => { if (e.target.id !== "cmGoBubbleClose") startShopCall(); };
+    document.getElementById("cmGoBubbleClose").onclick = (e) => { e.stopPropagation(); document.getElementById("cmGoBubble").style.display = "none"; };
+    document.getElementById("cmGoCloseX").onclick = minimizeShopCard;
+    document.getElementById("cmGoMiniOpen").onclick = expandShopCard;
+    document.getElementById("cmGoBtnEnd").onclick = endShopCall;
+    window.__cmEndGreenCall = endShopCall;
 
-    document.getElementById("cmToggleTypeBtn").onclick = () => {
-      document.getElementById("cmSaTypeForm").classList.toggle("show");
-      document.getElementById("cmSaTypeInp").focus();
+    document.getElementById("cmGoToggleType").onclick = () => {
+      document.getElementById("cmGoTypeForm").classList.toggle("show");
+      document.getElementById("cmGoTypeInp").focus();
     };
-    document.getElementById("cmSaTypeForm").onsubmit = (e) => {
+    document.getElementById("cmGoTypeForm").onsubmit = (e) => {
       e.preventDefault();
-      const inp = document.getElementById("cmSaTypeInp"), v = (inp.value || "").trim();
+      const inp = document.getElementById("cmGoTypeInp"), v = (inp.value || "").trim();
       if (!v || isThinking) return;
       inp.value = "";
       stopAllMic();
-      processCustomerQuery(v);
+      handleTypedQuery(v);
     };
 
-    document.getElementById("cmBtnTalkToggle").onclick = () => {
-      if (isSpeaking) {
-        stopAudioPlayback();
-        startSmartRecordingTurn();
-      } else if (isRecording) {
-        finishRecordingAndSend(); // সাথে সাথে কথা পাঠানো
-      } else if (!isThinking) {
-        startSmartRecordingTurn();
-      }
+    document.getElementById("cmGoBtnTalk").onclick = () => {
+      if (isSpeaking) { stopAudioPlayback(); startSmartRecordingTurn(); }
+      else if (isRecording) { finishRecordingAndSend(); }
+      else if (!isThinking) { startSmartRecordingTurn(); }
     };
   }
 
@@ -424,12 +404,11 @@
     isCallActive = true;
     callSec = 0;
     clearInterval(callTimerId);
-    document.getElementById("cmSaTimer").textContent = "0:00";
+    document.getElementById("cmGoTimer").textContent = "0:00";
     callTimerId = setInterval(() => {
       callSec++;
-      const m = Math.floor(callSec / 60), s = String(callSec % 60).padStart(2, "0");
-      const tEl = document.getElementById("cmSaTimer");
-      if (tEl) tEl.textContent = `${m}:${s}`;
+      const tEl = document.getElementById("cmGoTimer");
+      if (tEl) tEl.textContent = `${Math.floor(callSec / 60)}:${String(callSec % 60).padStart(2, "0")}`;
     }, 1000);
 
     document.getElementById("cmShopLauncher").style.display = "none";
@@ -461,32 +440,32 @@
   }
 
   function setCaption(txt) {
-    const el = document.getElementById("cmSaCaption");
+    const el = document.getElementById("cmGoCaption");
     if (el) el.textContent = txt;
   }
 
   function setUiState(state) {
-    const sub = document.getElementById("cmSaStatusSub");
-    const btn = document.getElementById("cmBtnTalkToggle");
-    const stage = document.getElementById("cmSaStage");
-    if (stage) stage.classList.toggle("cm-sa-speaking", state === "speaking");
+    const sub = document.getElementById("cmGoStatusSub");
+    const btn = document.getElementById("cmGoBtnTalk");
+    const stage = document.getElementById("cmGoStage");
+    if (stage) stage.classList.toggle("cm-go-speaking", state === "speaking");
     if (!sub || !btn) return;
 
     if (state === "speaking") {
       sub.textContent = "Speaking...";
-      btn.className = "cm-sa-btn-talk";
+      btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop talking';
     } else if (state === "listening") {
       sub.textContent = "Listening... বলুন!";
-      btn.className = "cm-sa-btn-talk listening";
+      btn.className = "cm-go-btn-talk listening";
       btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> বলা শেষ (পাঠান)';
     } else if (state === "thinking") {
-      sub.textContent = "Searching...";
-      btn.className = "cm-sa-btn-talk thinking";
+      sub.textContent = "Processing...";
+      btn.className = "cm-go-btn-talk thinking";
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> খুঁজছি...';
     } else {
       sub.textContent = "Ready";
-      btn.className = "cm-sa-btn-talk";
+      btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-microphone"></i> কথা বলুন';
     }
   }
@@ -495,7 +474,6 @@
     isSpeaking = false;
     clearTimeout(speakWatchdog);
     try { chitraAudio.pause(); chitraAudio.currentTime = 0; } catch (e) {}
-    if (window.speechSynthesis) window.speechSynthesis.cancel();
   }
 
   function speakCuteVoice(text) {
@@ -519,14 +497,12 @@
     chitraAudio.src = `/api/chatbot?tts=${encodeURIComponent(clean)}`;
     const p = chitraAudio.play();
     if (p && p.catch) p.catch(done);
-    speakWatchdog = setTimeout(done, Math.min(16000, Math.max(4000, clean.length * 135)));
+    speakWatchdog = setTimeout(done, Math.min(12000, Math.max(3500, clean.length * 120)));
   }
 
-  /* ==================== সরাসরি Gemini Audio রেকর্ডিং + স্মার্ট বিরতি ডিটেকশন ==================== */
   function stopAllMic(closeTracks = false) {
     isRecording = false;
-    clearInterval(vadInterval);
-    vadInterval = null;
+    clearInterval(vadInterval); vadInterval = null;
     if (mediaRecorder && mediaRecorder.state !== "inactive") {
       try { mediaRecorder.onstop = null; mediaRecorder.stop(); } catch (e) {}
     }
@@ -559,29 +535,28 @@
         : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : ""));
 
       audioChunks = [];
-      mediaRecorder = mimeType ? new MediaRecorder(micStream, { mimeType }) : new MediaRecorder(micStream);
+      const recOpts = mimeType ? { mimeType, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 };
+      mediaRecorder = new MediaRecorder(micStream, recOpts);
       isRecording = true;
       setUiState("listening");
 
       mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) audioChunks.push(ev.data); };
       mediaRecorder.onstop = async () => {
-        clearInterval(vadInterval);
-        vadInterval = null;
+        clearInterval(vadInterval); vadInterval = null;
         isRecording = false;
         const blob = new Blob(audioChunks, { type: mediaRecorder?.mimeType || "audio/webm" });
         audioChunks = [];
         if (!isCallActive) return;
-        if (blob.size < 1400) {
+        if (blob.size < 1200) {
           setCaption("শুনতে পাইনি! আবার বলুন বা 'কথা বলুন' চাপুন।");
           setUiState("idle");
           return;
         }
-        await sendAudioToGemini(blob);
+        await sendSingleShotAudio(blob);
       };
 
-      mediaRecorder.start(250);
+      mediaRecorder.start(200);
 
-      // স্মার্ট Silence Detection: কথা শুরু করার পর ১.৭ সেকেন্ড চুপ থাকলেই অটো পাঠাবে (মাঝপথে কাটবে না!)
       if (!audioCtx || audioCtx.state === "closed") {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
@@ -592,9 +567,7 @@
       src.connect(analyser);
       const dataArr = new Uint8Array(analyser.frequencyBinCount);
 
-      let hasSpoken = false;
-      let speechFrames = 0;
-      let silenceStart = 0;
+      let hasSpoken = false, speechFrames = 0, silenceStart = 0;
       const startedAt = Date.now();
 
       vadInterval = setInterval(() => {
@@ -606,18 +579,15 @@
 
         if (avg > 14) {
           speechFrames++;
-          if (speechFrames >= 3) hasSpoken = true;
+          if (speechFrames >= 2) hasSpoken = true;
           silenceStart = Date.now();
-        } else if (hasSpoken) {
-          if (Date.now() - silenceStart > 1700) {
-            finishRecordingAndSend();
-          }
+        } else if (hasSpoken && (Date.now() - silenceStart > 950)) {
+          finishRecordingAndSend(); // কথা শেষ হওয়ার ০.৯৫ সেকেন্ড পরেই সাথে সাথে পাঠাবে!
         } else if (Date.now() - startedAt > 12000) {
-          // ১২ সেকেন্ডেও কিছু না বললে মাইক রেডি অবস্থায় রাখবে
           stopAllMic(false);
           setUiState("idle");
         }
-      }, 120);
+      }, 100);
 
     } catch (e) {
       startBrowserSpeechFallback();
@@ -625,8 +595,7 @@
   }
 
   function finishRecordingAndSend() {
-    clearInterval(vadInterval);
-    vadInterval = null;
+    clearInterval(vadInterval); vadInterval = null;
     if (mediaRecorder && mediaRecorder.state === "recording") {
       try { mediaRecorder.stop(); } catch (e) {}
     } else if (speechRecFallback) {
@@ -636,11 +605,7 @@
 
   function startBrowserSpeechFallback() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      setUiState("idle");
-      document.getElementById("cmSaTypeForm")?.classList.add("show");
-      return;
-    }
+    if (!SR) { setUiState("idle"); document.getElementById("cmGoTypeForm")?.classList.add("show"); return; }
     stopAllMic(false);
     speechRecFallback = new SR();
     speechRecFallback.lang = "bn-BD";
@@ -649,7 +614,7 @@
     speechRecFallback.onresult = (e) => {
       const txt = (e.results?.[0]?.[0]?.transcript || "").trim();
       stopAllMic(false);
-      if (txt) processCustomerQuery(txt);
+      if (txt) handleTypedQuery(txt);
       else setUiState("idle");
     };
     speechRecFallback.onerror = () => { isRecording = false; setUiState("idle"); };
@@ -657,60 +622,97 @@
     try { speechRecFallback.start(); } catch (e) { setUiState("idle"); }
   }
 
-  async function sendAudioToGemini(blob) {
+  /* ==================== ফাস্ট ১-কল AI ইঞ্জিন ==================== */
+  async function sendSingleShotAudio(blob) {
     isThinking = true;
     setUiState("thinking");
-    setCaption("আপনার কথা শুনছি ও খুঁজছি...");
+    setCaption("শুনছি ও খুঁজছি...");
 
     try {
       const dataUrl = await new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result);
-        r.onerror = rej;
-        r.readAsDataURL(blob);
+        const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob);
       });
       const b64 = String(dataUrl).split(",")[1] || "";
       const categories = (typeof storeData !== "undefined" ? (storeData.categories || []).map(c => c.name) : []);
+      const s = typeof getSettings === "function" ? getSettings() : {};
 
-      const trRes = await fetch("/api/chatbot", {
+      const res = await fetch("/api/chatbot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           audioBase64: b64,
           audioMime: blob.type || "audio/webm",
+          history: chatHistory.slice(-4),
           categories,
-          lastShown: lastShownProducts.map((p, idx) => ({ num: idx + 1, id: p.id, name: p.name })),
-          currentProduct: getOpenProductContext()
+          lastShown: lastShownProducts.map((p, idx) => ({ num: idx + 1, id: p.id, name: p.name, price: p.price })),
+          currentProduct: getOpenProductContext(),
+          settings: { dhakaCharge: s.dhakaCharge || 70, outsideCharge: s.outsideCharge || 130 }
         })
       });
-      const trJson = await trRes.json();
-      if (trJson && trJson.ok && trJson.data) {
-        const d = trJson.data;
-        if (d.unclear || !String(d.heard_text || "").trim()) {
+      const j = await res.json();
+      if (j && j.ok && j.result) {
+        const dec = j.result;
+        if (dec.unclear || !String(dec.heard_text || "").trim()) {
           isThinking = false;
-          const retryMsg = "দুঃখিত, ঠিকমতো শুনতে পাইনি! অনুগ্রহ করে আরেকবার স্পষ্ট করে বলুন।";
-          setCaption(retryMsg);
-          speakCuteVoice(retryMsg);
+          const m = "দুঃখিত, ঠিকমতো শুনতে পাইনি! আরেকবার বলুন।";
+          setCaption(m); speakCuteVoice(m);
           return;
         }
-        await processCustomerQuery(d.heard_text, d.search_keywords || [], Number(d.max_price) || 0);
+        isThinking = false;
+        await executeSingleShotDecision(dec.heard_text, dec);
         return;
       }
     } catch (e) {}
 
     isThinking = false;
-    const errMsg = "দুঃখিত, বুঝতে অসুবিধা হয়েছে। আরেকবার বলুন অথবা লিখে পাঠান।";
-    setCaption(errMsg);
-    speakCuteVoice(errMsg);
+    const errMsg = "দুঃখিত, বুঝতে অসুবিধা হয়েছে। আরেকবার বলুন।";
+    setCaption(errMsg); speakCuteVoice(errMsg);
   }
 
-  /* ==================== নির্ভুল প্রোডাক্ট ম্যাচিং (৭২৮ ভুল প্রোডাক্ট বন্ধ!) ==================== */
+  async function handleTypedQuery(query) {
+    isThinking = true;
+    setUiState("thinking");
+    setCaption(`আপনি লিখেছেন: "${query}"`);
+
+    const categories = (typeof storeData !== "undefined" ? (storeData.categories || []).map(c => c.name) : []);
+    const s = typeof getSettings === "function" ? getSettings() : {};
+    let dec = null;
+
+    try {
+      const res = await fetch("/api/chatbot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query,
+          history: chatHistory.slice(-4),
+          categories,
+          lastShown: lastShownProducts.map((p, idx) => ({ num: idx + 1, id: p.id, name: p.name, price: p.price })),
+          currentProduct: getOpenProductContext(),
+          settings: { dhakaCharge: s.dhakaCharge || 70, outsideCharge: s.outsideCharge || 130 }
+        })
+      });
+      const j = await res.json();
+      if (j && j.ok && j.result) dec = j.result;
+    } catch (e) {}
+
+    if (!dec) {
+      const matched = findAccurateProducts(query);
+      dec = {
+        reply_bn: matched.length ? `আপনার জন্য ${matched.length}টি পণ্য মেইন পেজে দিয়েছি।` : "এই নামে কোনো পণ্য পাইনি।",
+        action: matched.length ? "SHOW_PRODUCTS" : "NONE",
+        search_keywords: [query],
+        search_label: query
+      };
+    }
+
+    isThinking = false;
+    await executeSingleShotDecision(query, dec);
+  }
+
   function matchWord(haystack, kw) {
     const k = String(kw || "").trim().toLowerCase();
     if (!k) return false;
-    if (/^[a-z0-9-]+$/i.test(k)) {
-      return new RegExp(`\\b${escRegex(k)}`, "i").test(haystack);
-    }
+    if (/^[a-z0-9-]+$/i.test(k)) return new RegExp(`\\b${escRegex(k)}`, "i").test(haystack);
     return haystack.includes(k);
   }
 
@@ -727,7 +729,7 @@
       if (pm) maxPrice = Number(pm[1]);
     }
 
-    const kwSet = new Set([...(aiKeywords || []).map(k => String(k).toLowerCase().trim()).filter(Boolean)]);
+    const kwSet = new Set((aiKeywords || []).map(k => String(k).toLowerCase().trim()).filter(Boolean));
     if (!kwSet.size) rawTokens.forEach(t => kwSet.add(t));
     SYNONYMS.forEach(([triggers, targets]) => {
       if (triggers.some(tr => norm.includes(tr) || kwSet.has(tr))) targets.forEach(tg => kwSet.add(tg));
@@ -745,9 +747,8 @@
 
       if (maxPrice > 0 && price > maxPrice) continue;
 
-      let score = 0;
-      let hitCount = 0;
-      if (pSku && kwArr.some(k => pSku === k)) score += 150;
+      let score = 0, hitCount = 0;
+      if (pSku && kwArr.some(k => pSku === k)) { score += 150; hitCount++; }
 
       for (const kw of kwArr) {
         if (matchWord(pName, kw)) { score += 20; hitCount++; }
@@ -755,12 +756,12 @@
       }
 
       if (score > 0 || (maxPrice > 0 && !kwArr.length && price > 0)) {
-        scored.push({ p, score: score + hitCount * 15 });
+        scored.push({ p, hitCount, score: score + hitCount * 25 });
       }
     }
 
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, 36).map(x => x.p); // সর্বোচ্চ ৩৬টি আসল প্রাসঙ্গিক পণ্য
+    scored.sort((a, b) => (b.hitCount - a.hitCount) || (b.score - a.score));
+    return scored.slice(0, 36).map(x => x.p);
   }
 
   function getOpenProductContext() {
@@ -771,61 +772,62 @@
     return p ? { id: p.id, name: p.name, price: p.price, category: p.category, sizes: p.sizes || "", sku: p.sku || "" } : null;
   }
 
-  async function processCustomerQuery(query, aiKeywords = [], maxPrice = 0) {
-    isThinking = true;
-    setUiState("thinking");
-    setCaption(`আপনি বললেন: "${query}"`);
-
-    const matched = findAccurateProducts(query, aiKeywords, maxPrice);
-    const candidates = matched.slice(0, 15).map(p => ({
-      id: p.id, name: p.name, price: p.price, category: p.category, sizes: p.sizes || "", sku: p.sku || ""
-    }));
-    const categories = (storeData.categories || []).map(c => c.name);
-    const currentProduct = getOpenProductContext();
-    const s = typeof getSettings === "function" ? getSettings() : {};
-
-    let aiDecision = null;
-    try {
-      const res = await fetch("/api/chatbot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          query, history: chatHistory.slice(-6), candidates, categories,
-          lastShown: lastShownProducts.map((p, idx) => ({ num: idx + 1, id: p.id, name: p.name, price: p.price, sizes: p.sizes || "" })),
-          currentProduct, settings: { dhakaCharge: s.dhakaCharge || 70, outsideCharge: s.outsideCharge || 130 }
-        })
-      });
-      const json = await res.json();
-      if (json && json.ok && json.result) aiDecision = json.result;
-    } catch (e) {}
-
-    if (!aiDecision) {
-      aiDecision = {
-        reply_bn: matched.length ? `আপনার জন্য ${matched.length}টি পণ্য মেইন পেজে সাজিয়ে দিয়েছি।` : "দুঃখিত, এই নামে কোনো পণ্য খুঁজে পাইনি। অন্য কোনো পণ্যের নাম বলুন।",
-        action: matched.length ? "SHOW_PRODUCTS" : "NONE",
-        main_ids: matched.map(p => p.id),
-        search_label: query.slice(0, 22)
-      };
-    }
-
-    isThinking = false;
-    await executeAction(query, aiDecision, matched);
-  }
-
-  async function executeAction(userQuery, dec, matched) {
+  async function executeSingleShotDecision(userText, dec) {
     let reply = String(dec.reply_bn || "দেখুন, আপনার সামনে দিয়েছি।");
     const action = String(dec.action || "NONE").toUpperCase();
 
-    if (action === "SHOW_PRODUCTS") {
-      const ids = (Array.isArray(dec.main_ids) && dec.main_ids.length) ? dec.main_ids : matched.map(p => p.id);
-      const validIds = [...new Set(ids)].filter(id => (storeData.products || []).some(p => p.id === id));
-      if (validIds.length > 0) {
-        lastShownProducts = validIds.slice(0, 10).map(id => storeData.products.find(p => p.id === id)).filter(Boolean);
-        showResultsOnMainPage(validIds, dec.search_label || userQuery.slice(0, 22), dec.sort || "");
-      }
-    }
+    const matched = findAccurateProducts(userText, dec.search_keywords || [], Number(dec.max_price) || 0);
 
-    if (action === "TRACK_ORDER") {
+    const resolveTargetProduct = () => {
+      const ord = Number(dec.ordinal || 0);
+      if (ord >= 1 && lastShownProducts[ord - 1]) return lastShownProducts[ord - 1];
+      if (matched.length > 0) return matched[0];
+      const cur = getOpenProductContext();
+      if (cur) return (storeData.products || []).find(x => x.id === cur.id) || null;
+      return lastShownProducts[0] || null;
+    };
+
+    if (action === "SHOW_PRODUCTS") {
+      if (matched.length > 0) {
+        lastShownProducts = matched.slice(0, 10);
+        showResultsOnMainPage(matched.map(p => p.id), dec.search_label || userText.slice(0, 22), dec.sort || "");
+      } else {
+        reply = "দুঃখিত, এই নামে কোনো পণ্য খুঁজে পাইনি। অন্য কোনো পণ্যের নাম বলুন।";
+      }
+    } else if (action === "OPEN_DETAILS") {
+      const tp = resolveTargetProduct();
+      if (tp) {
+        lastActiveProductId = tp.id;
+        if (window.innerWidth <= 768) minimizeShopCard();
+        openDetailsModal(tp.id);
+      } else {
+        reply = "দুঃখিত, কোন পণ্যটির ডিটেইলস খুলবো তা স্পষ্ট নয়—আরেকবার নাম বা নম্বর বলুন।";
+      }
+    } else if (action === "OPEN_ORDER") {
+      const tp = resolveTargetProduct();
+      if (tp) {
+        lastActiveProductId = tp.id;
+        if (window.innerWidth <= 768) minimizeShopCard();
+        openOrderModal(tp.id, dec.size || null);
+        autoFillGeo(dec.district, dec.thana);
+      } else {
+        reply = "অর্ডার করার জন্য আগে পণ্যের নাম বা নম্বর বলুন।";
+      }
+    } else if (action === "ADD_TO_CART") {
+      const tp = resolveTargetProduct();
+      if (tp) {
+        lastActiveProductId = tp.id;
+        addToCart(tp.id, dec.size || "");
+      }
+    } else if (action === "FILTER_CATEGORY" && dec.category) {
+      const vc = (storeData.categories || []).find(c => c.name.toLowerCase() === String(dec.category).toLowerCase());
+      if (vc) {
+        filterByCategory(vc.name);
+        lastShownProducts = (storeData.products || []).filter(p => p.category === vc.name).slice(0, 10);
+      }
+    } else if (action === "RESET_STORE") {
+      resetFilter();
+    } else if (action === "TRACK_ORDER") {
       const info = await fetchLiveOrderVoice(dec.order_id || "");
       if (info) {
         reply = info.spoken;
@@ -837,31 +839,6 @@
         if (window.innerWidth <= 768) minimizeShopCard();
         openTrackSearchModal();
       }
-    }
-
-    const findP = id => (storeData.products || []).find(p => p.id === id) || null;
-    const tp = findP(dec.target_product_id);
-
-    if (action === "OPEN_DETAILS" && tp) {
-      lastActiveProductId = tp.id;
-      if (window.innerWidth <= 768) minimizeShopCard();
-      openDetailsModal(tp.id);
-    } else if (action === "OPEN_ORDER" && tp) {
-      lastActiveProductId = tp.id;
-      if (window.innerWidth <= 768) minimizeShopCard();
-      openOrderModal(tp.id, dec.size || null);
-      autoFillGeo(dec.district, dec.thana);
-    } else if (action === "ADD_TO_CART" && tp) {
-      lastActiveProductId = tp.id;
-      addToCart(tp.id, dec.size || "");
-    } else if (action === "FILTER_CATEGORY" && dec.category) {
-      const vc = (storeData.categories || []).find(c => c.name.toLowerCase() === String(dec.category).toLowerCase());
-      if (vc) {
-        filterByCategory(vc.name);
-        lastShownProducts = (storeData.products || []).filter(p => p.category === vc.name).slice(0, 10);
-      }
-    } else if (action === "RESET_STORE") {
-      resetFilter();
     } else if (action === "OPEN_CART") {
       if (window.innerWidth <= 768) minimizeShopCard();
       openDrawer("cartDrawer");
@@ -873,9 +850,9 @@
       if (wa) window.open(wa, "_blank", "noopener");
     }
 
-    chatHistory.push({ role: "user", text: userQuery });
+    chatHistory.push({ role: "user", text: userText });
     chatHistory.push({ role: "assistant", text: reply });
-    if (chatHistory.length > 10) chatHistory = chatHistory.slice(-8);
+    if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
 
     setCaption(reply);
     speakCuteVoice(reply);
@@ -902,7 +879,7 @@
     try {
       if (oid) {
         const o = await (await fetch(`${FB_URL}/orders/${encodeURIComponent(oid)}.json?t=${Date.now()}`)).json();
-        if (o) return { oid: o.orderId || oid, spoken: `আপনার অর্ডার ${o.orderId || oid} এখন ${o.status || "Pending"} অবস্থায় আছে। বর্তমান লোকেশন: ${o.currentLocation || "প্রসেসিং চলছে"}।` };
+        if (o) return { oid: o.orderId || oid, spoken: `আপনার অর্ডার ${o.orderId || oid} এখন ${o.status || "Pending"} অবস্থায় আছে। অবস্থান: ${o.currentLocation || "প্রসেসিং চলছে"}।` };
       } else if (typeof currentUser !== "undefined" && currentUser && currentUser.phone) {
         const all = (await (await fetch(`${FB_URL}/orders.json?t=${Date.now()}`)).json()) || {};
         const myL = Object.values(all).filter(x => x && x.customerPhone === currentUser.phone);
