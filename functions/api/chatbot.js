@@ -45,19 +45,34 @@ function getKeys(env) {
   };
 }
 
-async function safeReadJson(res) {
-  try {
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-
-async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 4200) {
   const ctrl = new AbortController();
   const tId = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...options, signal: ctrl.signal });
+    const res = await fetch(url, { ...options, signal: ctrl.signal });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    return { ok: res.ok, status: res.status, data };
+  } catch (e) {
+    return { ok: false, status: 0, data: null, error: e.message || "timeout" };
+  } finally {
+    clearTimeout(tId);
+  }
+}
+
+async function fetchBufferWithTimeout(url, options = {}, timeoutMs = 5500) {
+  const ctrl = new AbortController();
+  const tId = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: ctrl.signal });
+    if (!res.ok) return null;
+    return await res.arrayBuffer();
+  } catch {
+    return null;
   } finally {
     clearTimeout(tId);
   }
@@ -74,47 +89,37 @@ async function runDiagnosticTest(env) {
   };
 
   if (geminiKey) {
-    try {
-      const r = await fetchWithTimeout(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
-          body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
-        },
-        4500
-      );
-      const j = await safeReadJson(r);
-      report.textTest = { status: r.status, ok: r.ok, error: j?.error?.message || null };
-    } catch (e) {
-      report.textTest = { ok: false, error: e.message };
-    }
+    const r = await fetchJsonWithTimeout(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
+        body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
+      },
+      4500
+    );
+    report.textTest = { status: r.status, ok: r.ok, error: r.data?.error?.message || r.error || null };
 
-    try {
-      const tr = await fetchWithTimeout(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: "আসসালামু আলাইকুম!" }] }],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } }
-            }
-          })
-        },
-        6500
-      );
-      const tj = await safeReadJson(tr);
-      report.ttsTest = {
-        status: tr.status,
-        ok: tr.ok && !!tj?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data,
-        error: tj?.error?.message || null
-      };
-    } catch (e) {
-      report.ttsTest = { ok: false, error: e.message };
-    }
+    const tr = await fetchJsonWithTimeout(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: "আসসালামু আলাইকুম!" }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } }
+          }
+        })
+      },
+      6000
+    );
+    report.ttsTest = {
+      status: tr.status,
+      ok: tr.ok && !!tr.data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data,
+      error: tr.data?.error?.message || tr.error || null
+    };
   }
 
   return jsonResp(report, 200);
@@ -149,33 +154,35 @@ export async function onRequestPost(context) {
     return jsonResp({ ok: false, error: "Empty query" }, 400);
   }
 
-  const systemPrompt = `You are Chitra (চিত্রা), fast, warm female AI shopping assistant & live website operator for "CHITRO MART BD" (Bangladesh).
-Store: Dhaka/Gazipur/Narayanganj delivery ৳${settings.dhakaCharge || 70} (24-48h), outside ৳${settings.outsideCharge || 130} (48-72h). Payment: COD, bKash, Nagad.
+  const systemPrompt = `You are Chitra (চিত্রা), fast, helpful female AI shopping assistant & live website operator for "CHITRO MART BD" (Bangladesh).
+Store Info: Dhaka/Gazipur/Narayanganj delivery ৳${settings.dhakaCharge || 70} (24-48h), outside ৳${settings.outsideCharge || 130} (48-72h). Payment: COD, bKash, Nagad.
 Categories: ${categories.join(", ")}
-Page: ${JSON.stringify(pageState)}
-UI Buttons (idx|label|context):
+Page State: ${JSON.stringify(pageState)}
+Visible UI Buttons (idx|label|context):
 ${uiElements.join("\n")}
-UI Inputs (idx|tag|label|val|options):
+Visible Inputs (idx|tag|label|val|options):
 ${uiInputs.join("\n")}
-${lastShown.length ? `Shown: ${lastShown.map((x) => `#${x.num}:${x.name}(৳${x.price})`).join(", ")}` : ""}
+${lastShown.length ? `Shown Cards: ${lastShown.map((x) => `#${x.num}:${x.name}(৳${x.price})`).join(", ")}` : ""}
 Catalog (id|name|price|cat):
 ${catalog.join("\n")}
 
-TOOLS for "steps":
-- {"type":"click","index":NUM} -> click any button/link/icon/size/banner in UI Buttons.
-- {"type":"fill","index":NUM,"value":"STR"} -> fill input or select dropdown in UI Inputs.
-- {"type":"scroll","dir":"down"|"up"|"top"|"bottom"} -> scroll page/modal.
-- {"type":"show_products","ids":["ID"],"label":"BN_LABEL","sort":"low"|"high"|"newest"|""} -> show matching products on main page.
+STEP TOOLS:
+- {"type":"click","index":NUM,"label":"BUTTON_NAME"} -> Click any button/link/category/banner/icon from Visible UI Buttons.
+- {"type":"fill","index":NUM,"value":"STR"} -> Type into an input/search box or select dropdown.
+- {"type":"scroll","dir":"down"|"up"|"top"|"bottom"} -> Scroll page or modal.
+- {"type":"show_products","ids":["ID"],"search_term":"KEYWORD","label":"BN_LABEL","sort":"low"|"high"|"newest"|""} -> Show matching products on page. Put a concise English/Bengali search_term (e.g. "watch", "hoodie", "mask", "router").
 - {"type":"open_details","id":"ID"} | {"type":"open_order","id":"ID","size":""} | {"type":"add_to_cart","id":"ID","size":""}
 - {"type":"filter_category","category":"NAME"} | {"type":"reset_store"} | {"type":"close_modal"} | {"type":"track_order","order_id":""} | {"type":"open_whatsapp"}
 
-RULES:
-1. Voice comes from Google bn-BD SpeechRecognition, which sometimes converts English/Bengali phonetically (e.g. "ওয়াইফাই লাইট"->"WiFi Router", "শপ না"->"Shop Now", "অর্ডার না"->"Order Now"). Match both Primary & Alternative transcripts against Catalog & UI Buttons.
-2. Reply in crisp natural spoken Bengali (5-12 words max, NO *, #, emojis, URLs).
-3. Never tell customer to click/scroll manually—execute via "steps"!
-4. Output ONLY JSON: {"reply_bn":"","steps":[]}`;
+STRICT TRUTHFULNESS & BANGLISH RULES:
+1. Understand Bengali, Banglish ("amak kicu watch dekhaw", "laiv chat", "niche jao", "ordar nao"), and English.
+2. NEVER lie or hallucinate! If a requested product (e.g. "butterfly watch") is NOT in Catalog, DO NOT open another random product—say politely in Bengali that this item is not in stock right now and return steps: [].
+3. Only state the EXACT product name from Catalog in "reply_bn" when opening or showing a product.
+4. Never tell customer to click/scroll manually—execute via "steps"!
+5. Reply in 1 short warm spoken Bengali sentence (5-14 words, NO *, #, emojis, URLs).
+Output ONLY JSON: {"reply_bn":"","steps":[]}`;
 
-  const altText = altQueries.length ? ` (Alternatives: ${JSON.stringify(altQueries)})` : "";
+  const altText = altQueries.length ? ` (Alt: ${JSON.stringify(altQueries)})` : "";
   const userMessage = `Customer said: "${query}"${altText}`;
   const errors = [];
 
@@ -188,84 +195,68 @@ RULES:
     contents.push({ role: "user", parts: [{ text: userMessage }] });
 
     for (const mdl of gModels) {
-      try {
-        const generationConfig = {
-          maxOutputTokens: 200,
-          responseMimeType: "application/json",
-          thinkingConfig: {
-            thinkingLevel: mdl === "gemini-3.5-flash-lite" ? "minimal" : "LOW"
-          }
-        };
-        if (mdl !== "gemini-3.5-flash-lite") {
-          generationConfig.temperature = 0.15;
+      const generationConfig = {
+        maxOutputTokens: 220,
+        responseMimeType: "application/json",
+        thinkingConfig: {
+          thinkingLevel: mdl === "gemini-3.5-flash-lite" ? "minimal" : "LOW"
         }
+      };
+      if (mdl !== "gemini-3.5-flash-lite") generationConfig.temperature = 0.15;
 
-        const res = await fetchWithTimeout(
-          `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: systemPrompt }] },
-              contents,
-              generationConfig
-            })
-          },
-          3800
-        );
-        const j = await safeReadJson(res);
-        const raw = j?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (res.ok && raw) {
-          const parsed = safeJsonParse(raw);
-          if (parsed && typeof parsed.reply_bn === "string") {
-            return jsonResp({ ok: true, result: parsed, provider: mdl }, 200);
-          }
+      const r = await fetchJsonWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents,
+            generationConfig
+          })
+        },
+        3600
+      );
+
+      const raw = r.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (r.ok && raw) {
+        const parsed = safeJsonParse(raw);
+        if (parsed && typeof parsed.reply_bn === "string") {
+          return jsonResp({ ok: true, result: parsed, provider: mdl }, 200);
         }
-        errors.push(`${mdl}:${res.status}`);
-      } catch (e) {
-        errors.push(`${mdl}:${e.message}`);
       }
+      errors.push(`${mdl}:${r.status || r.error}`);
     }
   }
 
   if (groqKey) {
-    try {
-      const parsed = await callOpenAiCompat(
-        "https://api.groq.com/openai/v1/chat/completions",
-        groqKey,
-        "openai/gpt-oss-20b",
-        systemPrompt,
-        history,
-        userMessage,
-        true
-      );
-      if (parsed && typeof parsed.reply_bn === "string") {
-        return jsonResp({ ok: true, result: parsed, provider: "groq" }, 200);
-      }
-      errors.push("groq:invalid_response");
-    } catch (e) {
-      errors.push(`groq:${e.message}`);
+    const parsed = await callOpenAiCompat(
+      "https://api.groq.com/openai/v1/chat/completions",
+      groqKey,
+      "openai/gpt-oss-20b",
+      systemPrompt,
+      history,
+      userMessage
+    );
+    if (parsed && typeof parsed.reply_bn === "string") {
+      return jsonResp({ ok: true, result: parsed, provider: "groq" }, 200);
     }
+    errors.push("groq:failed");
   }
 
   if (orKey) {
-    try {
-      const parsed = await callOpenAiCompat(
-        "https://openrouter.ai/api/v1/chat/completions",
-        orKey,
-        "google/gemini-3.5-flash-lite",
-        systemPrompt,
-        history,
-        userMessage,
-        true
-      );
-      if (parsed && typeof parsed.reply_bn === "string") {
-        return jsonResp({ ok: true, result: parsed, provider: "openrouter" }, 200);
-      }
-      errors.push("openrouter:invalid_response");
-    } catch (e) {
-      errors.push(`openrouter:${e.message}`);
+    const parsed = await callOpenAiCompat(
+      "https://openrouter.ai/api/v1/chat/completions",
+      orKey,
+      "google/gemini-3.5-flash-lite",
+      systemPrompt,
+      history,
+      userMessage
+    );
+    if (parsed && typeof parsed.reply_bn === "string") {
+      return jsonResp({ ok: true, result: parsed, provider: "openrouter" }, 200);
     }
+    errors.push("openrouter:failed");
   }
 
   return jsonResp({ ok: false, noKey: false, error: "AI providers failed", details: errors }, 502);
@@ -289,96 +280,85 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
   const { geminiKey } = getKeys(env);
   if (geminiKey) {
     for (const mdl of ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]) {
-      try {
-        const res = await fetchWithTimeout(
-          `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    {
-                      text: cleanText,
-                      speechMetadata: { style: "Warm, cheerful, natural Bangladeshi Bengali female tone" }
-                    }
-                  ]
-                }
-              ],
-              generationConfig: {
-                responseModalities: ["AUDIO"],
-                speechConfig: {
-                  voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } }
-                }
+      const r = await fetchJsonWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: cleanText,
+                    speechMetadata: { style: "Warm, cheerful, natural Bangladeshi Bengali female tone" }
+                  }
+                ]
               }
-            })
-          },
-          6500
-        );
-
-        const j = await safeReadJson(res);
-        const inline = j?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-        if (res.ok && inline?.data) {
-          const bytes = base64ToBytes(inline.data);
-          const mime = String(inline.mimeType || "").toLowerCase();
-          const isMp3 = mime.includes("mpeg") || mime.includes("mp3");
-          const isWav = mime.includes("wav") || hasRiffHeader(bytes);
-          const outBytes =
-            isMp3 || isWav
-              ? bytes
-              : pcmToWav(bytes, Number((mime.match(/rate=(\d+)/) || [])[1]) || 24000);
-          const outType = isMp3 ? "audio/mpeg" : "audio/wav";
-
-          const resp = new Response(outBytes, {
-            headers: {
-              ...CORS_HEADERS,
-              "Content-Type": outType,
-              "Cache-Control": "public, max-age=86400",
-              "X-Voice-Engine": mdl
+            ],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } }
+              }
             }
-          });
-          context.waitUntil(cache.put(cacheKey, resp.clone()));
-          return resp;
-        }
-      } catch {}
+          })
+        },
+        6000
+      );
+
+      const inline = r.data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (r.ok && inline?.data) {
+        const bytes = base64ToBytes(inline.data);
+        const mime = String(inline.mimeType || "").toLowerCase();
+        const isMp3 = mime.includes("mpeg") || mime.includes("mp3");
+        const isWav = mime.includes("wav") || hasRiffHeader(bytes);
+        const outBytes =
+          isMp3 || isWav
+            ? bytes
+            : pcmToWav(bytes, Number((mime.match(/rate=(\d+)/) || [])[1]) || 24000);
+        const outType = isMp3 ? "audio/mpeg" : "audio/wav";
+
+        const resp = new Response(outBytes, {
+          headers: {
+            ...CORS_HEADERS,
+            "Content-Type": outType,
+            "Cache-Control": "public, max-age=86400",
+            "X-Voice-Engine": mdl
+          }
+        });
+        context.waitUntil(cache.put(cacheKey, resp.clone()));
+        return resp;
+      }
     }
   }
 
-  try {
-    const gUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=bn&q=${encodeURIComponent(
-      cleanText.slice(0, 180)
-    )}`;
-    const gRes = await fetchWithTimeout(
-      gUrl,
-      { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://translate.google.com/" } },
-      4500
-    );
-    if (gRes.ok) {
-      const resp = new Response(await gRes.arrayBuffer(), {
-        headers: {
-          ...CORS_HEADERS,
-          "Content-Type": "audio/mpeg",
-          "Cache-Control": "public, max-age=86400",
-          "X-Voice-Engine": "google-translate-fallback"
-        }
-      });
-      context.waitUntil(cache.put(cacheKey, resp.clone()));
-      return resp;
-    }
-  } catch {}
+  const gUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=bn&q=${encodeURIComponent(
+    cleanText.slice(0, 180)
+  )}`;
+  const gBuf = await fetchBufferWithTimeout(
+    gUrl,
+    { headers: { "User-Agent": "Mozilla/5.0", Referer: "https://translate.google.com/" } },
+    4500
+  );
+  if (gBuf) {
+    const resp = new Response(gBuf, {
+      headers: {
+        ...CORS_HEADERS,
+        "Content-Type": "audio/mpeg",
+        "Cache-Control": "public, max-age=86400",
+        "X-Voice-Engine": "google-translate-fallback"
+      }
+    });
+    context.waitUntil(cache.put(cacheKey, resp.clone()));
+    return resp;
+  }
 
   return new Response("TTS unavailable", { status: 502, headers: CORS_HEADERS });
 }
 
 function hasRiffHeader(bytes) {
-  return (
-    bytes.length >= 4 &&
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46
-  );
+  return bytes.length >= 4 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
 }
 
 function base64ToBytes(b64) {
@@ -391,9 +371,7 @@ function base64ToBytes(b64) {
 function pcmToWav(pcmBytes, sampleRate = 24000) {
   const header = new ArrayBuffer(44);
   const view = new DataView(header);
-  const ws = (o, s) => {
-    for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i));
-  };
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
   ws(0, "RIFF");
   view.setUint32(4, 36 + pcmBytes.length, true);
   ws(8, "WAVE");
@@ -413,7 +391,7 @@ function pcmToWav(pcmBytes, sampleRate = 24000) {
   return wav;
 }
 
-async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg, jsonMode = false) {
+async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg) {
   const messages = [
     { role: "system", content: sysPrompt },
     ...history.slice(-3).map((h) => ({
@@ -422,30 +400,22 @@ async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg, js
     })),
     { role: "user", content: userMsg }
   ];
-  const payload = { model, temperature: 0.15, messages };
-  if (jsonMode) payload.response_format = { type: "json_object" };
-
-  const res = await fetchWithTimeout(
+  const r = await fetchJsonWithTimeout(
     url,
     {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ model, temperature: 0.15, messages, response_format: { type: "json_object" } })
     },
-    4500
+    4200
   );
-  const j = await safeReadJson(res);
-  const raw = j?.choices?.[0]?.message?.content;
-  return res.ok && raw ? safeJsonParse(raw) : null;
+  const raw = r.data?.choices?.[0]?.message?.content;
+  return r.ok && raw ? safeJsonParse(raw) : null;
 }
 
 function safeJsonParse(txt) {
   try {
-    const s = String(txt || "")
-      .trim()
-      .replace(/^```json\s*/i, "")
-      .replace(/```$/i, "")
-      .trim();
+    const s = String(txt || "").trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
     const m = s.match(/\{[\s\S]*\}/);
     return JSON.parse(m ? m[0] : s);
   } catch {
