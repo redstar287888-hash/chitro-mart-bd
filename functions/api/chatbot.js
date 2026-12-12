@@ -2,7 +2,6 @@ export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
 
-  // ডায়াগনস্টিক টেস্ট: আপনার API Key ঠিকমতো পাচ্ছে কি না তা দেখতে /api/chatbot?debug=1 খুলুন
   if (url.searchParams.get("debug") === "1") {
     return runDiagnosticTest(env);
   }
@@ -24,14 +23,7 @@ function getKeys(env) {
 
 async function runDiagnosticTest(env) {
   const { geminiKey, groqKey, orKey } = getKeys(env);
-  const report = {
-    hasGeminiKey: !!geminiKey,
-    hasGroqKey: !!groqKey,
-    hasOpenRouterKey: !!orKey,
-    textTest: null,
-    ttsTest: null
-  };
-
+  const report = { hasGeminiKey: !!geminiKey, hasGroqKey: !!groqKey, hasOpenRouterKey: !!orKey, textTest: null, ttsTest: null };
   if (geminiKey) {
     try {
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
@@ -41,47 +33,32 @@ async function runDiagnosticTest(env) {
       });
       const j = await r.json();
       report.textTest = { status: r.status, ok: r.ok, error: j?.error?.message || null };
-    } catch (e) {
-      report.textTest = { ok: false, error: e.message };
-    }
-
+    } catch (e) { report.textTest = { ok: false, error: e.message }; }
     try {
       const tr = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
         body: JSON.stringify({
           contents: [{ parts: [{ text: "আসসালামু আলাইকুম!" }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } }
-          }
+          generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } } }
         })
       });
       const tj = await tr.json();
-      report.ttsTest = {
-        status: tr.status,
-        ok: tr.ok && !!tj?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data,
-        error: tj?.error?.message || null
-      };
-    } catch (e) {
-      report.ttsTest = { ok: false, error: e.message };
-    }
+      report.ttsTest = { status: tr.status, ok: tr.ok && !!tj?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data, error: tj?.error?.message || null };
+    } catch (e) { report.ttsTest = { ok: false, error: e.message }; }
   }
   return jsonResp(report, 200);
 }
 
 export async function onRequestPost(context) {
   const { request, env } = context;
-
   let body;
-  try {
-    body = await request.json();
-  } catch (e) {
-    return jsonResp({ ok: false, error: "Invalid JSON" }, 400);
-  }
+  try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, error: "Invalid JSON" }, 400); }
 
   const {
     query = "",
+    audioBase64 = "",
+    audioMime = "",
     history = [],
     candidates = [],
     categories = [],
@@ -90,48 +67,81 @@ export async function onRequestPost(context) {
     settings = {}
   } = body;
 
-  if (!String(query).trim()) {
-    return jsonResp({ ok: false, error: "Empty query" }, 400);
+  const { geminiKey, groqKey, orKey } = getKeys(env);
+  if (!geminiKey && !groqKey && !orKey) return jsonResp({ ok: false, noKey: true }, 200);
+
+  // ১. কাস্টমারের আসল অডিও শুনে নির্ভুলভাবে বাংলা ও ইংরেজি শব্দ বোঝা
+  if (audioBase64 && geminiKey) {
+    const cleanMime = String(audioMime || "audio/webm").split(";")[0].trim();
+    const audioPrompt = `Listen carefully to the Bangladeshi customer speaking in Bengali, Banglish, or English while shopping on "CHITRO MART BD".
+Store Categories: ${JSON.stringify(categories)}
+${currentProduct ? `Currently viewing: ${currentProduct.name}` : ""}
+${lastShown.length ? `Recently shown: ${lastShown.map(x => `#${x.num} ${x.name}`).join(", ")}` : ""}
+
+Rules:
+1. Transcribe EXACTLY what the customer said into "heard_text" (Bengali or English). NEVER invent unrelated words like "দুবাই" unless they actually said Dubai!
+2. Extract 1 to 4 accurate English/Bengali product search keywords into "search_keywords" (e.g. ঘড়ি -> ["watch","smart watch"]; আল্ট্রা ঘড়ি -> ["ultra","watch"]; ব্লুটুথ -> ["bluetooth","earbuds","headphone","wireless"]; হুডি -> ["hoodie","jacket"]; আবায়া/বোরকা -> ["abaya","borka"]; কাতুয়া -> ["katua"]; প্যান্ট -> ["pant"]).
+3. If a budget/price limit is mentioned (e.g. "৫০০ টাকার নিচে"), put integer in "max_price", else 0.
+4. If the audio is silent, breathing, or unintelligible noise, set "unclear": true.
+Output ONLY valid JSON:
+{"heard_text":"","search_keywords":[],"max_price":0,"unclear":false}`;
+
+    const audioModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"];
+    for (const mdl of audioModels) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: audioPrompt }, { inline_data: { mime_type: cleanMime, data: audioBase64 } }] }],
+            generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
+          })
+        });
+        const j = await res.json();
+        const raw = j?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (res.ok && raw) {
+          const parsed = safeJsonParse(raw);
+          if (parsed) return jsonResp({ ok: true, step: "transcribe", data: parsed, provider: mdl }, 200);
+        }
+      } catch (e) {}
+    }
+    return jsonResp({ ok: false, error: "Audio failed" }, 200);
   }
 
-  const systemPrompt = `You are Chitra (চিত্রা), a sweet, cheerful, intelligent Bangladeshi female AI shopping assistant for "CHITRO MART BD".
+  if (!String(query).trim()) return jsonResp({ ok: false, error: "Empty query" }, 400);
+
+  // ২. স্মার্ট ডিসিশন ও অ্যাকশন তৈরি
+  const systemPrompt = `You are Chitra (চিত্রা), the sweet, polite, smart Bangladeshi female shop assistant of "CHITRO MART BD".
 Store Info:
-- Inside Dhaka (Dhaka, Gazipur, Narayanganj) delivery: ৳${settings.dhakaCharge || 70} (24-48h). Outside Dhaka (64 districts): ৳${settings.outsideCharge || 130} (48-72h).
+- Dhaka, Gazipur, Narayanganj delivery: ৳${settings.dhakaCharge || 70} (24-48h). Rest of 64 districts: ৳${settings.outsideCharge || 130} (48-72h).
 - Payment: Cash on Delivery (COD), bKash, Nagad.
-- Available Categories: ${JSON.stringify(categories)}
+- Categories: ${JSON.stringify(categories)}
 ${currentProduct ? `- Currently open Product Details: ${JSON.stringify(currentProduct)}` : ""}
-${lastShown.length ? `- Previously shown products (#1, #2...): ${JSON.stringify(lastShown)}` : ""}
+${lastShown.length ? `- Products currently visible (#1, #2...): ${JSON.stringify(lastShown)}` : ""}
 - Top matching real store products: ${JSON.stringify(candidates)}
 
-STRICT RULES:
-1. Reply in natural, friendly, spoken Bengali (1 to 2 short sentences max, since it is spoken aloud!). Never use *, #, emojis, or URLs in reply_bn.
-2. If user greets / says salam, greet back warmly ("ওয়ালাইকুমুস সালাম!" / "আসসালামু আলাইকুম!").
-3. Pick the exact right "action":
-   - "SHOW_PRODUCTS": User searches/asks to see products (e.g. "আমাকে ঘড়ি দেখাও", "৫০০ টাকার নিচে হুডি দেখাও", "সবচেয়ে কম দামের হেডফোন দেখাও"). Set "product_ids" to 1-4 best matching IDs from candidates ONLY, set "show_on_main": true, "sort" ("low" | "high" | ""), and "search_label" (short Bengali label like "ঘড়ি").
-   - "OPEN_DETAILS": User asks for details/specs/photos of a specific item (e.g. "প্রথমটার ডিটেইলস দেখাও", "২ নম্বরটা খোলো", "এটার বিস্তারিত বলো"). Set "target_product_id".
-   - "OPEN_ORDER": User wants to buy/order a product (e.g. "এটা অর্ডার করবো", "২ নম্বরটার L সাইজ অর্ডার করো"). Set "target_product_id", optional "size", optional "district", optional "thana".
-   - "ADD_TO_CART": User wants to add an item to cart. Set "target_product_id" and optional "size".
-   - "FILTER_CATEGORY": User specifically asks to browse a full category from Available Categories. Set "category" to exact category name.
-   - "RESET_STORE": User says "সব প্রোডাক্ট দেখাও", "হোমে যাও", "ফিল্টার সরাও".
-   - "TRACK_ORDER": User asks where their order is or gives an Order ID ("CM-..."). Set "order_id" if given.
-   - "OPEN_CART": Open cart drawer.
-   - "OPEN_WISHLIST": Open wishlist drawer.
-   - "OPEN_WHATSAPP": Open WhatsApp support.
-   - "NONE": Delivery/payment/general advice or politely saying no match found.
+RULES:
+1. Reply in warm, natural, short spoken Bengali (1-2 crisp sentences max, no *, #, emojis, or links).
+2. If customer says salam/hello, reply warmly ("ওয়ালাইকুমুস সালাম!" / "আসসালামু আলাইকুম!").
+3. Choose the exact right "action":
+   - "SHOW_PRODUCTS": Customer wants to see/search products. Set "main_ids" to ALL genuinely relevant IDs from candidates (do NOT include unrelated items!), "search_label" (short Bengali label), and "sort" ("low" | "high" | "").
+   - "OPEN_DETAILS": Customer asks for details/photos of a specific product (#1, #2, or name). Set "target_product_id".
+   - "OPEN_ORDER": Customer wants to buy/order a product. Set "target_product_id", optional "size", optional "district", optional "thana".
+   - "ADD_TO_CART": Add product to cart. Set "target_product_id" and optional "size".
+   - "FILTER_CATEGORY": Browse a full category from Categories. Set "category" to exact name.
+   - "RESET_STORE": Customer says "সব প্রোডাক্ট দেখাও" or "হোমে যাও".
+   - "TRACK_ORDER": Customer asks where their order is or gives Order ID ("CM-..."). Set "order_id" if spoken.
+   - "OPEN_CART" | "OPEN_WISHLIST" | "OPEN_WHATSAPP" | "NONE".
 4. NEVER invent product_ids! Use ONLY exact "id" values from candidates, lastShown, or currentProduct.
-5. Output ONLY valid JSON:
-{"reply_bn":"...","action":"...","product_ids":[],"show_on_main":true,"search_label":"","sort":"","target_product_id":"","size":"","district":"","thana":"","category":"","order_id":""}`;
+5. Output ONLY raw JSON:
+{"reply_bn":"","action":"NONE","main_ids":[],"search_label":"","sort":"","target_product_id":"","size":"","district":"","thana":"","category":"","order_id":""}`;
 
   const userMessage = `Customer said: "${query}"`;
-  const { geminiKey, groqKey, orKey } = getKeys(env);
 
   if (geminiKey) {
-    const gModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+    const gModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"];
     const contents = [
-      ...history.slice(-6).map(h => ({
-        role: h.role === "assistant" ? "model" : "user",
-        parts: [{ text: String(h.text || "") }]
-      })),
+      ...history.slice(-6).map(h => ({ role: h.role === "assistant" ? "model" : "user", parts: [{ text: String(h.text || "") }] })),
       { role: "user", parts: [{ text: userMessage }] }
     ];
     for (const mdl of gModels) {
@@ -156,8 +166,7 @@ STRICT RULES:
   }
 
   if (groqKey) {
-    const grModels = ["openai/gpt-oss-20b", "meta-llama/llama-4-scout-17b-16e-instruct"];
-    for (const mdl of grModels) {
+    for (const mdl of ["openai/gpt-oss-20b", "meta-llama/llama-4-scout-17b-16e-instruct"]) {
       try {
         const parsed = await callOpenAiCompat("https://api.groq.com/openai/v1/chat/completions", groqKey, mdl, systemPrompt, history, userMessage);
         if (parsed) return jsonResp({ ok: true, result: parsed, provider: mdl }, 200);
@@ -186,22 +195,14 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
 
   const { geminiKey } = getKeys(env);
   if (geminiKey) {
-    const ttsModels = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"];
-    for (const mdl of ttsModels) {
+    for (const mdl of ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"]) {
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "X-goog-api-key": geminiKey },
           body: JSON.stringify({
             contents: [{ parts: [{ text: cleanText }] }],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: "Leda" }
-                }
-              }
-            }
+            generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } } }
           })
         });
         const j = await res.json();
@@ -209,24 +210,9 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
         if (res.ok && inline && inline.data) {
           const bytes = base64ToBytes(inline.data);
           const mime = String(inline.mimeType || "").toLowerCase();
-          let outBytes = bytes;
-          let outType = "audio/wav";
-
-          if (mime.includes("mpeg") || mime.includes("mp3")) outType = "audio/mpeg";
-          else if (mime.includes("wav")) outType = "audio/wav";
-          else {
-            const rateMatch = mime.match(/rate=(\d+)/);
-            const rate = rateMatch ? Number(rateMatch[1]) : 24000;
-            outBytes = pcmToWav(bytes, rate);
-          }
-
-          const resp = new Response(outBytes, {
-            headers: {
-              "Content-Type": outType,
-              "Cache-Control": "public, max-age=86400",
-              "X-Voice-Engine": mdl
-            }
-          });
+          const outBytes = (mime.includes("mpeg") || mime.includes("mp3") || mime.includes("wav")) ? bytes : pcmToWav(bytes, Number((mime.match(/rate=(\d+)/) || [])[1]) || 24000);
+          const outType = mime.includes("mpeg") || mime.includes("mp3") ? "audio/mpeg" : "audio/wav";
+          const resp = new Response(outBytes, { headers: { "Content-Type": outType, "Cache-Control": "public, max-age=86400", "X-Voice-Engine": mdl } });
           context.waitUntil(cache.put(cacheKey, resp.clone()));
           return resp;
         }
@@ -234,25 +220,11 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
     }
   }
 
-  // ফ্রি ব্যাকআপ বাংলা মেয়েদের ভয়েস (MP3)
   try {
-    const chunk = cleanText.slice(0, 190);
-    const gUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=bn&q=${encodeURIComponent(chunk)}`;
-    const gRes = await fetch(gUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
-        "Referer": "https://translate.google.com/"
-      }
-    });
+    const gUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=bn&q=${encodeURIComponent(cleanText.slice(0, 190))}`;
+    const gRes = await fetch(gUrl, { headers: { "User-Agent": "Mozilla/5.0", "Referer": "https://translate.google.com/" } });
     if (gRes.ok) {
-      const mp3Buf = await gRes.arrayBuffer();
-      const resp = new Response(mp3Buf, {
-        headers: {
-          "Content-Type": "audio/mpeg",
-          "Cache-Control": "public, max-age=86400",
-          "X-Voice-Engine": "bn-female-mp3"
-        }
-      });
+      const resp = new Response(await gRes.arrayBuffer(), { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=86400" } });
       context.waitUntil(cache.put(cacheKey, resp.clone()));
       return resp;
     }
@@ -262,32 +234,21 @@ async function handleGirlVoiceTts(request, env, rawText, context) {
 }
 
 function base64ToBytes(b64) {
-  const bin = atob(b64);
-  const arr = new Uint8Array(bin.length);
+  const bin = atob(b64), arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return arr;
 }
 
 function pcmToWav(pcmBytes, sampleRate = 24000) {
-  const header = new ArrayBuffer(44);
-  const view = new DataView(header);
-  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
-  writeStr(0, "RIFF");
-  view.setUint32(4, 36 + pcmBytes.length, true);
-  writeStr(8, "WAVE");
-  writeStr(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, "data");
-  view.setUint32(40, pcmBytes.length, true);
+  const header = new ArrayBuffer(44), view = new DataView(header);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, "RIFF"); view.setUint32(4, 36 + pcmBytes.length, true); ws(8, "WAVE"); ws(12, "fmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  ws(36, "data"); view.setUint32(40, pcmBytes.length, true);
   const wav = new Uint8Array(44 + pcmBytes.length);
-  wav.set(new Uint8Array(header), 0);
-  wav.set(pcmBytes, 44);
+  wav.set(new Uint8Array(header), 0); wav.set(pcmBytes, 44);
   return wav;
 }
 
@@ -297,11 +258,7 @@ async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg) {
     ...history.slice(-6).map(h => ({ role: h.role === "assistant" ? "assistant" : "user", content: String(h.text || "") })),
     { role: "user", content: userMsg }
   ];
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
-    body: JSON.stringify({ model, temperature: 0.25, messages })
-  });
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` }, body: JSON.stringify({ model, temperature: 0.2, messages }) });
   const j = await res.json();
   const raw = j?.choices?.[0]?.message?.content;
   return (res.ok && raw) ? safeJsonParse(raw) : null;
@@ -309,17 +266,12 @@ async function callOpenAiCompat(url, key, model, sysPrompt, history, userMsg) {
 
 function safeJsonParse(txt) {
   try {
-    let s = String(txt || "").trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const s = String(txt || "").trim().replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
     const m = s.match(/\{[\s\S]*\}/);
     return JSON.parse(m ? m[0] : s);
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
 }
 
 function jsonResp(obj, status = 200) {
-  return new Response(JSON.stringify(obj), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-  });
+  return new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 }
