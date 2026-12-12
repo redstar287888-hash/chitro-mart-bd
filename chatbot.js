@@ -238,15 +238,24 @@
   chitraAudio.preload = "auto";
 
   let isCallActive = false, isSpeaking = false, isListening = false, isThinking = false;
-  let callSec = 0, callTimerId = null, speakWatchdog = null;
+  let callSec = 0, callTimerId = null, loadWatchdog = null, speakWatchdog = null;
   let recInstance = null;
   let silenceTimer = null;
   let currentAccumulatedSpeech = "";
+  let lastInterimSpeech = "";
   let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
 
   let lastBotSpokenText = "";
   let speakEndTime = 0;
   let listenScheduleTimer = null;
+
+  function getProductsSafe() {
+    return (typeof storeData !== "undefined" && Array.isArray(storeData.products)) ? storeData.products : [];
+  }
+
+  function getCategoriesSafe() {
+    return (typeof storeData !== "undefined" && Array.isArray(storeData.categories)) ? storeData.categories : [];
+  }
 
   function hookMainStoreRenderer() {
     if (window.__CM_AI_RENDER_HOOKED__ || typeof window.renderProducts !== "function") return;
@@ -291,13 +300,22 @@
 
   function removeAiMainBanner() { document.getElementById("cmAiMainBanner")?.remove(); }
 
+  function normalizeSortMode(s) {
+    const v = String(s || "").toLowerCase();
+    if (v === "low" || v === "price_asc") return "low";
+    if (v === "high" || v === "price_desc") return "high";
+    if (v === "newest") return "newest";
+    return "";
+  }
+
   function showResultsOnMainPage(ids, label, sortMode = "") {
     if (!ids || !ids.length) return;
     hookMainStoreRenderer();
     aiMainFilter = { ids, label };
+    const normSort = normalizeSortMode(sortMode);
     const sortEl = document.getElementById("sortSelect");
-    if (sortEl && (sortMode === "low" || sortMode === "high" || sortMode === "newest")) sortEl.value = sortMode;
-    window.renderProducts();
+    if (sortEl && normSort) sortEl.value = normSort;
+    if (typeof window.renderProducts === "function") window.renderProducts();
     document.getElementById("products-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -374,7 +392,7 @@
     document.getElementById("cmGoBubbleClose").onclick = (e) => { e.stopPropagation(); document.getElementById("cmGoBubble").style.display = "none"; };
     document.getElementById("cmGoCloseX").onclick = minimizeShopCard;
     document.getElementById("cmGoMiniOpen").onclick = expandShopCard;
-    document.getElementById("cmBtnEndCall").onclick = endShopCall;
+    document.getElementById("cmGoBtnEnd").onclick = endShopCall; // ফিক্স: আগে ভুল করে cmBtnEndCall ছিল
     window.__cmEndFastCall = endShopCall;
 
     document.getElementById("cmGoToggleType").onclick = () => {
@@ -393,11 +411,13 @@
     document.getElementById("cmGoBtnTalk").onclick = () => {
       if (isSpeaking) {
         stopAudioPlayback();
+        speakEndTime = Date.now();
         scheduleNextListening(200);
-      } else if (isListening && currentAccumulatedSpeech.trim()) {
+      } else if (isListening && (currentAccumulatedSpeech + lastInterimSpeech).trim()) {
         clearTimeout(silenceTimer);
-        const finalTxt = currentAccumulatedSpeech.trim();
+        const finalTxt = (currentAccumulatedSpeech + lastInterimSpeech).trim();
         currentAccumulatedSpeech = "";
+        lastInterimSpeech = "";
         stopListening(true);
         processCustomerQueryInstant(finalTxt);
       } else if (!isThinking) {
@@ -437,6 +457,7 @@
 
   function endShopCall() {
     isCallActive = false;
+    isThinking = false;
     clearInterval(callTimerId);
     clearTimeout(silenceTimer);
     clearTimeout(listenScheduleTimer);
@@ -496,8 +517,16 @@
 
   function stopAudioPlayback() {
     isSpeaking = false;
+    clearTimeout(loadWatchdog);
     clearTimeout(speakWatchdog);
-    try { chitraAudio.pause(); chitraAudio.currentTime = 0; } catch (e) {}
+    chitraAudio.onplaying = null;
+    chitraAudio.onended = null;
+    chitraAudio.onerror = null;
+    try {
+      chitraAudio.pause();
+      chitraAudio.removeAttribute("src");
+      chitraAudio.load();
+    } catch (e) {}
   }
 
   function speakCuteVoice(text) {
@@ -516,8 +545,7 @@
 
     const done = () => {
       if (!isSpeaking) return;
-      isSpeaking = false;
-      clearTimeout(speakWatchdog);
+      stopAudioPlayback();
       speakEndTime = Date.now();
       setUiState("cooldown");
 
@@ -526,12 +554,23 @@
       }
     };
 
+    chitraAudio.onplaying = () => {
+      clearTimeout(loadWatchdog);
+      clearTimeout(speakWatchdog);
+      const durMs = (Number.isFinite(chitraAudio.duration) && chitraAudio.duration > 0)
+        ? Math.ceil(chitraAudio.duration * 1000) + 1500
+        : Math.min(14000, Math.max(4000, clean.length * 130));
+      speakWatchdog = setTimeout(done, durMs);
+    };
     chitraAudio.onended = done;
     chitraAudio.onerror = done;
+
+    // অডিও ডাউনলোডের জন্য সর্বোচ্চ ৯ সেকেন্ড অপেক্ষা
+    loadWatchdog = setTimeout(done, 9000);
+
     chitraAudio.src = `/api/chatbot?tts=${encodeURIComponent(clean)}`;
     const p = chitraAudio.play();
     if (p && p.catch) p.catch(done);
-    speakWatchdog = setTimeout(done, Math.min(10000, Math.max(3000, clean.length * 110)));
   }
 
   function scheduleNextListening(delayMs = 650) {
@@ -579,6 +618,7 @@
       isListening = true;
       setUiState("listening");
       currentAccumulatedSpeech = "";
+      lastInterimSpeech = "";
 
       recInstance.onresult = (e) => {
         if (isSpeaking || Date.now() - speakEndTime < 650) return;
@@ -595,6 +635,7 @@
         }
 
         if (finalChunk) currentAccumulatedSpeech += finalChunk;
+        lastInterimSpeech = interimChunk;
         const liveCaption = (currentAccumulatedSpeech + interimChunk).trim();
 
         if (liveCaption) {
@@ -602,7 +643,9 @@
 
           clearTimeout(silenceTimer);
           silenceTimer = setTimeout(() => {
-            const rawSpoken = (currentAccumulatedSpeech + interimChunk).trim();
+            const rawSpoken = (currentAccumulatedSpeech + lastInterimSpeech).trim();
+            currentAccumulatedSpeech = "";
+            lastInterimSpeech = "";
             if (rawSpoken.length >= 2) {
               stopListening(true);
               processCustomerQueryInstant(rawSpoken);
@@ -612,20 +655,22 @@
       };
 
       recInstance.onerror = (ev) => {
-        if (ev.error === "not-allowed") {
-          isListening = false;
+        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+          stopListening(true);
           setUiState("idle");
-          return;
+          setCaption("মাইক্রোফোন পারমিশন নেই—দয়া করে নিচের বক্সে লিখে পাঠান।");
+          document.getElementById("cmGoTypeForm")?.classList.add("show");
         }
       };
 
       recInstance.onend = () => {
         isListening = false;
         recInstance = null;
-        if (currentAccumulatedSpeech.trim() && !isSpeaking && !isThinking) {
-          const finalTxt = currentAccumulatedSpeech.trim();
-          currentAccumulatedSpeech = "";
-          processCustomerQueryInstant(finalTxt);
+        const pendingTxt = (currentAccumulatedSpeech + lastInterimSpeech).trim();
+        currentAccumulatedSpeech = "";
+        lastInterimSpeech = "";
+        if (pendingTxt.length >= 2 && !isSpeaking && !isThinking && isCallActive) {
+          processCustomerQueryInstant(pendingTxt);
         } else if (isCallActive && !isSpeaking && !isThinking) {
           scheduleNextListening(350);
         }
@@ -663,7 +708,7 @@
   }
 
   function correctSpellingFromCatalog(rawTokens) {
-    const prods = (typeof storeData !== "undefined" && Array.isArray(storeData.products)) ? storeData.products : [];
+    const prods = getProductsSafe();
     const matchedKeywords = new Set();
 
     rawTokens.forEach(tok => {
@@ -684,17 +729,24 @@
   }
 
   function findAccurateProductsInstant(rawQuery, aiKeywords = [], maxPrice = 0) {
-    const prods = (typeof storeData !== "undefined" && Array.isArray(storeData.products)) ? storeData.products : [];
+    const prods = getProductsSafe();
     if (!prods.length) return [];
 
-    const norm = toEnDigits(rawQuery).toLowerCase();
-    const stop = new Set(["আমাকে","একটা","একটি","দেখাও","দেখাবেন","দাও","দিবেন","আছে","নাকি","কত","দাম","ভালো","প্লিজ","ভাই","আপু","চিত্রা","চাই","কিনবো","অর্ডার","করবো","বিস্তারিত","ডিটেইলস","বলো","সম্পর্কে","এর","মধ্যে","নিচে","টাকা","টাকার"]);
-    const rawTokens = norm.split(/[\s,।?!.]+/).filter(t => t.length >= 2 && !stop.has(t));
-
+    let norm = toEnDigits(rawQuery).toLowerCase();
+    let extractedPriceNum = "";
     if (!maxPrice) {
-      const pm = norm.match(/(\d{2,6})\s*(?:টাকা|taka|tk|এর\s*মধ্যে|এর\s*নিচে|নিচে|মধ্যে)/i) || norm.match(/(?:under|below|max)\s*(\d{2,6})/i);
-      if (pm) maxPrice = Number(pm[1]);
+      const pm = norm.match(/(\d{2,6})\s*(?:টাকার?|taka|tk|এর\s*মধ্যে|এর\s*নিচে|নিচে|মধ্যে)/i)
+        || norm.match(/(?:under|below|max)\s*(\d{2,6})/i);
+      if (pm) {
+        maxPrice = Number(pm[1]);
+        extractedPriceNum = pm[1];
+      }
     }
+
+    const stop = new Set(["আমাকে","একটা","একটি","দেখাও","দেখাবেন","দাও","দিবেন","আছে","নাকি","কত","দাম","ভালো","প্লিজ","ভাই","আপু","চিত্রা","চাই","কিনবো","অর্ডার","করবো","বিস্তারিত","ডিটেইলস","বলো","সম্পর্কে","এর","মধ্যে","নিচে","টাকা","টাকার","সব","প্রোডাক্ট","পণ্য"]);
+    const rawTokens = norm
+      .split(/[\s,।?!.]+/)
+      .filter(t => t.length >= 2 && !stop.has(t) && t !== extractedPriceNum && !(/^\d{2,6}$/.test(t) && maxPrice > 0));
 
     const kwSet = new Set((aiKeywords || []).map(k => String(k).toLowerCase().trim()).filter(Boolean));
     if (!kwSet.size) {
@@ -739,7 +791,7 @@
     const detModal = document.getElementById("detailsModal");
     if (!detModal || !detModal.classList.contains("active")) return null;
     const title = detModal.querySelector(".details-title")?.textContent || "";
-    const p = (storeData.products || []).find(x => x.name === title || x.id === lastActiveProductId);
+    const p = getProductsSafe().find(x => x.name === title || x.id === lastActiveProductId);
     return p ? { id: p.id, name: p.name, price: p.price, category: p.category, sizes: p.sizes || "", sku: p.sku || "" } : null;
   }
 
@@ -757,7 +809,7 @@
     setCaption(`আপনি বললেন: "${query}"`);
 
     const instantMatched = findAccurateProductsInstant(query);
-    const categories = (typeof storeData !== "undefined" ? (storeData.categories || []).map(c => c.name) : []);
+    const categories = getCategoriesSafe().map(c => c.name);
     const s = typeof getSettings === "function" ? getSettings() : {};
     let dec = null;
 
@@ -768,6 +820,13 @@
         body: JSON.stringify({
           query,
           history: chatHistory.slice(-4),
+          candidates: instantMatched.slice(0, 12).map(p => ({
+            id: p.id,
+            name: p.name,
+            price: p.price,
+            category: p.category,
+            sku: p.sku || ""
+          })),
           categories,
           lastShown: lastShownProducts.map((p, idx) => ({ num: idx + 1, id: p.id, name: p.name, price: p.price })),
           currentProduct: getOpenProductContext(),
@@ -777,6 +836,9 @@
       const j = await res.json();
       if (j && j.ok && j.result) dec = j.result;
     } catch (e) {}
+
+    isThinking = false;
+    if (!isCallActive) return;
 
     // লোকাল স্মার্ট অ্যাকশন ডিটেকশন (যদি AI না পাওয়া যায়)
     if (!dec) {
@@ -789,22 +851,17 @@
         dec = { reply_bn: "আমাদের সরাসরি WhatsApp সাপোর্ট লিংক দিয়েছি।", action: "OPEN_WHATSAPP" };
       } else {
         dec = {
-          reply_bn: instantMatched.length ? `আপনার জন্য সেরা পণ্যগুলো মেইন পেজে সাজিয়ে দিয়েছি।` : "দুঃখিত, এই নামে কোনো পণ্য খুঁজে পাইনি। অন্য কোনো নাম বলুন।",
+          reply_bn: instantMatched.length ? "আপনার জন্য সেরা পণ্যগুলো মেইন পেজে সাজিয়ে দিয়েছি।" : "দুঃখিত, এই নামে কোনো পণ্য খুঁজে পাইনি। অন্য কোনো নাম বলুন।",
           action: instantMatched.length ? "SHOW_PRODUCTS" : "NONE"
         };
       }
     }
 
-    isThinking = false;
-
     let reply = String(dec.reply_bn || "দেখুন, আপনার সামনে দিয়েছি।");
     const action = String(dec.action || "NONE").toUpperCase();
 
-    // গুরুত্বপূর্ণ সমাধান ১: যদি কোনো নতুন প্রোডাক্ট সার্চ হয়, ক্যাটাগরি বদলায় বা পপআপ বন্ধের কথা বলে — সামনের বড় পপআপ সাথে সাথে ক্লোজ হবে!
     if (action === "SHOW_PRODUCTS" || action === "FILTER_CATEGORY" || action === "RESET_STORE" || action === "CLOSE_MODAL") {
-      if (typeof closeAllOverlays === "function") {
-        closeAllOverlays();
-      }
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
     }
 
     const resolveTarget = () => {
@@ -812,18 +869,26 @@
       if (ord >= 1 && lastShownProducts[ord - 1]) return lastShownProducts[ord - 1];
       if (instantMatched.length > 0) return instantMatched[0];
       const cur = getOpenProductContext();
-      if (cur) return (storeData.products || []).find(x => x.id === cur.id) || null;
+      if (cur) return getProductsSafe().find(x => x.id === cur.id) || null;
       return lastShownProducts[0] || null;
     };
 
     if (action === "SHOW_PRODUCTS") {
-      if (instantMatched.length > 0) {
-        lastShownProducts = instantMatched.slice(0, 8);
-        showResultsOnMainPage(instantMatched.map(p => p.id), query.slice(0, 22));
+      const aiKw = Array.isArray(dec.search_keywords) ? dec.search_keywords : [];
+      const maxP = Number(dec.max_price || 0);
+      const aiMatched = (aiKw.length || maxP > 0)
+        ? findAccurateProductsInstant(query, aiKw, maxP)
+        : instantMatched;
+      const finalMatched = aiMatched.length ? aiMatched : instantMatched;
+
+      if (finalMatched.length > 0) {
+        lastShownProducts = finalMatched.slice(0, 8);
+        const label = String(dec.search_label || query).slice(0, 26);
+        showResultsOnMainPage(finalMatched.map(p => p.id), label, dec.sort || "");
       }
     } else if (action === "OPEN_DETAILS") {
       const tp = resolveTarget();
-      if (tp) {
+      if (tp && typeof openDetailsModal === "function") {
         lastActiveProductId = tp.id;
         if (typeof closeAllOverlays === "function") closeAllOverlays();
         if (window.innerWidth <= 768) minimizeShopCard();
@@ -831,7 +896,7 @@
       }
     } else if (action === "OPEN_ORDER") {
       const tp = resolveTarget();
-      if (tp) {
+      if (tp && typeof openOrderModal === "function") {
         lastActiveProductId = tp.id;
         if (typeof closeAllOverlays === "function") closeAllOverlays();
         if (window.innerWidth <= 768) minimizeShopCard();
@@ -840,32 +905,32 @@
       }
     } else if (action === "ADD_TO_CART") {
       const tp = resolveTarget();
-      if (tp) {
+      if (tp && typeof addToCart === "function") {
         lastActiveProductId = tp.id;
         addToCart(tp.id, dec.size || "");
       }
     } else if (action === "FILTER_CATEGORY" && dec.category) {
-      const vc = (storeData.categories || []).find(c => c.name.toLowerCase() === String(dec.category).toLowerCase());
-      if (vc) {
+      const vc = getCategoriesSafe().find(c => c.name.toLowerCase() === String(dec.category).toLowerCase());
+      if (vc && typeof filterByCategory === "function") {
         filterByCategory(vc.name);
-        lastShownProducts = (storeData.products || []).filter(p => p.category === vc.name).slice(0, 8);
+        lastShownProducts = getProductsSafe().filter(p => p.category === vc.name).slice(0, 8);
       }
     } else if (action === "RESET_STORE") {
-      resetFilter();
+      if (typeof resetFilter === "function") resetFilter();
     } else if (action === "CLOSE_MODAL") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
     } else if (action === "OPEN_HELP") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
-      if (typeof openInfoModal === "function") openInfoModal('help');
+      if (typeof openInfoModal === "function") openInfoModal("help");
     } else if (action === "OPEN_ABOUT") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
-      if (typeof openInfoModal === "function") openInfoModal('about');
+      if (typeof openInfoModal === "function") openInfoModal("about");
     } else if (action === "OPEN_SHIPPING") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
-      if (typeof openInfoModal === "function") openInfoModal('shipping');
+      if (typeof openInfoModal === "function") openInfoModal("shipping");
     } else if (action === "OPEN_RETURN") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
-      if (typeof openInfoModal === "function") openInfoModal('return');
+      if (typeof openInfoModal === "function") openInfoModal("return");
     } else if (action === "TRACK_ORDER") {
       const info = await fetchLiveOrderVoice(dec.order_id || "");
       if (info) {
@@ -879,11 +944,11 @@
     } else if (action === "OPEN_CART") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (window.innerWidth <= 768) minimizeShopCard();
-      openDrawer("cartDrawer");
+      if (typeof openDrawer === "function") openDrawer("cartDrawer");
     } else if (action === "OPEN_WISHLIST") {
       if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (window.innerWidth <= 768) minimizeShopCard();
-      openDrawer("wishlistDrawer");
+      if (typeof openDrawer === "function") openDrawer("wishlistDrawer");
     } else if (action === "OPEN_WHATSAPP") {
       const waEl = document.getElementById("floatWaBtn") || document.getElementById("waHelpHeaderBtn") || document.getElementById("navContactWa");
       const waUrl = waEl ? waEl.href : `https://wa.me/8801767068529?text=${encodeURIComponent("আসসালামু আলাইকুম! Chitro Mart BD থেকে সাহায্য চাচ্ছি।")}`;
