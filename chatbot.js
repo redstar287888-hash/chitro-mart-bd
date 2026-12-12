@@ -1,6 +1,6 @@
-(function initChitroSuperFastAgent() {
-  if (window.__CM_SUPER_FAST_BOT__) return;
-  window.__CM_SUPER_FAST_BOT__ = true;
+(function initChitroPatientVoiceAgent() {
+  if (window.__CM_PATIENT_BOT__) return;
+  window.__CM_PATIENT_BOT__ = true;
 
   document.querySelectorAll('#cmAiFloatWidget, #cmAiChatModal, #cmAnimeWidget, #cmAnimeModal, #cmMiniCallBar, #cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar').forEach(el => el.remove());
 
@@ -153,7 +153,11 @@
       min-height: 62px; max-height: 100px; overflow-y: auto; margin-bottom: 10px;
       box-shadow: 0 3px 10px rgba(14, 166, 70, 0.06);
     }
-    .cm-go-btns { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 8px; }
+    .cm-go-live-bar {
+      font-size: 11.5px; color: #065f46; font-weight: 700; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .cm-go-btns { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 8px; }
     .cm-go-btn-talk {
       background: linear-gradient(135deg, #0ea646, #059669); color: #fff; border: none; border-radius: 10px;
       padding: 9px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
@@ -169,6 +173,7 @@
       display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .cm-go-btn-end:hover { background: #fee2e2; }
+
     .cm-go-foot-note {
       display: flex; justify-content: space-between; align-items: center; margin-top: 8px;
       font-size: 10.5px; color: #475569;
@@ -235,9 +240,10 @@
   let isCallActive = false, isSpeaking = false, isListening = false, isThinking = false;
   let callSec = 0, callTimerId = null, speakWatchdog = null;
   let recInstance = null;
+  let silenceTimer = null; // আরামদায়ক ১.৮ সেকেন্ডের স্মার্ট পজ টাইমার
+  let currentAccumulatedSpeech = "";
   let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
 
-  /* ==================== মেইন পেজ ফিল্টার ও স্ক্রল ==================== */
   function hookMainStoreRenderer() {
     if (window.__CM_AI_RENDER_HOOKED__ || typeof window.renderProducts !== "function") return;
     window.__CM_AI_RENDER_HOOKED__ = true;
@@ -332,6 +338,10 @@
         <div class="cm-go-stage" id="cmGoStage">${OFFICE_SCENE_SVG}</div>
         <div class="cm-go-body">
           <div class="cm-go-caption" id="cmGoCaption">${SALAM_GREETING}</div>
+          <div class="cm-go-live-bar" id="cmGoLiveBar">
+            <span>🔴 মাইক সক্রিয় (শান্তভাবে কথা বলুন)</span>
+            <span id="cmSpeechIndicator" style="color:#0ea646"></span>
+          </div>
           <div class="cm-go-btns">
             <button type="button" class="cm-go-btn-talk" id="cmGoBtnTalk"><i class="fa-solid fa-stop"></i> Stop talking</button>
             <button type="button" class="cm-go-btn-end" id="cmGoBtnEnd"><i class="fa-solid fa-phone-slash"></i> End call</button>
@@ -380,6 +390,13 @@
       if (isSpeaking) {
         stopAudioPlayback();
         startAutoListeningLoop();
+      } else if (isListening && currentAccumulatedSpeech.trim()) {
+        // ইউজার যদি অপেক্ষা না করে নিজেই "পাঠান" চাপতে চায়
+        clearTimeout(silenceTimer);
+        const finalTxt = currentAccumulatedSpeech.trim();
+        currentAccumulatedSpeech = "";
+        stopListening();
+        processCustomerQueryInstant(finalTxt);
       } else if (!isThinking) {
         startAutoListeningLoop();
       }
@@ -418,6 +435,7 @@
   function endShopCall() {
     isCallActive = false;
     clearInterval(callTimerId);
+    clearTimeout(silenceTimer);
     stopAudioPlayback();
     stopListening();
     document.getElementById("cmShopAssistCard").classList.remove("active");
@@ -434,6 +452,7 @@
     const sub = document.getElementById("cmGoStatusSub");
     const btn = document.getElementById("cmGoBtnTalk");
     const stage = document.getElementById("cmGoStage");
+    const ind = document.getElementById("cmSpeechIndicator");
     if (stage) stage.classList.toggle("cm-go-speaking", state === "speaking");
     if (!sub || !btn) return;
 
@@ -441,18 +460,22 @@
       sub.textContent = "Speaking...";
       btn.className = "cm-go-btn-talk";
       btn.innerHTML = '<i class="fa-solid fa-stop"></i> Stop talking';
+      if (ind) ind.textContent = "";
     } else if (state === "listening") {
       sub.textContent = "Listening... বলুন!";
       btn.className = "cm-go-btn-talk listening";
-      btn.innerHTML = '<i class="fa-solid fa-microphone-lines"></i> শুনছি...';
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> বলা শেষ হলে পাঠান';
+      if (ind) ind.textContent = "● শুনছি...";
     } else if (state === "thinking") {
-      sub.textContent = "Processing...";
+      sub.textContent = "Searching...";
       btn.className = "cm-go-btn-talk thinking";
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> দেখছি...';
+      if (ind) ind.textContent = "";
     } else {
-      sub.textContent = "Listening...";
-      btn.className = "cm-go-btn-talk listening";
-      btn.innerHTML = '<i class="fa-solid fa-microphone-lines"></i> শুনছি...';
+      sub.textContent = "Ready";
+      btn.className = "cm-go-btn-talk";
+      btn.innerHTML = '<i class="fa-solid fa-microphone"></i> কথা বলুন';
+      if (ind) ind.textContent = "";
     }
   }
 
@@ -475,7 +498,7 @@
       if (!isSpeaking) return;
       isSpeaking = false;
       clearTimeout(speakWatchdog);
-      if (isCallActive && !isThinking) startAutoListeningLoop(); // কথা শেষ হওয়া মাত্র আবার অটো শুনবে!
+      if (isCallActive && !isThinking) startAutoListeningLoop();
     };
 
     chitraAudio.onended = done;
@@ -486,9 +509,10 @@
     speakWatchdog = setTimeout(done, Math.min(10000, Math.max(3000, clean.length * 110)));
   }
 
-  /* ==================== ১০০% হ্যান্ডস-ফ্রি অটো-লিসেনিং লুপ ==================== */
+  /* ==================== স্মার্ট непрерывное (Continuous) লিসেনিং ==================== */
   function stopListening() {
     isListening = false;
+    clearTimeout(silenceTimer);
     if (recInstance) {
       try {
         recInstance.onresult = null;
@@ -514,46 +538,63 @@
     try {
       recInstance = new SR();
       recInstance.lang = "bn-BD";
-      recInstance.continuous = false;
-      recInstance.interimResults = false;
-      recInstance.maxAlternatives = 3;
+      recInstance.continuous = true; // কথা বলার মাঝে দম নিলেও মাইক কাটবে না!
+      recInstance.interimResults = true; // লাইভ ক্যাপশন দেখতে পাবেন
 
       isListening = true;
       setUiState("listening");
+      currentAccumulatedSpeech = "";
 
       recInstance.onresult = (e) => {
-        isListening = false;
-        let bestTranscript = "";
-        for (let i = 0; i < e.results.length; i++) {
-          for (let j = 0; j < e.results[i].length; j++) {
-            const t = (e.results[i][j].transcript || "").trim();
-            if (t && (!bestTranscript || t.length > bestTranscript.length)) {
-              bestTranscript = t;
-            }
+        let finalChunk = "";
+        let interimChunk = "";
+
+        for (let i = e.resultIndex; i < e.results.length; ++i) {
+          if (e.results[i].isFinal) {
+            finalChunk += e.results[i][0].transcript + " ";
+          } else {
+            interimChunk += e.results[i][0].transcript;
           }
         }
-        stopListening();
-        if (bestTranscript) {
-          processCustomerQueryInstant(bestTranscript);
-        } else if (isCallActive && !isSpeaking && !isThinking) {
-          setTimeout(startAutoListeningLoop, 300);
+
+        if (finalChunk) currentAccumulatedSpeech += finalChunk;
+        const liveCaption = (currentAccumulatedSpeech + interimChunk).trim();
+
+        if (liveCaption) {
+          // ইউজার মুখে যা বলছে তা লাইভ ক্যাপশনে দেখানো
+          setCaption(`শুনছি: "${liveCaption}"`);
+
+          // আরামদায়ক ১.৮ সেকেন্ডের বিরতি টাইমার: কথা থামানোর ১.৮ সেকেন্ড পর তবেই পাঠাবে!
+          clearTimeout(silenceTimer);
+          silenceTimer = setTimeout(() => {
+            const rawSpoken = (currentAccumulatedSpeech + interimChunk).trim();
+            if (rawSpoken.length >= 2) {
+              stopListening();
+              processCustomerQueryInstant(rawSpoken);
+            }
+          }, 1800);
         }
       };
 
       recInstance.onerror = (ev) => {
-        isListening = false;
-        recInstance = null;
-        // নো-স্পিচ হলে ইউজারকে বিরক্ত না করে শান্তভাবে আবার শুনবে
-        if (isCallActive && !isSpeaking && !isThinking) {
-          setTimeout(startAutoListeningLoop, 400);
+        // সাধারণ কোনো এররেই কল কাটবে না
+        if (ev.error === "not-allowed") {
+          isListening = false;
+          setUiState("idle");
+          return;
         }
       };
 
       recInstance.onend = () => {
         isListening = false;
         recInstance = null;
-        if (isCallActive && !isSpeaking && !isThinking) {
-          setTimeout(startAutoListeningLoop, 350);
+        // যদি ইউজার কথা বলে থাকে কিন্তু টাইমার ফায়ার হওয়ার আগেই ব্রাউজার থেমে যায়
+        if (currentAccumulatedSpeech.trim() && !isSpeaking && !isThinking) {
+          const finalTxt = currentAccumulatedSpeech.trim();
+          currentAccumulatedSpeech = "";
+          processCustomerQueryInstant(finalTxt);
+        } else if (isCallActive && !isSpeaking && !isThinking) {
+          setTimeout(startAutoListeningLoop, 300);
         }
       };
 
@@ -562,12 +603,12 @@
       isListening = false;
       recInstance = null;
       if (isCallActive && !isSpeaking && !isThinking) {
-        setTimeout(startAutoListeningLoop, 1000);
+        setTimeout(startAutoListeningLoop, 800);
       }
     }
   }
 
-  /* ==================== স্মার্ট স্পেল-কারেকশন ও ইনস্ট্যান্ট ম্যাচিং ==================== */
+  /* ==================== স্মার্ট স্পেল-কারেকশন ও প্রোডাক্ট ম্যাচিং ==================== */
   function matchWord(haystack, kw) {
     const k = String(kw || "").trim().toLowerCase();
     if (!k) return false;
@@ -575,27 +616,22 @@
     return haystack.includes(k);
   }
 
-  // কাস্টমার উল্টাপাল্টা উচ্চারণ করলেও আসল প্রোডাক্টের সাথে মেলানো
   function correctSpellingFromCatalog(rawTokens) {
     const prods = (typeof storeData !== "undefined" && Array.isArray(storeData.products)) ? storeData.products : [];
     const matchedKeywords = new Set();
 
     rawTokens.forEach(tok => {
       const t = tok.toLowerCase();
-      // সরাসরি ক্যাটালগে আছে কিনা
       for (const p of prods) {
         const pName = (p.name || "").toLowerCase();
         const pSku = (p.sku || "").toLowerCase();
-        if (pName.includes(t) || pSku === t) {
-          matchedKeywords.add(t);
-        }
+        if (pName.includes(t) || pSku === t) matchedKeywords.add(t);
       }
-      // কমন গ্যাজেট ও ফ্যাশন কিওয়ার্ড
       if (/t\s*800|800\s*ultra|টি\s*৮০০/i.test(t)) { matchedKeywords.add("t800"); matchedKeywords.add("ultra"); }
-      if (/watch|ঘড়ি|ঘড়ি/i.test(t)) { matchedKeywords.add("watch"); }
-      if (/cooler|রেডিয়েটর/i.test(t)) { matchedKeywords.add("cooler"); }
-      if (/cx\s*02|cx2/i.test(t)) { matchedKeywords.add("cx02"); }
-      if (/hoodie|হুডি/i.test(t)) { matchedKeywords.add("hoodie"); }
+      if (/watch|ঘড়ি|ঘড়ি/i.test(t)) matchedKeywords.add("watch");
+      if (/cooler|রেডিয়েটর/i.test(t)) matchedKeywords.add("cooler");
+      if (/cx\s*02|cx2/i.test(t)) matchedKeywords.add("cx02");
+      if (/hoodie|হুডি/i.test(t)) matchedKeywords.add("hoodie");
     });
 
     return Array.from(matchedKeywords);
@@ -617,7 +653,6 @@
     const kwSet = new Set((aiKeywords || []).map(k => String(k).toLowerCase().trim()).filter(Boolean));
     if (!kwSet.size) {
       rawTokens.forEach(t => kwSet.add(t));
-      // ক্যাটালগ স্পেল-কারেকশন
       correctSpellingFromCatalog(rawTokens).forEach(c => kwSet.add(c));
     }
 
@@ -662,22 +697,21 @@
     return p ? { id: p.id, name: p.name, price: p.price, category: p.category, sizes: p.sizes || "", sku: p.sku || "" } : null;
   }
 
-  /* ==================== ০.৫ সেকেন্ডে সুপার-ফাস্ট এক্সিকিউশন ==================== */
+  /* ==================== ইনস্ট্যান্ট অ্যাকশন ও ভয়েস রিপ্লে ==================== */
   async function processCustomerQueryInstant(query) {
     stopListening();
     isThinking = true;
     setUiState("thinking");
     setCaption(`আপনি বললেন: "${query}"`);
 
-    // ১. মাত্র ৫ মিলিসেকেন্ডেই ব্রাউজারে ইনস্ট্যান্ট প্রোডাক্ট ফিল্টার!
+    // ১. মেইন পেজে চোখের পলকে প্রোডাক্ট ফিল্টার
     const instantMatched = findAccurateProductsInstant(query);
     if (instantMatched.length > 0) {
       lastShownProducts = instantMatched.slice(0, 8);
-      // ০.১ সেকেন্ডেই মেইন পেজে প্রোডাক্ট চলে আসবে (কোনো অপেক্ষা নেই!)
       showResultsOnMainPage(instantMatched.map(p => p.id), query.slice(0, 22));
     }
 
-    // ২. সমান্তরালভাবে AI-তে পাঠানো (উত্তরের জন্য)
+    // ২. AI সিদ্ধান্ত
     const categories = (typeof storeData !== "undefined" ? (storeData.categories || []).map(c => c.name) : []);
     const s = typeof getSettings === "function" ? getSettings() : {};
     let dec = null;
@@ -708,7 +742,6 @@
 
     isThinking = false;
 
-    // ৩. অ্যাকশন ও কিউট ভয়েস রিপ্লে
     let reply = String(dec.reply_bn || "দেখুন, আপনার সামনে দিয়েছি।");
     const action = String(dec.action || "NONE").toUpperCase();
 
@@ -775,7 +808,7 @@
     if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
 
     setCaption(reply);
-    speakCuteVoice(reply); // সাথে সাথে মিষ্টি Leda ভয়েস চালু হবে
+    speakCuteVoice(reply);
   }
 
   function autoFillGeo(distRaw, thanaRaw) {
