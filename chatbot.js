@@ -1,6 +1,6 @@
-(function initChitroAntiEchoVoiceAgent() {
-  if (window.__CM_ANTI_ECHO_BOT__) return;
-  window.__CM_ANTI_ECHO_BOT__ = true;
+(function initChitroSmartActionAgent() {
+  if (window.__CM_SMART_ACTION_BOT__) return;
+  window.__CM_SMART_ACTION_BOT__ = true;
 
   document.querySelectorAll('#cmAiFloatWidget, #cmAiChatModal, #cmAnimeWidget, #cmAnimeModal, #cmMiniCallBar, #cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar').forEach(el => el.remove());
 
@@ -244,7 +244,6 @@
   let currentAccumulatedSpeech = "";
   let chatHistory = [], lastShownProducts = [], lastActiveProductId = "", aiMainFilter = null;
 
-  // ইকো ও নিজের কথা নিজে শোনা সম্পূর্ণ বন্ধ করার ভেরিয়েবলসমূহ
   let lastBotSpokenText = "";
   let speakEndTime = 0;
   let listenScheduleTimer = null;
@@ -375,7 +374,7 @@
     document.getElementById("cmGoBubbleClose").onclick = (e) => { e.stopPropagation(); document.getElementById("cmGoBubble").style.display = "none"; };
     document.getElementById("cmGoCloseX").onclick = minimizeShopCard;
     document.getElementById("cmGoMiniOpen").onclick = expandShopCard;
-    document.getElementById("cmGoBtnEnd").onclick = endShopCall;
+    document.getElementById("cmBtnEndCall").onclick = endShopCall;
     window.__cmEndFastCall = endShopCall;
 
     document.getElementById("cmGoToggleType").onclick = () => {
@@ -501,9 +500,8 @@
     try { chitraAudio.pause(); chitraAudio.currentTime = 0; } catch (e) {}
   }
 
-  // ১. চিত্রা কথা বলার সময় মাইক বন্ধ থাকবে এবং কথা শেষ হওয়ার ০.৬৫ সেকেন্ড পর মাইক খুলবে
   function speakCuteVoice(text) {
-    stopListening(true); // কথা শুরু হওয়া মাত্রই মাইক একদম বন্ধ ও ডিসকানেক্ট!
+    stopListening(true);
     stopAudioPlayback();
 
     const clean = String(text || "").replace(/<[^>]*>/g, " ").replace(/[*_#`~]/g, "").replace(/\s+/g, " ").trim();
@@ -523,7 +521,6 @@
       speakEndTime = Date.now();
       setUiState("cooldown");
 
-      // চিত্রার কথা শেষ হওয়ার ০.৬৫ সেকেন্ড পর স্পিকারের শব্দ বাতাসে মিলিয়ে যাওয়ার পরই মাইক চালু হবে!
       if (isCallActive && !isThinking) {
         scheduleNextListening(650);
       }
@@ -546,7 +543,6 @@
     }, delayMs);
   }
 
-  /* ==================== স্মার্ট অটো-লিসেনিং ও ইকো প্রোটেকশন ==================== */
   function stopListening(force = false) {
     isListening = false;
     clearTimeout(silenceTimer);
@@ -564,7 +560,6 @@
   }
 
   function startAutoListeningLoop() {
-    // সেফটি লক: যদি চিত্রা কথা বলছে বা কুলডাউনে আছে, মাইক কোনোভাবেই খুলবে না!
     if (!isCallActive || isSpeaking || isThinking || isListening || (Date.now() - speakEndTime < 650)) return;
 
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -586,10 +581,7 @@
       currentAccumulatedSpeech = "";
 
       recInstance.onresult = (e) => {
-        // যদি চিত্রা কথা বলা শুরু করে বা কথা শেষ হওয়ার মাত্র ৬০০ms পার হয়েছে, সাথে সাথে বাতিল!
-        if (isSpeaking || Date.now() - speakEndTime < 650) {
-          return;
-        }
+        if (isSpeaking || Date.now() - speakEndTime < 650) return;
 
         let finalChunk = "";
         let interimChunk = "";
@@ -649,7 +641,6 @@
     }
   }
 
-  // চিত্রার নিজের বলা কথা যেন আবার কুড়িয়ে না নেয় (ইকো ফিল্টার)
   function isEchoOfBotSpeech(query) {
     if (!lastBotSpokenText) return false;
     const q = String(query || "").trim().toLowerCase();
@@ -664,7 +655,6 @@
     return false;
   }
 
-  /* ==================== স্মার্ট স্পেল-কারেকশন ও প্রোডাক্ট ফিল্টার ==================== */
   function matchWord(haystack, kw) {
     const k = String(kw || "").trim().toLowerCase();
     if (!k) return false;
@@ -757,7 +747,6 @@
   async function processCustomerQueryInstant(query) {
     stopListening(true);
 
-    // নিজের কথার প্রতিধ্বনি হলে এড়িয়ে যাওয়া
     if (isEchoOfBotSpeech(query)) {
       scheduleNextListening(350);
       return;
@@ -768,11 +757,6 @@
     setCaption(`আপনি বললেন: "${query}"`);
 
     const instantMatched = findAccurateProductsInstant(query);
-    if (instantMatched.length > 0) {
-      lastShownProducts = instantMatched.slice(0, 8);
-      showResultsOnMainPage(instantMatched.map(p => p.id), query.slice(0, 22));
-    }
-
     const categories = (typeof storeData !== "undefined" ? (storeData.categories || []).map(c => c.name) : []);
     const s = typeof getSettings === "function" ? getSettings() : {};
     let dec = null;
@@ -794,17 +778,34 @@
       if (j && j.ok && j.result) dec = j.result;
     } catch (e) {}
 
+    // লোকাল স্মার্ট অ্যাকশন ডিটেকশন (যদি AI না পাওয়া যায়)
     if (!dec) {
-      dec = {
-        reply_bn: instantMatched.length ? `আপনার জন্য সেরা পণ্যগুলো মেইন পেজে সাজিয়ে দিয়েছি।` : "দুঃখিত, এই নামে কোনো পণ্য খুঁজে পাইনি। অন্য কোনো নাম বলুন।",
-        action: instantMatched.length ? "SHOW_PRODUCTS" : "NONE"
-      };
+      const qLow = query.toLowerCase();
+      if (/বন্ধ|সরাও|ক্লোজ|কেটে|hide|close/i.test(qLow) && (document.getElementById("detailsModal")?.classList.contains("active") || document.getElementById("orderModal")?.classList.contains("active"))) {
+        dec = { reply_bn: "ঠিক আছে, পপআপটি বন্ধ করে দিয়েছি।", action: "CLOSE_MODAL" };
+      } else if (/help|support|সহায়তা|হেল্প/i.test(qLow)) {
+        dec = { reply_bn: "আমাদের হেল্প সেন্টার ওপেন করে দিয়েছি।", action: "OPEN_HELP" };
+      } else if (/whatsapp|হোয়াটসঅ্যাপ|কথা\s*বলব/i.test(qLow)) {
+        dec = { reply_bn: "আমাদের সরাসরি WhatsApp সাপোর্ট লিংক দিয়েছি।", action: "OPEN_WHATSAPP" };
+      } else {
+        dec = {
+          reply_bn: instantMatched.length ? `আপনার জন্য সেরা পণ্যগুলো মেইন পেজে সাজিয়ে দিয়েছি।` : "দুঃখিত, এই নামে কোনো পণ্য খুঁজে পাইনি। অন্য কোনো নাম বলুন।",
+          action: instantMatched.length ? "SHOW_PRODUCTS" : "NONE"
+        };
+      }
     }
 
     isThinking = false;
 
     let reply = String(dec.reply_bn || "দেখুন, আপনার সামনে দিয়েছি।");
     const action = String(dec.action || "NONE").toUpperCase();
+
+    // গুরুত্বপূর্ণ সমাধান ১: যদি কোনো নতুন প্রোডাক্ট সার্চ হয়, ক্যাটাগরি বদলায় বা পপআপ বন্ধের কথা বলে — সামনের বড় পপআপ সাথে সাথে ক্লোজ হবে!
+    if (action === "SHOW_PRODUCTS" || action === "FILTER_CATEGORY" || action === "RESET_STORE" || action === "CLOSE_MODAL") {
+      if (typeof closeAllOverlays === "function") {
+        closeAllOverlays();
+      }
+    }
 
     const resolveTarget = () => {
       const ord = Number(dec.ordinal || 0);
@@ -815,10 +816,16 @@
       return lastShownProducts[0] || null;
     };
 
-    if (action === "OPEN_DETAILS") {
+    if (action === "SHOW_PRODUCTS") {
+      if (instantMatched.length > 0) {
+        lastShownProducts = instantMatched.slice(0, 8);
+        showResultsOnMainPage(instantMatched.map(p => p.id), query.slice(0, 22));
+      }
+    } else if (action === "OPEN_DETAILS") {
       const tp = resolveTarget();
       if (tp) {
         lastActiveProductId = tp.id;
+        if (typeof closeAllOverlays === "function") closeAllOverlays();
         if (window.innerWidth <= 768) minimizeShopCard();
         openDetailsModal(tp.id);
       }
@@ -826,6 +833,7 @@
       const tp = resolveTarget();
       if (tp) {
         lastActiveProductId = tp.id;
+        if (typeof closeAllOverlays === "function") closeAllOverlays();
         if (window.innerWidth <= 768) minimizeShopCard();
         openOrderModal(tp.id, dec.size || null);
         autoFillGeo(dec.district, dec.thana);
@@ -844,24 +852,43 @@
       }
     } else if (action === "RESET_STORE") {
       resetFilter();
+    } else if (action === "CLOSE_MODAL") {
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
+    } else if (action === "OPEN_HELP") {
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
+      if (typeof openInfoModal === "function") openInfoModal('help');
+    } else if (action === "OPEN_ABOUT") {
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
+      if (typeof openInfoModal === "function") openInfoModal('about');
+    } else if (action === "OPEN_SHIPPING") {
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
+      if (typeof openInfoModal === "function") openInfoModal('shipping');
+    } else if (action === "OPEN_RETURN") {
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
+      if (typeof openInfoModal === "function") openInfoModal('return');
     } else if (action === "TRACK_ORDER") {
       const info = await fetchLiveOrderVoice(dec.order_id || "");
       if (info) {
         reply = info.spoken;
         if (info.oid && typeof viewOrderTracking === "function") {
+          if (typeof closeAllOverlays === "function") closeAllOverlays();
           if (window.innerWidth <= 768) minimizeShopCard();
           viewOrderTracking(info.oid);
         }
       }
     } else if (action === "OPEN_CART") {
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (window.innerWidth <= 768) minimizeShopCard();
       openDrawer("cartDrawer");
     } else if (action === "OPEN_WISHLIST") {
+      if (typeof closeAllOverlays === "function") closeAllOverlays();
       if (window.innerWidth <= 768) minimizeShopCard();
       openDrawer("wishlistDrawer");
     } else if (action === "OPEN_WHATSAPP") {
-      const wa = document.getElementById("floatWaBtn")?.href;
-      if (wa) window.open(wa, "_blank", "noopener");
+      const waEl = document.getElementById("floatWaBtn") || document.getElementById("waHelpHeaderBtn") || document.getElementById("navContactWa");
+      const waUrl = waEl ? waEl.href : `https://wa.me/8801767068529?text=${encodeURIComponent("আসসালামু আলাইকুম! Chitro Mart BD থেকে সাহায্য চাচ্ছি।")}`;
+      window.open(waUrl, "_blank", "noopener");
+      reply = "সরাসরি WhatsApp চ্যাট ওপেন করে দিয়েছি!";
     }
 
     chatHistory.push({ role: "user", text: query });
