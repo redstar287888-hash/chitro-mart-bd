@@ -295,8 +295,9 @@
 
     .cm-ai-click-glow {
       outline: 3px solid #10b981 !important;
-      box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.35) !important;
-      transition: box-shadow 0.2s ease !important;
+      box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.45) !important;
+      transform: scale(1.02) !important;
+      transition: all 0.15s ease !important;
     }
 
     @media (max-width: 768px) {
@@ -512,7 +513,89 @@
     bars.forEach(b => b.style.height = "4px");
   }
 
-  /* ==================== বুলেটপ্রুফ প্রোডাক্ট রেজল্যুশন (তসবিহ বাগ কিলার) ==================== */
+  /* ==================== ১০০% রিয়েল মাউস প্রেস সিমুলেটর ==================== */
+  function triggerRealUserClick(el) {
+    if (!el) return false;
+    try {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("cm-ai-click-glow");
+      setTimeout(() => { try { el.classList.remove("cm-ai-click-glow"); } catch {} }, 450);
+
+      const opts = { bubbles: true, cancelable: true, view: window };
+      try { el.focus(); } catch {}
+      el.dispatchEvent(new PointerEvent("pointerdown", opts));
+      el.dispatchEvent(new MouseEvent("mousedown", opts));
+      el.dispatchEvent(new PointerEvent("pointerup", opts));
+      el.dispatchEvent(new MouseEvent("mouseup", opts));
+      el.dispatchEvent(new MouseEvent("click", opts));
+      if (typeof el.onclick === "function") el.onclick();
+
+      if (window.innerWidth <= 768 && (el.closest(".product-card") || /order|details|chat|login|cart|wish/i.test(inferButtonLabel(el)))) {
+        minimizeShopCard();
+      }
+      return true;
+    } catch {
+      try { el.click(); return true; } catch { return false; }
+    }
+  }
+
+  /* ==================== নাম ধরে যেকোনো বাটনে সরাসরি ক্লিক ==================== */
+  function clickNamedButtonDirectly(spokenText) {
+    const norm = toEnDigits(spokenText).toLowerCase().trim();
+    if (!norm) return false;
+
+    // ১. লাইভ চ্যাট
+    if (/লাইভ\s*চ্যাট|সাপোর্ট|live\s*chat|chat/i.test(norm)) {
+      const chatBtn = document.querySelector("#liveChatBtn, .live-chat-btn, .chat-widget-btn, [id*='chat'], [class*='chat']");
+      if (chatBtn && isVisibleDom(chatBtn)) return triggerRealUserClick(chatBtn);
+      if (typeof window.Tawk_API !== "undefined" && typeof window.Tawk_API.maximize === "function") {
+        window.Tawk_API.maximize();
+        return true;
+      }
+    }
+
+    // ২. অর্ডার নাও বাটন (খোলা পপআপ বা স্ক্রিনে)
+    if (/অর্ডার\s*নাও|অর্ডার|order\s*now|buy\s*now/i.test(norm)) {
+      const activeModal = document.querySelector(".modal.active, .drawer.active");
+      if (activeModal) {
+        const orderBtn = activeModal.querySelector("button.btn-order, .order-now-btn, button[class*='order'], a[class*='order']");
+        if (orderBtn && isVisibleDom(orderBtn)) return triggerRealUserClick(orderBtn);
+      }
+    }
+
+    // ৩. কার্ট, উইশলিস্ট, বা অন্যান্য বাটন
+    if (/কার্ট|cart|ব্যাগ/i.test(norm)) {
+      const cartBtn = document.querySelector("#cartBtn, .cart-icon, [class*='cart']");
+      if (cartBtn && isVisibleDom(cartBtn)) return triggerRealUserClick(cartBtn);
+      if (typeof openDrawer === "function") { openDrawer("cartDrawer"); return true; }
+    }
+    if (/উইশলিস্ট|wishlist|পছন্দ/i.test(norm)) {
+      const wishBtn = document.querySelector("#wishlistBtn, [class*='wishlist']");
+      if (wishBtn && isVisibleDom(wishBtn)) return triggerRealUserClick(wishBtn);
+      if (typeof openDrawer === "function") { openDrawer("wishlistDrawer"); return true; }
+    }
+    if (/হোয়াটসঅ্যাপ|whatsapp/i.test(norm)) {
+      const waBtn = document.querySelector("#floatWaBtn, #waHelpHeaderBtn, [href*='wa.me']");
+      if (waBtn && isVisibleDom(waBtn)) return triggerRealUserClick(waBtn);
+    }
+    if (/বন্ধ|ক্লোজ|সরাও|close|hide/i.test(norm)) {
+      if (typeof closeAllOverlays === "function") { closeAllOverlays(); return true; }
+    }
+
+    // ৪. স্ক্রিনের দৃশ্যমান বাটনগুলোর টেক্সট মিলিয়ে দেখা
+    const allBtns = document.querySelectorAll("button, a, [role='button'], input[type='submit']");
+    for (const b of allBtns) {
+      if (!isVisibleDom(b)) continue;
+      const bText = (b.innerText || b.textContent || "").toLowerCase().trim();
+      if (bText && (norm.includes(bText) || bText.includes(norm))) {
+        return triggerRealUserClick(b);
+      }
+    }
+
+    return false;
+  }
+
+  /* ==================== বুলেটপ্রুফ প্রোডাক্ট রেজল্যুশন (তসবিহ ও মিথ্যা বলা বন্ধ) ==================== */
   function findBestProductMatch(queryText, givenId = "") {
     const prods = getProductsSafe();
     if (!prods.length) return null;
@@ -523,12 +606,11 @@
       return null;
     }
 
-    const stopWords = new Set(["আমাকে","একটা","একটি","দেখাও","দেখাবেন","দাও","দিবেন","আছে","নাকি","কত","দাম","ভালো","প্লিজ","ভাই","আপু","চিত্রা","চাই","কিনবো","অর্ডার","করবো","বিস্তারিত","ডিটেইলস","বলো","সম্পর্কে","এর","মধ্যে","নিচে","টাকা","টাকার","সব","প্রোডাক্ট","পণ্য","বাটন","চাপ","টিপ","ক্লিক"]);
+    const stopWords = new Set(["আমাকে","একটা","একটি","দেখাও","দেখাবেন","দাও","দিবেন","আছে","নাকি","কত","দাম","ভালো","প্লিজ","ভাই","আপু","চিত্রা","চাই","কিনবো","অর্ডার","করবো","বিস্তারিত","ডিটেইলস","বলো","সম্পর্কে","এর","মধ্যে","নিচে","টাকা","টাকার","সব","প্রোডাক্ট","পণ্য","বাটন","চাপ","টিপ","ক্লিক","বর্তমান","উইন্ডো","বন্ধ","করে","দেখাচ্ছি"]);
     const rawTokens = norm.split(/[\s,।?!.:-]+/).filter(t => t.length >= 2 && !stopWords.has(t));
 
-    // সিনোনিম ম্যাপ
     const synMap = {
-      "butterfly": ["বাটারফ্লাই","বাটারফ্লাইয়ের","butterfly"],
+      "butterfly": ["বাটারফ্লাই","বাটারফ্লাইয়ের","বাটারফ্লাইয়ের","butterfly"],
       "tasbeeh": ["তসবিহ","তাসবিহ","তাসবি","tasbeeh","counter"],
       "watch": ["ঘড়ি","ঘড়ি","watch","স্মার্টওয়াচ","smartwatch","টাইম"],
       "ultra": ["আল্ট্রা","ultra","t800","৮০০"],
@@ -548,27 +630,24 @@
       const pSku = String(p.sku || "").toLowerCase();
       let score = 0;
 
-      // সরাসরি নামের সাথে মিল
-      if (pName.includes(norm)) score += 120;
+      if (pName.includes(norm)) score += 140;
 
       for (const tok of rawTokens) {
-        if (pName.includes(tok)) score += 35;
-        else if (pSku === tok) score += 60;
-        else if (pDesc.includes(tok)) score += 18;
-        else if (pCat.includes(tok)) score += 15;
+        if (pName.includes(tok)) score += 40;
+        else if (pSku === tok) score += 70;
+        else if (pDesc.includes(tok)) score += 15;
+        else if (pCat.includes(tok)) score += 12;
       }
 
-      // সিনোনিম চেক
       for (const [key, aliases] of Object.entries(synMap)) {
         const queryHas = aliases.some(a => norm.includes(a));
         const prodHas = aliases.some(a => pName.includes(a) || pCat.includes(a));
-        if (queryHas && prodHas) score += 40;
-        // নেগেটিভ পেনাল্টি: ইউজার যদি ঘড়ি চায় আর প্রোডাক্ট যদি তসবিহ হয়—স্কোর কমবে!
-        if (queryHas && !prodHas) score -= 15;
+        if (queryHas && prodHas) score += 50;
+        if (queryHas && !prodHas) score -= 30; // নেগেটিভ পেনাল্টি: বাটারফ্লাই চাইলে অন্য ঘড়িতে স্কোর কমবে!
       }
 
       if (givenId && String(p.id) === String(givenId)) {
-        score += 25; // ব্যাকএন্ডের আইডিকে সামান্য সাহায্য, কিন্তু ভুল হলে কখনোই জিততে পারবে না
+        score += 20;
       }
 
       if (score > maxScore) {
@@ -577,8 +656,8 @@
       }
     }
 
-    if (maxScore >= 25 && bestProd) return bestProd;
-    if (givenId) return prods.find(p => String(p.id) === String(givenId)) || null;
+    // ন্যূনতম মিল না থাকলে ভুল প্রোডাক্ট খুলবে না
+    if (maxScore >= 35 && bestProd) return bestProd;
     return null;
   }
 
@@ -587,24 +666,20 @@
     const raw = toEnDigits(queryText);
     let extracted = { name: "", phone: "", address: "", district: "", thana: "" };
 
-    // ফোন নম্বর ডিটেকশন (01XXXXXXXXX)
     const phoneMatch = raw.match(/\b(01[3-9]\d{8})\b/);
     if (phoneMatch) extracted.phone = phoneMatch[1];
 
-    // নাম ডিটেকশন ("নাম রহিম", "নাম: করিম")
     const nameMatch = raw.match(/নাম\s*[:ঃ]?\s*([a-zA-Z\u0980-\u09FF]+(?:\s+[a-zA-Z\u0980-\u09FF]+)?)/i);
     if (nameMatch) {
       const nm = nameMatch[1].trim();
       if (!/ফোন|ঠিকানা|অর্ডার|টাকা|ডেলিভারি/i.test(nm)) extracted.name = nm;
     }
 
-    // জেলা / থানা ও এরিয়া ডিটেকশন
     if (typeof matchDistrictKey === "function") {
       const distMatch = raw.match(/(?:জেলা|থাকা)\s*[:ঃ]?\s*([a-zA-Z\u0980-\u09FF]+)/i);
       if (distMatch) extracted.district = matchDistrictKey(distMatch[1]);
     }
 
-    // ইনপুট বক্সে মান বসানো
     setTimeout(() => {
       const nameInput = document.querySelector("#directName, input[name='name'], input[placeholder*='নাম'], #customerName");
       if (nameInput && extracted.name) {
@@ -629,64 +704,6 @@
   }
 
   /* ==================== কম্প্যাক্ট লাইভ সাইট স্ক্যানার ==================== */
-  function isVisibleDom(el) {
-    if (!el || el.closest("#cmShopLauncher, #cmShopAssistCard, #cmSaMiniBar")) return false;
-    const st = getComputedStyle(el);
-    if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return false;
-    const r = el.getBoundingClientRect();
-    return r.width >= 6 && r.height >= 6;
-  }
-
-  function inferButtonLabel(el) {
-    const rawTxt = (el.innerText || el.textContent || el.value || el.getAttribute("aria-label") || el.getAttribute("title") || "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (rawTxt && rawTxt.length <= 45) return rawTxt;
-
-    const html = (el.innerHTML || "").toLowerCase();
-    const cls = (el.className || "").toString().toLowerCase();
-    const id = (el.id || "").toLowerCase();
-    if (html.includes("fa-heart") || cls.includes("wish") || id.includes("wish")) return "Wishlist Heart";
-    if (html.includes("fa-arrow-up") || cls.includes("top") || id.includes("top")) return "Scroll Top ↑";
-    if (html.includes("fa-shopping-cart") || html.includes("fa-bag") || id.includes("cart")) return "Cart";
-    if (html.includes("fa-whatsapp") || id.includes("wa")) return "WhatsApp";
-    if (html.includes("fa-comment") || cls.includes("chat") || id.includes("chat")) return "Live Chat";
-    if (html.includes("fa-user") || id.includes("user") || id.includes("auth")) return "Account/Login";
-    if (html.includes("fa-search") || id.includes("search")) return "Search";
-    if (html.includes("fa-times") || html.includes("fa-xmark") || cls.includes("close")) return "Close ×";
-    if (html.includes("fa-bars")) return "Menu";
-    if (html.includes("fa-moon") || html.includes("fa-sun")) return "Theme Toggle";
-    return rawTxt.slice(0, 35) || "Button";
-  }
-
-  function inferElementContext(el, cardCounterMap) {
-    const card = el.closest(".product-card, .card, [data-product-id], [data-id]");
-    if (card) {
-      const num = cardCounterMap.get(card);
-      const title = (card.querySelector("h1, h2, h3, h4, .product-title, .card-title, .product-name")?.textContent || "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 32);
-      return num ? `#${num} ${title}` : title;
-    }
-
-    const banner = el.closest("[class*='banner'], [class*='promo'], [class*='hero'], section, .modal, .drawer");
-    if (banner) {
-      const bg = (getComputedStyle(banner).backgroundColor || "") + " " + (getComputedStyle(banner).backgroundImage || "");
-      let colorHint = "";
-      if (/244,\s*114|236,\s*72|251,\s*113|pink|fce7f3|fbcfe8/i.test(bg)) colorHint = "Pink ";
-      else if (/16,\s*185|6,\s*78|green|065f46|047857/i.test(bg)) colorHint = "Green ";
-      else if (/79,\s*70|99,\s*102|purple|indigo|blue|37,\s*99/i.test(bg)) colorHint = "Blue/Purple ";
-
-      const heading = (banner.querySelector("h1, h2, h3, h4, .modal-title, .section-title")?.textContent || "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 32);
-      return (colorHint + heading).trim();
-    }
-    return "";
-  }
-
   function getOpenDetailsSnapshot() {
     const detModal = document.getElementById("detailsModal");
     if (!detModal || !detModal.classList.contains("active")) return null;
@@ -793,6 +810,13 @@
 
   async function executeAgentSteps(steps, fallbackReply, queryText) {
     let finalReply = fallbackReply;
+
+    // ১. নাম ধরে যেকোনো বাটনে সরাসরি ক্লিক কমান্ড হ্যান্ডলার
+    if (/বাটন|চাপ|টিপ|ক্লিক|প্রেস|লাইভ|চ্যাট/i.test(queryText)) {
+      const clicked = clickNamedButtonDirectly(queryText);
+      if (clicked) return finalReply;
+    }
+
     if (!Array.isArray(steps) || !steps.length) return finalReply;
 
     for (const step of steps) {
@@ -804,15 +828,9 @@
       } else if (t === "click") {
         const el = liveElementRefs[Number(step.index)];
         if (el && document.body.contains(el)) {
-          try {
-            el.scrollIntoView({ behavior: "smooth", block: "center" });
-            el.classList.add("cm-ai-click-glow");
-            setTimeout(() => { try { el.classList.remove("cm-ai-click-glow"); } catch {} }, 400);
-            if (window.innerWidth <= 768 && (el.closest(".product-card") || /order|details|chat|login|cart|wish/i.test(inferButtonLabel(el)))) {
-              minimizeShopCard();
-            }
-            el.click();
-          } catch {}
+          triggerRealUserClick(el);
+        } else {
+          clickNamedButtonDirectly(queryText);
         }
       } else if (t === "fill") {
         const el = liveInputRefs[Number(step.index)];
@@ -835,7 +853,6 @@
         }
       } else if (t === "show_products") {
         let ids = Array.isArray(step.ids) ? step.ids : [];
-        // বুলেটপ্রুফ চেক: যদি কোয়েরির সাথে আইডি না মেলে
         const best = findBestProductMatch(queryText);
         if (best && !ids.includes(String(best.id))) {
           ids = [String(best.id), ...ids];
@@ -849,13 +866,16 @@
           }
         }
       } else if (t === "open_details") {
-        // বুলেটপ্রুফ: কোয়েরি টেক্সট থেকে সঠিক প্রোডাক্ট উদ্ধার (তসবিহ বাগ কিলার)
+        // কঠোর গার্ড: কোয়েরির সাথে মিলিয়ে আসল প্রোডাক্ট
         const matchedProd = findBestProductMatch(queryText, step.id);
         if (matchedProd && typeof openDetailsModal === "function") {
           lastActiveProductId = matchedProd.id;
           if (typeof closeAllOverlays === "function") closeAllOverlays();
           if (window.innerWidth <= 768) minimizeShopCard();
           openDetailsModal(matchedProd.id);
+          finalReply = `${matchedProd.name} এর বিস্তারিত দেখাচ্ছি।`;
+        } else {
+          finalReply = "দুঃখিত, এই নামের কোনো পণ্য আমাদের স্টোরে খুঁজে পাইনি।";
         }
       } else if (t === "open_order") {
         const matchedProd = findBestProductMatch(queryText, step.id);
@@ -865,6 +885,9 @@
           if (window.innerWidth <= 768) minimizeShopCard();
           openOrderModal(matchedProd.id, step.size || null);
           autoFillVoiceCheckout(queryText);
+          finalReply = `${matchedProd.name} এর অর্ডার ফর্ম ওপেন করে দিয়েছি।`;
+        } else {
+          finalReply = "দুঃখিত, এই নামের কোনো পণ্য আমাদের স্টোরে খুঁজে পাইনি।";
         }
       } else if (t === "add_to_cart") {
         const matchedProd = findBestProductMatch(queryText, step.id);
@@ -964,7 +987,7 @@
             <button type="button" class="cm-go-type-link" id="cmGoToggleType">লিখে বলুন</button>
           </div>
           <form class="cm-go-type-row" id="cmGoTypeForm">
-            <input type="text" id="cmGoTypeInp" placeholder="যেমন: বাটারফ্লাই ঘড়ির ডিটেইলস দেখাও...">
+            <input type="text" id="cmGoTypeInp" placeholder="যেমন: বাটারফ্লাই ঘড়ির ডিটেইলস দেখাও বা Live Chat চাপো...">
             <button type="submit">পাঠান</button>
           </form>
         </div>`;
@@ -1256,7 +1279,7 @@
           sessionCommittedText = "";
           activeRunText = "";
           setUiState("idle");
-          setCaption("মাইক্রোফোন পারমিশন নেই—নিচের বক্সে লিখে বলুন।");
+          setCaption("মাইক্রোফোন পারমিশন নেই—নিচের বক্সে লিখে পাঠান।");
           document.getElementById("cmGoTypeForm")?.classList.add("show");
         }
       };
@@ -1331,8 +1354,20 @@
     setUiState("thinking");
     setCaption(`আপনি বললেন: "${query}"`);
 
-    // ভয়েস চেকআউট অটো-ফিলাপ চেষ্টা (যদি ইউজার নাম বা ফোন বলে)
+    // ১. নাম বা ফোন বললে অর্ডার ফর্মে অটো-টাইপ
     const autofilled = autoFillVoiceCheckout(query);
+
+    // ২. বাটনে চাপ দেওয়ার কমান্ড হলে সাথে সাথে রিয়েল মাউস প্রেস!
+    if (/বাটন|চাপ|টিপ|ক্লিক|প্রেস|লাইভ|চ্যাট/i.test(query)) {
+      const directClicked = clickNamedButtonDirectly(query);
+      if (directClicked) {
+        isThinking = false;
+        const msg = "বাটনে ক্লিক করে দিয়েছি।";
+        setCaption(`আপনি: "${query}"\nচিত্রা: ${msg}`);
+        speakCuteVoice(msg);
+        return;
+      }
+    }
 
     const { pageState, uiElements, uiInputs, catalog } = scanSiteContext();
     const categories = getCategoriesSafe().map(c => c.name);
@@ -1366,22 +1401,15 @@
     let reply = dec?.reply_bn ? String(dec.reply_bn) : "দুঃখিত, একটু বুঝতে পারিনি—আবার বলুন।";
     const steps = Array.isArray(dec?.steps) ? dec.steps : [];
 
-    // যদি ইউজার ফোন/নাম বলে থাকে, উত্তরের শেষে নিশ্চিত করে নেওয়া
     if (autofilled.phone || autofilled.name) {
       reply = `${autofilled.name ? autofilled.name + " ভাই, " : ""}আপনার তথ্য অর্ডারে বসিয়ে দিয়েছি।`;
     }
 
-    const hasTrackOrder = steps.some(st => st && String(st.type).toLowerCase() === "track_order");
+    // স্টেপগুলো এক্সিকিউট করা এবং পণ্যের নাম যাচাই
+    reply = await executeAgentSteps(steps, reply, query);
 
-    if (hasTrackOrder) {
-      reply = await executeAgentSteps(steps, reply, query);
-      setCaption(reply);
-      speakCuteVoice(reply);
-    } else {
-      setCaption(reply);
-      speakCuteVoice(reply);
-      if (steps.length > 0) executeAgentSteps(steps, reply, query);
-    }
+    setCaption(reply);
+    speakCuteVoice(reply);
 
     chatHistory.push({ role: "user", text: query });
     chatHistory.push({ role: "assistant", text: reply });
