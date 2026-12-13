@@ -17,7 +17,7 @@
     <link rel="preconnect" href="https://mohasagor.com" crossorigin>
     <link rel="dns-prefetch" href="https://mohasagor.com">
 
-    <title id="metaTitle">Chitro Mart bd</title>
+    <title id="metaTitle">Chitro Mart bd — Trusted Shop Bangladesh</title>
     <meta name="application-name" content="Chitro Mart bd">
     <meta name="description" content="Chitro Mart bd - বাংলাদেশের বিশ্বস্ত অনলাইন শপিং মার্কেট। প্রিমিয়াম ফ্যাশন, স্মার্ট গ্যাজেট, অ্যাক্সেসরিজ ও সারাদেশের ৬৪ জেলায় দ্রুত হোম ডেলিভারি।">
     <meta name="robots" content="index, follow, max-image-preview:large">
@@ -111,7 +111,8 @@
                     if (mt && s.themeColor) mt.content = s.themeColor;
                     var dc = document.getElementById('dynamicCustomCss');
                     if (dc) dc.textContent = s.customCss || '';
-                    if (s.pageTitle) document.title = s.pageTitle;
+                    var _t = s.pageTitle || s.brand || 'Chitro Mart bd';
+                  document.title = /trusted shop/i.test(_t) ? _t : (_t + ' — Trusted Shop Bangladesh');
                     if (s.maintOn === '1') docEl.classList.add('cm-maint');
                     if (s.topOn === '0') docEl.classList.add('cm-no-top');
                     if (s.showSlider === '0') docEl.classList.add('cm-no-slider');
