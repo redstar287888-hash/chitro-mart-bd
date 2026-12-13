@@ -417,7 +417,7 @@ function renderProducts() {
             ${avg ? `<div class="card-rating">★★★★★ <b>${avg}</b> <span>(${revs.length})</span></div>` : ''}
             ${sz.length ? `<div class="card-size-tags">${sz.map(s => `<span class="size-mini-tag">${esc(s)}</span>`).join('')}</div>` : ''}
             <div class="product-price"><span class="current-price">৳ ${formatPrice(p.price)}</span>${p.oldPrice ? `<span class="old-price">৳ ${formatPrice(p.oldPrice)}</span>` : ''}</div>
-            <div class="card-btn-row"><button class="btn-add-cart" onclick="addToCart('${p.id}','${defaultSz}')"><i class="fa-solid fa-cart-shopping"></i> Add to Cart</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')" title="Quick Order"><i class="fa-solid fa-bolt"></i></button></div></div>`;
+            <div class="card-btn-row"><button class="btn-add-cart" onclick="addToCart('${p.id}','${defaultSz}')"><i class="fa-solid fa-cart-shopping"></i> Add to Cart</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')">Order Now</button></div></div>`;
     }).join('');
 
     if (list.length > renderedCount) {
