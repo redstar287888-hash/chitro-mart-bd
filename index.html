@@ -110,7 +110,7 @@
                     var mt = document.getElementById('metaThemeColor');
                     if (mt && s.themeColor) mt.content = s.themeColor;
                     var dc = document.getElementById('dynamicCustomCss');
-                    if (dc && s.customCss) dc.textContent = s.customCss;
+                    if (dc) dc.textContent = s.customCss || '';
                     if (s.pageTitle) document.title = s.pageTitle;
                     if (s.maintOn === '1') docEl.classList.add('cm-maint');
                     if (s.topOn === '0') docEl.classList.add('cm-no-top');
