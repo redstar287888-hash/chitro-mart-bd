@@ -17,7 +17,7 @@ const DEFAULT_SLIDES = [
 const DEFAULT_STORE = {
     updatedAt: 0,
     settings: {
-        brand: "CHITRO MART BD", tagline: "Shop Smart • Live Better", pageTitle: "CHITRO MART BD - Shop Smart • Live Better",
+        brand: "Chitro Mart bd", tagline: "Online Shopping in Bangladesh", pageTitle: "Chitro Mart bd",
         themeColor: "#0ea646", navyColor: "#07131f", brightColor: "#1fd161",
         whatsapp: "01767068529", bkash: "01999928788", nagad: "01999928788", enableCOD: "1", enableBkash: "1", enableNagad: "1",
         facebook: "https://www.facebook.com/profile.php?id=61596351826814", instagram: "#", youtube: "#", tiktok: "#",
