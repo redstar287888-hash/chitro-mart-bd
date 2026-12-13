@@ -71,7 +71,8 @@ async function trackVisitor() {
 function applySettings(skipSlides = false) {
     try {
         const s = getSettings(), waUrl = getWaLink(), docEl = document.documentElement;
-        document.title = s.pageTitle || `${s.brand} - ${s.tagline}`;
+        const _t = s.pageTitle || s.brand || 'Chitro Mart bd';
+      document.title = /trusted shop/i.test(_t) ? _t : `${_t} — Trusted Shop Bangladesh`;
         if ($('metaAppTitle')) $('metaAppTitle').content = s.brand;
         if ($('metaThemeColor')) $('metaThemeColor').content = s.themeColor || '#0ea646';
         if (hasCloudLoaded) generateShortcutManifest(s.brand, s.themeColor || '#0ea646');
