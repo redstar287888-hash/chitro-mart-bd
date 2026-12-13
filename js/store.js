@@ -208,6 +208,9 @@ async function loadStoreFromCloud() {
         if ($('igFooterLink')) $('igFooterLink').href = s.instagram || '#';
         if ($('ytFooterLink')) $('ytFooterLink').href = s.youtube || '#';
         if ($('ttFooterLink')) $('ttFooterLink').href = s.tiktok || '#';
+       if ($('topFbLink')) $('topFbLink').href = s.facebook || '#';
+      if ($('topYtLink')) $('topYtLink').href = s.youtube || '#';
+      if ($('topTtLink')) $('topTtLink').href = s.tiktok || '#';
 
         if ($('heroSliderSection')) $('heroSliderSection').style.display = s.showSlider === '0' ? 'none' : 'block';
         if ($('categories-section')) $('categories-section').style.display = s.showCats === '0' ? 'none' : 'block';
@@ -257,6 +260,8 @@ function checkOfferPopup() {
 
 /* 4. Hero Slider & Flash Sale Timer */
 function formatSlideTitle(t) { return esc(t).replace(/\[([^\]]+)\]/g, '<span>$1</span>'); }
+ let activeQuickTab = 'all';
+
 function renderSlides() {
     const wrap = $('heroSliderSection'); if (!wrap) return;
     const slides = storeData.slides || DEFAULT_SLIDES;
@@ -275,13 +280,12 @@ function renderSlides() {
         const altBase = esc(sl.badge || 'CHITRO MART BD');
         return `<div class="hero-slide slide-bg-${idx % 5} ${isFirst ? 'active' : ''}">
             <div class="hero-content">
-                <div class="welcome-badge"><i class="fa-solid fa-crown" style="color:#facc15"></i> ${esc(sl.badge)}</div>
+                <div class="welcome-badge"><i class="fa-solid fa-tag" style="color:#facc15"></i> ${esc(sl.badge)}</div>
                 <h2>${formatSlideTitle(sl.title)}</h2><p>${esc(sl.sub)}</p>
                 <button class="shop-now-btn" onclick="handleHeroShopBtn()">${esc(sl.btn || 'Shop Now')} <i class="fa-solid fa-arrow-right"></i></button>
-                <div class="hero-features"><span><i class="fa-regular fa-circle-check"></i> 100% Original</span><span><i class="fa-solid fa-truck-fast"></i> Fast Delivery</span><span><i class="fa-solid fa-rotate-left"></i> Easy Return</span></div>
+                <div class="hero-features"><span><i class="fa-regular fa-circle-check"></i> Best Quality Products</span><span>|</span><span>Affordable Price</span><span>|</span><span>Trusted Store</span></div>
             </div>
             <div class="hero-right">
-                <div class="hero-handwritten">Exclusive<br>Premium<br>Mart ♡</div>
                 <div class="hero-model-box"><img src="${esc(sl.img)}" alt="${altBase} - Featured Collection" class="hero-model-img" ${imgAttrs}></div>
                 <div class="hero-gadgets-collage">${collages[idx % 5].map((u, ci) => `<img src="${u}" alt="${altBase} Product ${ci + 1}" class="hg-item" ${colAttrs}>`).join('')}</div>
             </div>
@@ -312,20 +316,57 @@ function startFlashTimer() {
     tick(); setInterval(tick, 1000);
 }
 
-/* 5. Categories & 20x20 Progressive Products Render */
+/* 5. Categories, Nav Capsule & 20x20 Progressive Products Render */
+function renderNavCategoryBar() {
+    const bar = $('navCategoryCapsule'); if (!bar) return;
+    const cats = (storeData.categories || []).slice(0, 6);
+    bar.innerHTML = cats.map((cat, idx) =>
+        `${idx > 0 ? '<span class="cm-nav-sep">|</span>' : ''}<button type="button" class="cm-nav-cat-item ${activeCategory === cat.name ? 'active' : ''}" onclick="filterByCategory('${esc(cat.name)}')"><img src="${cat.image}" alt="" loading="eager"><span>${esc(cat.name)}</span></button>`
+    ).join('');
+}
+
 function renderAll() {
+    renderNavCategoryBar();
     renderCategories();
     renderProducts();
     if (typeof renderCart === 'function') renderCart();
     if (typeof renderWishlist === 'function') renderWishlist();
     updateCategoryDropdown();
 }
+
 function renderCategories() {
     const c = $('categoryContainer'); if (!c) return;
+    const pastels = ['#fce7f3', '#e0f2fe', '#ffedd5', '#dcfce7', '#fef3c7', '#ede9fe', '#fee2e2', '#e0e7ff'];
     c.innerHTML = storeData.categories.length
-        ? storeData.categories.map(cat => `<div class="category-card ${activeCategory === cat.name ? 'active-cat' : ''}" style="background:${cat.bg || '#f8fafc'}" onclick="filterByCategory('${esc(cat.name)}')"><div class="cat-img"><img src="${cat.image}" alt="${esc(cat.name)} - CHITRO MART BD" loading="eager" decoding="async"></div><h4>${esc(cat.name)}</h4></div>`).join('')
+        ? storeData.categories.map((cat, idx) => `<div class="category-card ${activeCategory === cat.name ? 'active-cat' : ''}" onclick="filterByCategory('${esc(cat.name)}')"><div class="cat-img-circle" style="background:${pastels[idx % pastels.length]}"><img src="${cat.image}" alt="${esc(cat.name)} - CHITRO MART BD" loading="eager" decoding="async"></div><h4>${esc(cat.name)}</h4></div>`).join('')
         : '<div class="empty-state">কোনো ক্যাটাগরি নেই</div>';
 }
+
+function setQuickProductTab(mode, btn) {
+    activeQuickTab = mode;
+    document.querySelectorAll('.cm-qtab').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderedCount = PAGE_SIZE;
+    renderProducts();
+}
+
+function openExtraDiscount() {
+    const s = getSettings();
+    if (s.popupTitle || s.popupCoupon) {
+        $('offerPopTitle').textContent = s.popupTitle || 'বিশেষ ডিসকাউন্ট অফার!';
+        $('offerPopSub').textContent = s.popupSub || 'সীমিত সময়ের জন্য সেরা সব পণ্যে বিশেষ ছাড় চলছে!';
+        if (s.popupImg) { $('offerPopImg').src = s.popupImg; $('offerPopImg').style.display = 'block'; }
+        else $('offerPopImg').style.display = 'none';
+        if (s.popupCoupon) { $('offerPopCouponBox').style.display = 'block'; $('offerPopCode').textContent = s.popupCoupon; }
+        else $('offerPopCouponBox').style.display = 'none';
+        openModal('offerPopupModal');
+    } else {
+        setQuickProductTab('trending', document.querySelector('.cm-qtab'));
+        $('products-section')?.scrollIntoView({ behavior: 'smooth' });
+        showToast('🔥 ডিসকাউন্ট ও ট্রেন্ডিং পণ্যগুলো দেখানো হচ্ছে!');
+    }
+}
+
 function renderProducts() {
     const c = $('productContainer'); if (!c) return;
     if (!storeData.products.length) {
@@ -341,6 +382,15 @@ function renderProducts() {
     const sv = $('sortSelect')?.value || 'newest';
     if (sv === 'low') list = [...list].sort((a, b) => a.price - b.price);
     else if (sv === 'high') list = [...list].sort((a, b) => b.price - a.price);
+    else if (activeQuickTab === 'trending') {
+        list = [...list].sort((a, b) => {
+            const da = (a.oldPrice && a.oldPrice > a.price) ? 1 : 0;
+            const db = (b.oldPrice && b.oldPrice > b.price) ? 1 : 0;
+            return ((b.isHot ? 2 : 0) + db) - ((a.isHot ? 2 : 0) + da);
+        });
+    } else if (activeQuickTab === 'bestseller') {
+        list = [...list].sort((a, b) => ((b.reviews || []).length - (a.reviews || []).length) || ((b.isHot ? 1 : 0) - (a.isHot ? 1 : 0)));
+    }
 
     if (!list.length) {
         c.innerHTML = `<div class="empty-state"><p>কোনো পণ্য পাওয়া যায়নি।</p><button class="empty-action-btn" onclick="resetFilter()">সব দেখুন</button></div>`;
@@ -353,8 +403,8 @@ function renderProducts() {
         const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
         const revs = p.reviews || [], avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
         const autoAlt = esc(`${p.name || 'Product'}${p.category ? ' - ' + p.category : ''} - CHITRO MART BD`);
-
         const defaultSz = sz.length ? esc(sz[0]) : '';
+
         return `<div class="product-card cm-fade-in">
             <div class="card-top-badges">${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}</div>
             <button class="wish-heart-btn ${isW ? 'active' : ''}" onclick="toggleWishlist('${p.id}')" aria-label="Add to Wishlist"><i class="fa-${isW ? 'solid' : 'regular'} fa-heart"></i></button>
@@ -367,7 +417,7 @@ function renderProducts() {
             ${avg ? `<div class="card-rating">★★★★★ <b>${avg}</b> <span>(${revs.length})</span></div>` : ''}
             ${sz.length ? `<div class="card-size-tags">${sz.map(s => `<span class="size-mini-tag">${esc(s)}</span>`).join('')}</div>` : ''}
             <div class="product-price"><span class="current-price">৳ ${formatPrice(p.price)}</span>${p.oldPrice ? `<span class="old-price">৳ ${formatPrice(p.oldPrice)}</span>` : ''}</div>
-            <div class="card-btn-row"><button class="btn-add-cart" onclick="addToCart('${p.id}','${defaultSz}')"><i class="fa-solid fa-cart-shopping"></i> Add to Cart</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')"><i class="fa-solid fa-bolt"></i> Order</button></div></div>`;
+            <div class="card-btn-row"><button class="btn-add-cart" onclick="addToCart('${p.id}','${defaultSz}')"><i class="fa-solid fa-cart-shopping"></i> Add to Cart</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')" title="Quick Order"><i class="fa-solid fa-bolt"></i></button></div></div>`;
     }).join('');
 
     if (list.length > renderedCount) {
