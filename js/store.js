@@ -319,7 +319,7 @@ function startFlashTimer() {
 /* 5. Categories, Nav Capsule & 20x20 Progressive Products Render */
 function renderNavCategoryBar() {
     const bar = $('navCategoryCapsule'); if (!bar) return;
-    const cats = (storeData.categories || []).slice(0, 6);
+    const cats = (storeData.categories || []).slice(0, 5);
     bar.innerHTML = cats.map((cat, idx) =>
         `${idx > 0 ? '<span class="cm-nav-sep">|</span>' : ''}<button type="button" class="cm-nav-cat-item ${activeCategory === cat.name ? 'active' : ''}" onclick="filterByCategory('${esc(cat.name)}')"><img src="${cat.image}" alt="" loading="eager"><span>${esc(cat.name)}</span></button>`
     ).join('');
