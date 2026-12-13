@@ -65,57 +65,7 @@ async function trackVisitor() {
     } catch (e) {}
 }
 
-async function loadStoreFromCloud() {
-    let shownInitial = false;
-    const cachedIdb = await idbGet("store_data");
-    if (cachedIdb && cachedIdb.products?.length) {
-        storeData = normalizeStore(cachedIdb);
-        hasCloudLoaded = true;
-        hasCachedStore = true;
-        shownInitial = true;
-        applySettings(true);
-        renderAll();
-    }
-
-    if (!shownInitial) {
-        try {
-            const fastRes = await fetch(`/api/store?fast=1&t=${Date.now()}`);
-            if (fastRes.ok) {
-                const fastData = await fastRes.json();
-                if (fastData && fastData.products?.length) {
-                    storeData = normalizeStore(fastData);
-                    hasCloudLoaded = true;
-                    shownInitial = true;
-                    applySettings(true);
-                    renderAll();
-                }
-            }
-        } catch (e) {}
-    }
-
-    setTimeout(async () => {
-        try {
-            let fullRes = await fetch(`/api/store?t=${Date.now()}`);
-            if (!fullRes.ok) fullRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
-            if (fullRes.ok) {
-                const fullData = await fullRes.json();
-                if (fullData && typeof fullData === "object") {
-                    const nextStore = normalizeStore(fullData);
-                    const changed = nextStore.updatedAt !== storeData.updatedAt || nextStore.products.length !== storeData.products.length;
-                    storeData = nextStore;
-                    hasCloudLoaded = true;
-                    try { localStorage.setItem('chitro_store_v8', JSON.stringify(storeData)); } catch (e) {}
-                    await idbSet("store_data", storeData);
-                    if (!shownInitial || changed) {
-                        applySettings(true);
-                        renderAll();
-                    }
-                }
-            }
-        } catch (e) {}
-        hasCloudLoaded = true;
-    }, shownInitial ? 450 : 10);
-}
+ 
 
 /* 3. Apply CMS Settings */
 function applySettings(skipSlides = false) {
@@ -142,7 +92,101 @@ function applySettings(skipSlides = false) {
         if ($('customNoticeBanner')) {
             if (s.noticeOn === '1' && s.noticeText) { $('customNoticeBanner').style.display = 'block'; $('customNoticeBanner').innerHTML = s.noticeText; }
             else $('customNoticeBanner').style.display = 'none';
+        }let __cmSyncing = false;
+async function fetchLatestCloudStore() {
+    try {
+        const fbRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
+        if (fbRes.ok) {
+            const fbData = await fbRes.json();
+            if (fbData && typeof fbData === "object") return fbData;
         }
+    } catch (e) {}
+    try {
+        const apiRes = await fetch(`/api/store?t=${Date.now()}`, { cache: "no-store" });
+        if (apiRes.ok) {
+            const apiData = await apiRes.json();
+            if (apiData && typeof apiData === "object") return apiData;
+        }
+    } catch (e) {}
+    return null;
+}
+
+async function syncStoreLive(forceApply = false) {
+    if (__cmSyncing) return;
+    __cmSyncing = true;
+    try {
+        const fullData = await fetchLatestCloudStore();
+        if (fullData && typeof fullData === "object") {
+            const nextStore = normalizeStore(fullData);
+            const slidesChanged = JSON.stringify(nextStore.slides) !== JSON.stringify(storeData.slides);
+            const itemsChanged = JSON.stringify(nextStore.products) !== JSON.stringify(storeData.products) ||
+                                 JSON.stringify(nextStore.categories) !== JSON.stringify(storeData.categories) ||
+                                 JSON.stringify(nextStore.coupons) !== JSON.stringify(storeData.coupons);
+            const settingsChanged = JSON.stringify(nextStore.settings) !== JSON.stringify(storeData.settings);
+
+            if (forceApply || slidesChanged || itemsChanged || settingsChanged) {
+                storeData = nextStore;
+                hasCloudLoaded = true;
+                try { localStorage.setItem('chitro_store_v8', JSON.stringify(storeData)); } catch (e) {}
+                await idbSet("store_data", storeData);
+                if (forceApply || settingsChanged || slidesChanged) applySettings(!slidesChanged && !forceApply);
+                if (forceApply || itemsChanged) renderAll();
+            }
+        }
+    } catch (e) {}
+    hasCloudLoaded = true;
+    __cmSyncing = false;
+}
+
+async function loadStoreFromCloud() {
+    let shownInitial = false;
+    const cachedIdb = await idbGet("store_data");
+    if (cachedIdb && cachedIdb.products?.length) {
+        storeData = normalizeStore(cachedIdb);
+        hasCloudLoaded = true;
+        hasCachedStore = true;
+        shownInitial = true;
+        applySettings(true);
+        renderAll();
+    }
+
+    if (!shownInitial) {
+        try {
+            const fastRes = await fetch(`/api/store?fast=1&t=${Date.now()}`, { cache: "no-store" });
+            if (fastRes.ok) {
+                const fastData = await fastRes.json();
+                if (fastData && fastData.products?.length) {
+                    storeData = normalizeStore(fastData);
+                    hasCloudLoaded = true;
+                    shownInitial = true;
+                    applySettings(true);
+                    renderAll();
+                }
+            }
+        } catch (e) {}
+    }
+
+    await syncStoreLive(!shownInitial);
+
+    if (!window.__cmLiveSyncBound) {
+        window.__cmLiveSyncBound = true;
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) syncStoreLive(false); });
+        window.addEventListener('focus', () => syncStoreLive(false));
+        setInterval(() => { if (!document.hidden) syncStoreLive(false); }, 10000);
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'chitro_store_v8' && e.newValue) {
+                try {
+                    const parsed = JSON.parse(e.newValue);
+                    if (parsed && typeof parsed === 'object') {
+                        storeData = normalizeStore(parsed);
+                        applySettings(false);
+                        renderAll();
+                    }
+                } catch (err) {}
+            }
+        });
+    }
+}
         if ($('topBarBox')) $('topBarBox').style.display = s.topOn === '0' ? 'none' : 'block';
         if ($('topAnnouncement')) $('topAnnouncement').innerHTML = `${esc(s.topMsg)} <i class="fa-solid fa-heart" style="color:#ef4444"></i>`;
         const tb = (s.topBadges || 'Premium Quality, Safe Shopping, Fast Delivery (64 Districts)').split(',').map(x => x.trim());
@@ -309,18 +353,20 @@ function renderProducts() {
         const revs = p.reviews || [], avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
         const autoAlt = esc(`${p.name || 'Product'}${p.category ? ' - ' + p.category : ''} - CHITRO MART BD`);
 
-        return `<div class="product-card cm-fade-in">${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}
+        const defaultSz = sz.length ? esc(sz[0]) : '';
+        return `<div class="product-card cm-fade-in">
+            <div class="card-top-badges">${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}</div>
             <button class="wish-heart-btn ${isW ? 'active' : ''}" onclick="toggleWishlist('${p.id}')" aria-label="Add to Wishlist"><i class="fa-${isW ? 'solid' : 'regular'} fa-heart"></i></button>
             <div class="product-img" onclick="openDetailsModal('${p.id}')">
-                <img src="${imgs[0] || ''}" alt="${autoAlt}" referrerpolicy="no-referrer" loading="${idx < 6 ? 'eager' : 'lazy'}" ${idx < 4 ? 'fetchpriority="high"' : ''} decoding="async" onerror="this.src='https://placehold.co/500x500/0f172a/f59e0b?text=CHITRO+MART'">
+                <img src="${imgs[0] || ''}" alt="${autoAlt}" referrerpolicy="no-referrer" loading="${idx < 6 ? 'eager' : 'lazy'}" ${idx < 4 ? 'fetchpriority="high"' : ''} decoding="async" onerror="this.src='https://placehold.co/500x500/f0fdf4/059669?text=CHITRO+MART'">
                 ${imgs.length > 1 ? `<span class="multi-img-badge">${imgs.length} ছবি</span>` : ''}
             </div>
             <h4 class="product-title" onclick="openDetailsModal('${p.id}')">${esc(p.name)}</h4>
             <p class="product-short">${esc(getShortHighlight(p))}</p>
-            ${avg ? `<div class="card-rating">★ ${avg} <span>(${revs.length})</span></div>` : ''}
+            ${avg ? `<div class="card-rating">★★★★★ <b>${avg}</b> <span>(${revs.length})</span></div>` : ''}
             ${sz.length ? `<div class="card-size-tags">${sz.map(s => `<span class="size-mini-tag">${esc(s)}</span>`).join('')}</div>` : ''}
             <div class="product-price"><span class="current-price">৳ ${formatPrice(p.price)}</span>${p.oldPrice ? `<span class="old-price">৳ ${formatPrice(p.oldPrice)}</span>` : ''}</div>
-            <div class="card-btn-row"><button class="btn-details" onclick="openDetailsModal('${p.id}')"><i class="fa-solid fa-circle-info"></i> Details</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')"><i class="fa-solid fa-bolt"></i> Order Now</button></div></div>`;
+            <div class="card-btn-row"><button class="btn-add-cart" onclick="addToCart('${p.id}','${defaultSz}')"><i class="fa-solid fa-cart-shopping"></i> Add to Cart</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')"><i class="fa-solid fa-bolt"></i> Order</button></div></div>`;
     }).join('');
 
     if (list.length > renderedCount) {
