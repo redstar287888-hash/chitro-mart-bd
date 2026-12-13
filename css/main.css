@@ -602,3 +602,237 @@ html.cm-no-flash #flashBarBox { display: none !important; }
 html.cm-no-news #newsletterCol { display: none !important; }
 .cm-fade-in { animation: cmSoftIn .2s ease; }
 @keyframes cmSoftIn { from { opacity: .85; } to { opacity: 1; } }
+/* =========================================================
+   13. FRESH EMERALD & MINT MOCKUP THEME (100% Live Data Ready)
+   ========================================================= */
+body {
+    background: linear-gradient(180deg, #f2fbf6 0%, #ffffff 38%, #eef9f3 100%);
+    color: #0f291e;
+    overflow-x: hidden;
+}
+body::before {
+    content: "";
+    position: fixed;
+    top: 130px;
+    left: -20px;
+    width: 190px;
+    height: 300px;
+    background-image: radial-gradient(#10b981 1.6px, transparent 1.6px);
+    background-size: 16px 16px;
+    opacity: 0.16;
+    pointer-events: none;
+    z-index: 0;
+}
+body::after {
+    content: "";
+    position: fixed;
+    bottom: -70px;
+    right: -70px;
+    width: 340px;
+    height: 340px;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.04) 55%, transparent 75%);
+    pointer-events: none;
+    z-index: 0;
+}
+header, nav, main, footer { position: relative; z-index: 1; }
+
+.top-bar {
+    background: linear-gradient(90deg, #064e3b 0%, #065f46 55%, #047857 100%);
+    color: #ecfdf5;
+}
+.main-header {
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid #dcf0e5;
+}
+.logo-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.logo-text h1 { color: #065f46; }
+.cm-trusted-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    color: #047857;
+    border: 1px solid #6ee7b7;
+    padding: 2px 9px;
+    border-radius: 50px;
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.search-box {
+    background: #f4fbf7;
+    border: 1.5px solid #cde9d9;
+}
+.search-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.navbar {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #dcf0e5;
+    box-shadow: 0 4px 16px rgba(6, 95, 70, 0.04);
+}
+.all-cat-btn {
+    background: linear-gradient(135deg, #065f46, #047857);
+    border-radius: 50px;
+    padding: 9px 20px;
+    box-shadow: 0 4px 12px rgba(6, 95, 70, 0.2);
+}
+
+.hero-slider-wrap {
+    background: linear-gradient(135deg, #e7f9ef 0%, #f7fcfa 52%, #d4f4e2 100%);
+    border: 1px solid #ccebd9;
+    box-shadow: 0 12px 30px rgba(6, 95, 70, 0.08);
+}
+.slide-bg-0, .slide-bg-1, .slide-bg-2, .slide-bg-3, .slide-bg-4 {
+    background: linear-gradient(135deg, #e6f8ee 0%, #f5fcf8 50%, #d3f3e2 100%);
+    color: #064e3b;
+}
+.welcome-badge {
+    background: #059669;
+    color: #ffffff;
+    border: none;
+    font-weight: 700;
+}
+.hero-content h2 { color: #064e3b; }
+.hero-content h2 span { color: #059669; }
+.hero-content p { color: #274e3d; font-weight: 500; }
+.shop-now-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 8px 20px rgba(5, 150, 105, 0.28);
+}
+.hero-features { color: #1e4635; font-weight: 600; }
+.hero-features i { color: #059669; }
+.hero-handwritten { color: #047857; }
+.slider-arrow {
+    background: #ffffff;
+    color: #059669;
+    box-shadow: 0 4px 12px rgba(6, 95, 70, 0.16);
+}
+.dot-btn { background: rgba(5, 150, 105, 0.28); }
+.dot-btn.active { background: #059669; }
+
+.trust-card {
+    background: #ffffff;
+    border: 1px solid #e1efe7;
+    box-shadow: 0 4px 14px rgba(6, 95, 70, 0.04);
+}
+.trust-card i { color: #059669; }
+.trust-card h4 { color: #064e3b; }
+.flash-bar {
+    background: linear-gradient(90deg, #064e3b 0%, #047857 50%, #065f46 100%);
+    box-shadow: 0 8px 22px rgba(6, 78, 59, 0.18);
+}
+
+.section-header h3 {
+    position: relative;
+    padding-left: 14px;
+    color: #064e3b;
+    font-weight: 800;
+}
+.section-header h3::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 15%;
+    height: 70%;
+    width: 5px;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #10b981, #047857);
+}
+.view-all { color: #059669; font-weight: 700; }
+
+.category-card {
+    background: #ffffff !important;
+    border: 1px solid #e1efe7;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(6, 95, 70, 0.04);
+}
+.category-card:hover, .category-card.active-cat {
+    border-color: #10b981;
+    box-shadow: 0 10px 22px rgba(16, 185, 129, 0.14);
+    transform: translateY(-4px);
+}
+.cat-img { background: #f2fbf6; border-radius: 12px; }
+.category-card h4 { color: #064e3b; }
+
+.product-card {
+    background: #ffffff;
+    border: 1px solid #e1efe7;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(6, 95, 70, 0.04);
+}
+.product-card:hover {
+    border-color: #34d399;
+    transform: translateY(-5px);
+    box-shadow: 0 14px 28px -6px rgba(5, 150, 105, 0.16);
+}
+.card-top-badges {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    display: flex;
+    gap: 5px;
+    z-index: 2;
+}
+.badge-hot, .badge-disc {
+    position: static;
+    padding: 3px 9px;
+    font-size: 10px;
+}
+.badge-hot { background: #ef4444; }
+.badge-disc { background: #10b981; }
+.wish-heart-btn {
+    left: auto;
+    right: 14px;
+    top: 14px;
+}
+.product-title { color: #064e3b; }
+.current-price { color: #059669; }
+.card-btn-row {
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 7px;
+}
+.btn-add-cart {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 9px 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: .2s;
+}
+.btn-add-cart:hover {
+    background: linear-gradient(135deg, #059669, #047857);
+    box-shadow: 0 6px 14px rgba(5, 150, 105, 0.25);
+}
+.btn-order-now {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1.5px solid #6ee7b7;
+}
+.btn-order-now:hover {
+    background: #047857;
+    color: #fff;
+    border-color: #047857;
+}
+
+.footer {
+    background: linear-gradient(180deg, #064e3b 0%, #022c22 100%);
+}
+.float-chat {
+    background: #059669;
+    border-color: #34d399;
+}
