@@ -14,25 +14,6 @@
     .footer-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* Pro Dashboard Tablet & Mobile Layout (max 960px) */
-@media (max-width: 960px) {
-    .cm-dash-wrap { grid-template-columns: 1fr; height: 92vh; }
-    .cm-dash-side { padding: 14px 12px; overflow: visible; }
-    .cm-side-profile { display: flex; align-items: center; text-align: left; gap: 12px; padding-bottom: 10px; margin-bottom: 10px; }
-    .cm-side-avatar-box { margin: 0; width: 58px; height: 58px; }
-    .cm-side-avatar { width: 58px; height: 58px; font-size: 22px; }
-    .cm-cam-btn { width: 22px; height: 22px; font-size: 10px; }
-    .cm-side-name { justify-content: flex-start; font-size: 14.5px; }
-    .cm-tier-pill { margin-top: 4px; padding: 2px 9px; font-size: 10px; }
-    .cm-side-nav { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
-    .cm-nav-item { width: auto; white-space: nowrap; padding: 7px 11px; font-size: 12px; background: rgba(255, 255, 255, 0.08); }
-    .cm-nav-item .cm-chev, .cm-help-card { display: none !important; }
-    .cm-stats-row { grid-template-columns: repeat(2, 1fr); }
-    .cm-mid-grid, .cm-bot-grid, .cm-edit-grid { grid-template-columns: 1fr; }
-    .cm-wb-bag { display: none; }
-    .cm-wb-text { padding-left: 0; }
-}
-
 /* Split Auth Modal on Mobile (max 860px) */
 @media (max-width: 860px) {
     .modal.auth-split-wide { max-width: 460px; }
@@ -47,13 +28,62 @@
     .top-bar-flex, .header-flex, .nav-flex, .bottom-flex, .partners-bar { flex-direction: column; text-align: center; gap: 10px; }
     .nav-left, .nav-links, .partner-group { flex-wrap: wrap; justify-content: center; }
     .search-box { width: 100%; }
-    .hero-slider-wrap { min-height: 250px; }
-    .hero-slide { padding: 26px 18px; text-align: center; min-height: 250px; }
-    .hero-content h2 { font-size: 26px; }
+    .hero-slider-wrap { min-height: 230px; }
+    .hero-slide { padding: 24px 16px; text-align: center; min-height: 230px; }
+    .hero-content h2 { font-size: 24px; }
     .hero-features { justify-content: center; }
     .category-grid, .product-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
     .promo-grid, .footer-grid, .form-row, .details-layout, .trust-grid { grid-template-columns: 1fr; }
     .card-btn-row button { font-size: 11px; padding: 8px 4px; }
+
+    /* Overlay পেছনের সাইট যেন পুরোপুরি কালো/ঝাপসা না করে */
+    .overlay.active {
+        background: rgba(7, 19, 31, 0.45) !important;
+        backdrop-filter: blur(1.5px) !important;
+    }
+
+    /* মোবাইল প্রোফাইল: উপরের লোগো ও হেডার সবসময় খোলা থাকবে */
+    #profileModal.cm-dash-modal {
+        top: 68px !important; /* উপরের হেডার সবসময় দৃশ্যমান থাকবে */
+        bottom: 62px !important; /* নিচের মোবাইল ন্যাভ বার সবসময় দৃশ্যমান থাকবে */
+        left: 8px !important;
+        right: 8px !important;
+        width: auto !important;
+        max-width: none !important;
+        height: auto !important;
+        max-height: calc(100vh - 138px) !important;
+        border-radius: 18px !important;
+        border: 1px solid rgba(255, 255, 255, 0.18) !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5) !important;
+        animation: cmMobileCardIn 0.22s ease-out !important;
+    }
+
+    @keyframes cmMobileCardIn {
+        from { opacity: 0; transform: translateY(20px) scale(0.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .cm-dash-wrap {
+        height: 100% !important;
+        max-height: calc(100vh - 140px) !important;
+        display: flex !important;
+        flex-direction: column !important;
+        grid-template-columns: none !important;
+    }
+
+    .cm-dash-side {
+        padding: 12px 14px 8px !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+
+    .cm-side-profile {
+        padding-right: 80px !important;
+        margin-bottom: 8px !important;
+    }
+
+    .cm-dash-main {
+        padding: 12px 14px 20px !important;
+    }
 
     /* Floating Buttons Above Mobile Bottom Nav */
     .float-wa { bottom: 78px !important; }
@@ -69,20 +99,21 @@
     .cm-rv-strip { grid-template-columns: repeat(2, 1fr); }
     .cm-share-grid { grid-template-columns: 1fr; }
 
-    /* Profile Dashboard Mobile Fixes */
+    /* Profile Dashboard Small Elements */
     .cm-prof-detail-body { flex-direction: column; align-items: flex-start; }
-    .cm-det-row { grid-template-columns: 102px 1fr; }
-    .cm-qa-grid { grid-template-columns: repeat(2, 1fr); }
+    .cm-det-row { grid-template-columns: 105px 1fr !important; }
+    .cm-qa-grid { grid-template-columns: repeat(2, 1fr) !important; }
     .cm-otp-row { flex-direction: column; align-items: stretch; }
-    .cm-theme-toggle-btn { padding: 0 9px; font-size: 10.5px; right: 48px; }
+    .cm-theme-toggle-btn { padding: 0 8px !important; font-size: 10px !important; right: 46px !important; }
+    .cm-theme-toggle-btn span { display: none; }
 
     /* Mobile App Bottom Navigation Bar */
     .cm-mobile-nav {
         display: grid; grid-template-columns: repeat(5, 1fr);
         position: fixed; bottom: 0; left: 0; right: 0; height: 62px;
-        background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(8px);
+        background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(8px);
         border-top: 1px solid #e2e8f0; box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
-        z-index: 98; align-items: center;
+        z-index: 1060; align-items: center;
     }
     .cm-mob-item {
         border: none; background: transparent; color: #475569;
