@@ -12,6 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+    <link rel="preconnect" href="https://accounts.google.com" crossorigin>
 
     <title id="metaTitle">Chitro Mart bd — Trusted Shop Bangladesh</title>
     <meta name="application-name" content="Chitro Mart bd">
@@ -36,8 +37,8 @@
     <link rel="stylesheet" href="css/mobile.css">
     <style id="dynamicCustomCss"></style>
 
-    <!-- BULLETPROOF FIX: OVERLAY BEHIND, MODALS ON TOP, NO BLUR, 100% CLICKABLE -->
-    <style id="cmFinalWorkingStyles">
+    <!-- CRITICAL SAFE PATCH: 2-COL MOBILE GRID, DESKTOP NAV HIDE, Z-INDEX & ZOOM -->
+    <style id="cmFinalRockSolidPatch">
       html, body {
         max-width: 100% !important;
         overflow-x: hidden !important;
@@ -46,28 +47,86 @@
       }
       button, a, select, input, textarea { touch-action: manipulation !important; cursor: pointer; }
 
-      /* Overlay sits safely BEHIND modals (No blur, no click blocking) */
+      /* পিসিতে মোবাইল বটম বার সম্পূর্ণ লুকানো থাকবে */
+      .cm-mobile-nav { display: none !important; }
+
+      /* ওভারলে সর্বদা মডালের পেছনে থাকবে (ক্লিক ব্লক করবে না, ব্লার বন্ধ) */
       .overlay {
         display: none;
         position: fixed !important;
         top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
         width: 100vw !important; height: 100vh !important;
-        background: rgba(0, 0, 0, 0.65) !important;
+        background: rgba(0, 0, 0, 0.68) !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         z-index: 900 !important;
-        pointer-events: auto !important;
       }
       .overlay.active { display: block !important; }
 
-      /* ALL MODALS SIT ON TOP OF EVERYTHING (Higher than header & overlay) */
-      .modal, .drawer, #profileModal, #detailsModal, #orderModal, #trackModal, #authModal {
+      /* সমস্ত মডাল ওভারলে ও হেডারের উপরে দৃশ্যমান ও ক্লিকযোগ্য থাকবে */
+      .modal, .drawer, #profileModal, #detailsModal, #orderModal, #trackModal, #authModal, #cmImgZoomModal {
         z-index: 9999999 !important;
         pointer-events: auto !important;
       }
 
+      /* মোবাইলে পারফেক্ট ২-কলাম প্রোডাক্ট গ্রিড (আর কখনো চ্যাপ্টা হবে না) */
+      @media (max-width: 768px) {
+        .product-grid {
+          display: grid !important;
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 8px !important;
+          width: 100% !important;
+        }
+        .category-grid {
+          display: grid !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 7px !important;
+        }
+        .product-card {
+          min-width: 0 !important;
+          width: 100% !important;
+          padding: 8px !important;
+          border-radius: 13px !important;
+          box-sizing: border-box !important;
+        }
+        .product-img {
+          height: 155px !important;
+          min-height: 155px !important;
+          background: #fff !important;
+        }
+        .product-img img { object-fit: contain !important; }
+
+        /* শুধুমাত্র মোবাইলে স্ক্রিনের নিচে ফিক্সড নেভিগেশন বার */
+        .cm-mobile-nav {
+          display: grid !important;
+          grid-template-columns: repeat(5, 1fr);
+          position: fixed;
+          bottom: 0; left: 0; right: 0;
+          height: 60px;
+          background: #ffffff;
+          border-top: 1px solid #e2e8f0;
+          z-index: 999;
+          align-items: center;
+        }
+        .cm-mob-item {
+          border: none; background: transparent; color: #64748b;
+          display: flex; flex-direction: column; align-items: center;
+          gap: 2px; font-size: 10px; font-weight: 600; cursor: pointer;
+          position: relative;
+        }
+        .cm-mob-item.active { color: #0ea646; }
+        .cm-mob-item i { font-size: 17px; }
+        .cm-mob-badge {
+          position: absolute; top: -3px; right: calc(50% - 16px);
+          background: #0ea646; color: #fff; font-size: 8.5px;
+          font-weight: 700; min-width: 15px; height: 15px;
+          border-radius: 50%; display: flex; align-items: center;
+          justify-content: center; padding: 0 3px;
+        }
+      }
+
       /* =========================================================
-         CUSTOMER HUB (DARK + SOFT EMERALD GLOW)
+         CUSTOMER HUB (DARK + SOFT EMERALD AMBIENT GLOW)
          ========================================================= */
       #profileModal.cm-dash-modal {
         position: fixed !important;
@@ -332,7 +391,7 @@
       }
 
       /* =========================================================
-         PRODUCT DETAILS MODAL (ZERO-SCROLL COMPACT LAYOUT)
+         PRODUCT DETAILS MODAL (ZERO-SCROLL + CLICK ZOOM)
          ========================================================= */
       #detailsModal {
         position: fixed !important;
@@ -379,6 +438,7 @@
         gap: 4px;
       }
       .cm-det-mini-gallery {
+        position: relative;
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 8px;
@@ -387,11 +447,22 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        cursor: zoom-in;
       }
       .cm-det-mini-gallery img {
         width: 100%;
         height: 100%;
         object-fit: contain;
+      }
+      .cm-zoom-hint-tag {
+        position: absolute;
+        bottom: 2px; right: 2px;
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+        font-size: 8px;
+        padding: 1px 4px;
+        border-radius: 4px;
+        pointer-events: none;
       }
       .cm-det-thumb-row {
         display: flex;
@@ -421,7 +492,7 @@
         align-items: center;
         margin-bottom: 2px;
       }
-      .cm-det-top-info .cm-det-cat-tag {
+      .cm-det-cat-tag {
         font-size: 9px;
         background: #ecfdf5;
         color: #065f46;
@@ -429,7 +500,7 @@
         padding: 1px 6px;
         border-radius: 20px;
       }
-      .cm-det-top-info .cm-det-id-tag {
+      .cm-det-id-tag {
         font-size: 8.5px;
         color: #64748b;
         font-weight: 600;
@@ -575,42 +646,35 @@
         gap: 5px;
       }
 
+      /* Image Zoom Lightbox Modal */
+      #cmImgZoomModal {
+        position: fixed !important;
+        top: 50% !important; left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        max-width: 90vw !important;
+        max-height: 85vh !important;
+        background: #ffffff !important;
+        border-radius: 12px !important;
+        padding: 10px !important;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.8) !important;
+        display: none;
+      }
+      #cmImgZoomModal.active { display: block !important; }
+      #cmImgZoomTarget {
+        max-width: 85vw;
+        max-height: 75vh;
+        object-fit: contain;
+        display: block;
+      }
+
       @media (min-width: 769px) {
         #detailsModal { max-width: 560px !important; }
         .cm-det-compact-top { grid-template-columns: 140px 1fr !important; gap: 12px !important; }
         .cm-det-mini-gallery { height: 130px !important; }
         .cm-det-thumb-img { width: 30px !important; height: 30px !important; }
       }
-
-      @media (max-width: 768px) {
-        .cm-mobile-nav {
-          display: grid !important;
-          grid-template-columns: repeat(5, 1fr);
-          position: fixed;
-          bottom: 0; left: 0; right: 0;
-          height: 60px;
-          background: #ffffff;
-          border-top: 1px solid #e2e8f0;
-          z-index: 9999;
-          align-items: center;
-        }
-        .cm-mob-item {
-          border: none; background: transparent; color: #64748b;
-          display: flex; flex-direction: column; align-items: center;
-          gap: 2px; font-size: 10px; font-weight: 600; cursor: pointer;
-          position: relative;
-        }
-        .cm-mob-item.active { color: #0ea646; }
-        .cm-mob-item i { font-size: 17px; }
-        .cm-mob-badge {
-          position: absolute; top: -3px; right: calc(50% - 16px);
-          background: #0ea646; color: #fff; font-size: 8.5px;
-          font-weight: 700; min-width: 15px; height: 15px;
-          border-radius: 50%; display: flex; align-items: center;
-          justify-content: center; padding: 0 3px;
-        }
-      }
     </style>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
     <div id="maintOverlay"><div class="maint-icon-box"><i class="fa-solid fa-screwdriver-wrench"></i></div><h2 style="font-size:26px;margin-bottom:10px" id="maintBrandTitle">Chitro Mart bd</h2><p id="maintMsgView" style="max-width:480px;color:#cbd5e1;font-size:14.5px;margin-bottom:24px">সাইটটি সম্পূর্ণভাবে চালু আছে।</p><a href="https://wa.me/8801767068529" target="_blank" id="maintWaBtn" class="help-wa-pill"><i class="fa-brands fa-whatsapp"></i> জরুরি সাহায্যের জন্য WhatsApp করুন</a></div>
@@ -683,39 +747,39 @@
     <a href="https://wa.me/8801767068529" target="_blank" rel="noopener" id="floatWaBtn" class="float-wa" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
     <div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
 
-    <!-- AUTH MODAL -->
+    <!-- FULL ORIGINAL AUTH MODAL (WITH GOOGLE LOGIN & SPLIT SHOWCASE RESTORED 100%) -->
     <div class="modal auth-split-wide" id="authModal" onclick="event.stopPropagation()">
         <div class="cm-auth-split">
             <div class="cm-auth-left">
-                <div class="cm-left-top"><div class="cm-left-brand"><b>CHITRO MART</b></div></div>
-                <div class="cm-left-bottom"><h3>বিশ্বস্ত অনলাইন শপিং</h3><p>সহজ ও দ্রুত কেনাকাটার সুবিধা নিন।</p></div>
+                <div class="cm-left-top"><div class="cm-left-brand"><svg width="24" height="24" viewBox="0 0 128 128"><defs><linearGradient id="mlG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1fd161"/><stop offset="100%" stop-color="#065f46"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#mlG)"/><path d="M42 46v-7a22 22 0 0 1 44 0v7h14a5 5 0 0 1 5 5.6l-7 51A10 10 0 0 1 88 111H40a10 10 0 0 1-10-8.4l-7-51A5 5 0 0 1 28 46h14zm10 0h24v-7a12 12 0 0 0-24 0v7z" fill="#fff"/><text x="64" y="88" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="28" fill="#087a31">CM</text></svg><b>CHITRO MART</b><button type="button" class="cm-left-store-btn" onclick="browseStoreWithoutLogin()">স্টোরে যান →</button></div><div class="cm-left-arrows"><button type="button" onclick="stepAuthShowcase(-1)"><i class="fa-solid fa-chevron-left"></i></button><button type="button" onclick="stepAuthShowcase(1)"><i class="fa-solid fa-chevron-right"></i></button></div></div>
+                <div class="cm-showcase-stage" id="authShowcaseStage">
+                    <div class="cm-sc-slide active"><div class="cm-sc-card"><div class="cm-sc-float"><div class="cm-sc-float-ico"><i class="fa-solid fa-shield-check"></i></div><div><small>Verified Buyers</small><strong>4.9 ★ (1,240+ Reviews)</strong></div></div><div class="cm-sc-head"><div><small style="color:var(--muted);font-size:11px">Customer Feedback</small><h4 style="font-size:15px;font-weight:800">অরিজিনাল কোয়ালিটি</h4></div><span class="cm-sc-pill">Top Rated</span></div><div class="cm-sc-inner"><div style="color:#f59e0b;font-size:12px;margin-bottom:4px">★★★★★ <span style="color:var(--navy);font-weight:700">তানভীর আহমেদ • ঢাকা</span></div><p style="font-size:11.5px;color:#475569">“ছবির সাথে পণ্যের হুবহু মিল পেয়েছি! ডেলিভারি ও প্যাকেজিং সত্যিই দারুণ ছিল।”</p></div><div class="cm-sc-foot"><span>১০০% যাচাইকৃত রিভিউ</span><b>Chitro Mart bd</b></div></div></div>
+                    <div class="cm-sc-slide"><div class="cm-sc-card"><div class="cm-sc-float"><div class="cm-sc-float-ico"><i class="fa-brands fa-whatsapp"></i></div><div><small>Instant Updates</small><strong>Live &amp; WhatsApp</strong></div></div><div class="cm-sc-head"><div><small style="color:var(--muted);font-size:11px">Order Tracking</small><h4 style="font-size:16px;font-weight:800">#CM-95410</h4></div><span class="cm-sc-pill">Out for Delivery</span></div><div class="cm-sc-inner"><strong style="font-size:13px;display:block;color:var(--navy)">Smart Watch &amp; Fashion Combo</strong><small style="color:var(--muted);font-size:11px">Steadfast Courier • কুরিয়ার হাবে পৌঁছেছে</small></div><div class="cm-sc-foot"><span>রিয়েল-টাইম ডেলিভারি পোর্টাল</span><b>লাইভ স্ট্যাটাস</b></div></div></div>
+                    <div class="cm-sc-slide"><div class="cm-sc-card"><div class="cm-sc-float"><div class="cm-sc-float-ico"><i class="fa-solid fa-truck-fast"></i></div><div><small>Nationwide COD</small><strong>All 64 Districts</strong></div></div><div class="cm-sc-head"><div><small style="color:var(--muted);font-size:11px">Fast Shipping</small><h4 style="font-size:15px;font-weight:800">সারাদেশে ক্যাশ অন ডেলিভারি</h4></div><span class="cm-sc-pill">24–72 Hours</span></div><div class="cm-sc-inner"><strong style="font-size:12.5px;display:block;color:var(--navy)">ঢাকার ভেতরে ৳70 • সারাদেশে ৳130</strong><small style="color:var(--muted);font-size:11px">পণ্য হাতে পেয়ে চেক করে পেমেন্ট করার সুবিধা</small></div><div class="cm-sc-foot"><span>bKash • Nagad • COD</span><b>নিরাপদ শপিং</b></div></div></div>
+                </div>
+                <div class="cm-left-bottom"><h3 id="authLeftHeading">ক্রেতাদের আস্থা ও রিভিউ</h3><p id="authLeftText">যাচাইকৃত ক্রেতাদের অভিজ্ঞতা দেখুন এবং নিশ্চিন্তে অর্ডার করুন।</p><div class="cm-sc-dots" id="authShowcaseDots"><button type="button" class="cm-sc-dot active" onclick="goAuthShowcase(0)"></button><button type="button" class="cm-sc-dot" onclick="goAuthShowcase(1)"></button><button type="button" class="cm-sc-dot" onclick="goAuthShowcase(2)"></button></div></div>
             </div>
             <div class="cm-auth-right">
+                <div class="cm-mob-auth-wave"><div style="display:flex;align-items:center;gap:9px"><div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:18px"><i class="fa-solid fa-bag-shopping"></i></div><div><h4 style="font-size:16px;font-weight:800;margin:0">Chitro Mart bd</h4><p style="font-size:10.5px;opacity:.92;margin:0">Shop Smart, Live Better</p></div></div></div>
                 <button type="button" class="cm-auth-close-x" onclick="closeAllOverlays()" aria-label="Close">&times;</button>
-                <div class="cm-auth-badge"><span></span> <b id="authBrandBadge">Chitro Mart Account</b></div>
-                <h3 class="cm-auth-title" id="authMainTitle">Sign in to your account</h3>
-                <p class="cm-auth-sub" id="authMainSub">লগইন করে আপনার প্রোফাইল ও অর্ডার ট্র্যাক করুন।</p>
-                
-                <div class="modal-tabs cm-auth-tabs-clean" id="authTabBar">
-                    <button class="tab-btn active" id="tabBtnLogin" onclick="switchAuthTab('loginPane',this)">Login</button>
-                    <button class="tab-btn" id="tabBtnSignup" onclick="switchAuthTab('signupPane',this)">Sign Up</button>
+                <div>
+                    <div class="cm-auth-badge"><span></span> <b id="authBrandBadge">Chitro Mart bd Account</b></div>
+                    <h3 class="cm-auth-title" id="authMainTitle">Sign in to your account</h3>
+                    <p class="cm-auth-sub" id="authMainSub">Welcome back! Enter your details below to continue.</p>
+                    <div class="cm-browse-card" id="cmBrowseBox"><div class="cm-browse-left"><div class="cm-browse-ico"><i class="fa-solid fa-bag-shopping"></i></div><div><h5>আগে পণ্যগুলো দেখতে চান?</h5><p>লগইন ছাড়াই ভিজিট করুন, অর্ডারের সময় লগইন হবে</p></div></div><button type="button" class="cm-browse-go" onclick="browseStoreWithoutLogin()">স্টোরে যান →</button></div>
+                    <div id="cmAuthFormsHost">
+                        <div class="modal-tabs cm-auth-tabs-clean" id="authTabBar"><button class="tab-btn active" id="tabBtnLogin" onclick="switchAuthTab('loginPane',this)">Login</button><button class="tab-btn" id="tabBtnSignup" onclick="switchAuthTab('signupPane',this)">Sign Up</button><button class="tab-btn" id="tabBtnForgot" onclick="switchAuthTab('forgotPane',this)">Reset Pass</button></div>
+                        <div id="googleAuthTopBox"><button type="button" class="google-auth-btn" id="btnGoogleAuth" onclick="startGoogleSignIn()"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg><span>Continue with Google</span></button><div class="auth-divider">অথবা মোবাইল / ইমেইল দিয়ে</div></div>
+                        <form id="loginPane" class="tab-pane active" onsubmit="handleSignIn(event)"><div class="err-box" id="loginErr"></div><div class="form-group"><label>Mobile Number বা Email *</label><div class="cm-icon-field"><i class="fa-solid fa-phone cm-field-ico"></i><input type="text" id="loginIdentifier" placeholder="017XXXXXXXX বা your@email.com" required></div></div><div class="form-group"><label>Password *</label><div class="cm-icon-field"><i class="fa-solid fa-lock cm-field-ico"></i><input type="password" id="loginPass" placeholder="পাসওয়ার্ড দিন" required></div></div><div class="cm-remember-row"><label class="cm-remember-lbl"><input type="checkbox" id="rememberMeChk" checked> Remember me</label><button type="button" class="link-btn" onclick="switchAuthTab('forgotPane',document.getElementById('tabBtnForgot'))">Forgot password?</button></div><button type="submit" class="submit-primary-btn">Sign In <i class="fa-solid fa-arrow-right"></i></button></form>
+                        <form id="signupPane" class="tab-pane" onsubmit="handleSignUp(event)"><div class="err-box" id="signupErr"></div><div class="form-group"><label>Full Name *</label><div class="cm-icon-field"><i class="fa-regular fa-user cm-field-ico"></i><input type="text" id="regName" placeholder="আপনার পূর্ণ নাম" required></div></div><div class="form-row"><div class="form-group"><label>Mobile (11 Digits) *</label><div class="cm-icon-field"><i class="fa-solid fa-phone cm-field-ico"></i><input type="tel" id="regPhone" maxlength="11" placeholder="017XXXXXXXX" required></div><small class="cm-otp-hint">বিডি সিম (013-019)</small></div><div class="form-group"><label>Email *</label><div class="cm-icon-field"><i class="fa-regular fa-envelope cm-field-ico"></i><input type="email" id="regEmail" placeholder="name@gmail.com" required></div><small class="cm-otp-hint">৬-ডিজিট OTP যাবে</small></div></div><div class="form-row"><div class="form-group"><label>Password *</label><div class="cm-icon-field"><i class="fa-solid fa-lock cm-field-ico"></i><input type="password" id="regPass" placeholder="পাসওয়ার্ড" required></div></div><div class="form-group"><label>Confirm *</label><div class="cm-icon-field"><i class="fa-solid fa-lock cm-field-ico"></i><input type="password" id="regPass2" placeholder="আবার দিন" required></div></div></div><div id="cmRegOtpBox" class="cm-otp-signup-box"><p id="cmRegOtpNotice" style="font-size:12px;color:#065f46;font-weight:700;margin-bottom:6px"></p><div class="form-group" style="margin-bottom:4px"><label>Email-এ যাওয়া OTP কোড *</label><input type="text" id="regOtpInput" placeholder="482910" maxlength="6" inputmode="numeric"></div><div class="cm-otp-actions-row"><button type="button" class="link-btn" id="cmRegResendBtn" onclick="resendSignupEmailOtp()">আবার পাঠান</button><button type="button" class="link-btn" style="color:#64748b" onclick="resetSignupOtpFlow()">পরিবর্তন করুন</button></div></div><button type="submit" id="regSubmitBtn" class="submit-primary-btn"><i class="fa-solid fa-envelope-circle-check"></i> OTP পাঠিয়ে অ্যাকাউন্ট খুলুন</button></form>
+                        <div id="forgotPane" class="tab-pane"><div class="err-box" id="forgotErr"></div><div class="ok-box" id="forgotOk"></div><form id="forgotStep1" onsubmit="requestEmailOtp(event)"><p style="font-size:12px;color:var(--muted);margin-bottom:8px">আপনার <b>Email Address</b> দিন।</p><div class="form-group"><label>Email বা Mobile *</label><input type="text" id="fpIdentifier" placeholder="your@email.com বা 017XXXXXXXX" required></div><button type="submit" class="submit-primary-btn" id="fpSendBtn"><i class="fa-solid fa-envelope"></i> OTP পাঠান</button></form><form id="forgotStep2" style="display:none;margin-top:10px" onsubmit="verifyOtpAndResetPass(event)"><div class="form-group"><label>৬-ডিজিট কোড *</label><input type="text" id="fpOtpInput" maxlength="6" required></div><div class="form-group"><label>নতুন পাসওয়ার্ড *</label><input type="password" id="fpNewPass" required></div><button type="submit" class="submit-primary-btn">পাসওয়ার্ড পরিবর্তন</button><div style="text-align:center;margin-top:6px"><button type="button" class="link-btn" onclick="resetForgotUI()">আবার পাঠান</button></div></form></div>
+                        <form id="googlePhonePane" class="tab-pane" onsubmit="completeGoogleSignup(event)"><div class="g-profile-preview"><img id="gUserAvatar" src="" alt="Google"><div><h4 id="gUserName" style="font-size:14px;color:var(--navy)">Google User</h4><p id="gUserEmail" style="font-size:12px;color:var(--muted)"></p></div></div><div class="err-box" id="gPhoneErr"></div><div class="form-group"><label>Mobile Number (11 Digits) *</label><div class="cm-icon-field"><i class="fa-solid fa-phone cm-field-ico"></i><input type="tel" id="gUserPhoneInput" maxlength="11" placeholder="017XXXXXXXX" required></div></div><button type="submit" class="submit-primary-btn">অ্যাকাউন্ট সম্পন্ন করুন</button><div style="text-align:center;margin-top:6px"><button type="button" class="link-btn" onclick="cancelGooglePhoneStep()">ফিরে যান</button></div></form>
+                    </div>
+                    <div class="cm-auth-switch-row" id="cmSwitchToSignupRow">Don't have an account? <button type="button" onclick="switchAuthTab('signupPane',document.getElementById('tabBtnSignup'))">Register now</button></div>
+                    <div class="cm-auth-switch-row" id="cmSwitchToLoginRow" style="display:none">Already have an account? <button type="button" onclick="switchAuthTab('loginPane',document.getElementById('tabBtnLogin'))">Sign In</button></div>
+                    <button type="button" class="cm-back-store-btn" onclick="browseStoreWithoutLogin()"><i class="fa-solid fa-arrow-left"></i> Browse Store</button>
                 </div>
-
-                <form id="loginPane" class="tab-pane active" onsubmit="handleSignIn(event)">
-                    <div class="err-box" id="loginErr"></div>
-                    <div class="form-group"><label>Mobile বা Email *</label><input type="text" id="loginIdentifier" placeholder="017XXXXXXXX বা email" required></div>
-                    <div class="form-group"><label>Password *</label><input type="password" id="loginPass" placeholder="পাসওয়ার্ড দিন" required></div>
-                    <button type="submit" class="submit-primary-btn" style="width:100%;margin-top:10px">Sign In</button>
-                </form>
-
-                <form id="signupPane" class="tab-pane" onsubmit="handleSignUp(event)">
-                    <div class="err-box" id="signupErr"></div>
-                    <div class="form-group"><label>Full Name *</label><input type="text" id="regName" placeholder="পূর্ণ নাম" required></div>
-                    <div class="form-group"><label>Mobile *</label><input type="tel" id="regPhone" placeholder="017XXXXXXXX" required></div>
-                    <div class="form-group"><label>Email *</label><input type="email" id="regEmail" placeholder="your@gmail.com" required></div>
-                    <div class="form-group"><label>Password *</label><input type="password" id="regPass" placeholder="পাসওয়ার্ড দিন" required></div>
-                    <button type="submit" class="submit-primary-btn" style="width:100%;margin-top:10px">Create Account</button>
-                </form>
+                <div class="cm-auth-foot"><button type="button" onclick="openInfoModal('privacy')">Privacy Policy</button><span>&copy; 2026 <b id="authFootBrand">Chitro Mart bd</b></span></div>
             </div>
         </div>
     </div>
@@ -899,18 +963,26 @@
         </div>
     </div>
 
-    <!-- PRODUCT DETAILS MODAL (ALL PICTURES + LIVE SIZE + ZERO-SCROLL) -->
+    <!-- PRODUCT DETAILS MODAL (ALL PICTURES + LIVE SIZES + CLICK ZOOM) -->
     <div class="modal" id="detailsModal" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h3><i class="fa-solid fa-circle-info"></i> Product Overview</h3>
             <button class="close-btn" onclick="closeAllOverlays()">&times;</button>
         </div>
         <div class="modal-body" id="detailsModalBody">
-            <!-- Populated dynamically -->
+            <!-- Dynamically Populated -->
         </div>
     </div>
 
-    <!-- DIRECT CHECKOUT MODAL (FULL ORIGINAL STRUCTURE SO CART-ORDER.JS NEVER CRASHES) -->
+    <!-- IMAGE ZOOM LIGHTBOX MODAL (ক্লিক করলে বড় হয়ে দেখার জন্য) -->
+    <div id="cmImgZoomModal" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+            <button type="button" onclick="closeImgZoom()" style="background:none;border:none;font-size:22px;color:#0f172a;cursor:pointer">&times;</button>
+        </div>
+        <img id="cmImgZoomTarget" src="" alt="Enlarged Product">
+    </div>
+
+    <!-- DIRECT CHECKOUT MODAL (FULL ORIGINAL STRUCTURE) -->
     <div class="modal" id="orderModal" onclick="event.stopPropagation()">
         <div class="modal-header"><h3><i class="fa-solid fa-bag-shopping"></i> Checkout &amp; Payment</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
         <div class="modal-body">
@@ -946,7 +1018,7 @@
         <div class="drawer-body" id="wishlistItemsContainer"></div>
     </div>
 
-    <!-- BOTTOM MOBILE NAVIGATION -->
+    <!-- BOTTOM MOBILE NAVIGATION (PC-তে সম্পূর্ণ লুকানো থাকবে) -->
     <nav class="cm-mobile-nav" aria-label="Mobile Quick Navigation">
         <button type="button" class="cm-mob-item active" onclick="resetFilter();window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-house"></i><span>Home</span></button>
         <button type="button" class="cm-mob-item" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-store"></i><span>Shop</span></button>
@@ -965,7 +1037,7 @@
     <script src="js/profile.js"></script>
     <script src="js/ui-extras.js"></script>
 
-    <!-- MASTER ORCHESTRATION SCRIPT (RESTORES STORE RENDERING + ALL BUTTON ACTIONS) -->
+    <!-- MASTER ORCHESTRATION SCRIPT -->
     <script>
     (function initChitroCoreSystem() {
       const PAGE_SIZE = 20;
@@ -973,7 +1045,7 @@
       window.activeDetailsSize = '';
 
       window.closeAllOverlays = function() {
-        document.querySelectorAll('.overlay, .modal, .drawer').forEach(el => {
+        document.querySelectorAll('.overlay, .modal, .drawer, #cmImgZoomModal').forEach(el => {
           el.classList.remove('active');
         });
         document.body.classList.remove('cm-has-overlay');
@@ -989,7 +1061,7 @@
         }
       };
 
-      /* Store Rendering Engine */
+      /* Store Rendering Engine (মোবাইলে পারফেক্ট ২-কলাম বজায় রাখবে) */
       window.renderProducts = function() {
         const c = document.getElementById('productContainer');
         if (!c || typeof storeData === 'undefined' || !storeData.products) return;
@@ -1233,7 +1305,7 @@
         } catch(err) {}
       };
 
-      /* ZERO-SCROLL PRODUCT DETAILS MODAL (ALL IMAGES + SIZES + CLICK ACTIONS) */
+      /* ZERO-SCROLL PRODUCT DETAILS MODAL (ALL IMAGES + SIZES + CLICK ZOOM) */
       window.openDetailsModal = function(id) {
         window.trackRecentlyViewed(id);
         const body = document.getElementById('detailsModalBody');
@@ -1263,8 +1335,9 @@
         body.innerHTML = `
           <div class="cm-det-compact-top">
             <div class="cm-det-media-box">
-              <div class="cm-det-mini-gallery">
+              <div class="cm-det-mini-gallery" onclick="window.zoomProductImg(document.getElementById('cmDetMainImgView').src)" title="ছবি বড় করে দেখতে ক্লিক করুন">
                 <img id="cmDetMainImgView" src="${allImgs[0]}" alt="${p.name}">
+                <span class="cm-zoom-hint-tag"><i class="fa-solid fa-magnifying-glass-plus"></i> Zoom</span>
               </div>
               ${allImgs.length > 1 ? `
               <div class="cm-det-thumb-row">
@@ -1321,6 +1394,19 @@
 
         document.getElementById('overlay')?.classList.add('active');
         document.getElementById('detailsModal')?.classList.add('active');
+      };
+
+      window.zoomProductImg = function(src) {
+        const zm = document.getElementById('cmImgZoomModal');
+        const img = document.getElementById('cmImgZoomTarget');
+        if (zm && img && src) {
+          img.src = src;
+          zm.classList.add('active');
+        }
+      };
+
+      window.closeImgZoom = function() {
+        document.getElementById('cmImgZoomModal')?.classList.remove('active');
       };
 
       window.selectDetailImage = function(thumbEl, imgSrc) {
