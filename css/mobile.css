@@ -33,7 +33,7 @@
   background: #f1f5f9 !important;
 }
 
-/* ২. প্রোডাক্ট ও অটো-লোডার স্পেসিং */
+/* ২. প্রোডাক্ট ইমেজ ও অটো-লোডার স্পেসিং */
 #productContainer { min-height: 520px; }
 .product-img { background: #f1f5f9; min-height: 175px; }
 .product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -50,8 +50,33 @@
 .cm-auto-spin { color: var(--primary); font-size: 22px; }
 .cm-auto-txt { font-size: 12px; font-weight: 700; color: var(--muted); }
 
-/* ৩. মোবাইল রেসপন্সিভ হেডার ও বটম ওভারল্যাপ ফিক্স */
+/* ৩. মোবাইল রেসপন্সিভ লেআউট ও ওভারল্যাপ ফিক্স */
+@media (max-width: 1150px) {
+  .product-grid { grid-template-columns: repeat(3, 1fr) !important; }
+}
+
 @media (max-width: 768px) {
+  /* মোবাইলে প্রোডাক্ট কার্ড যেন ২ কলামে সুন্দরভাবে বসে (চিকন বা লম্বা হবে না) */
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+  .product-card {
+    padding: 10px !important;
+  }
+  .product-img {
+    height: 145px !important;
+    min-height: 145px !important;
+  }
+  .card-btn-row {
+    grid-template-columns: 1fr !important;
+    gap: 5px !important;
+  }
+  .card-btn-row button {
+    font-size: 11px !important;
+    padding: 7px 4px !important;
+  }
+
   /* হেডারের জ্যাম কমিয়ে ছিমছাম ২ লাইনে আনা */
   .top-bar { display: none !important; }
   .navbar { display: none !important; }
