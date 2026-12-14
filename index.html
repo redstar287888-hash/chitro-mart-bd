@@ -36,504 +36,6 @@
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/mobile.css">
     <style id="dynamicCustomCss"></style>
-
-    <!-- CORE INTEGRATED FIXES: PROFILE HUB, ZERO-SCROLL DETAILS & OVERLAY REPAIR -->
-    <style id="cmMasterPatchStyles">
-      html, body {
-        max-width: 100% !important;
-        overflow-x: hidden !important;
-        touch-action: pan-x pan-y !important;
-        -webkit-text-size-adjust: 100% !important;
-      }
-      button, a, select, input, textarea { touch-action: manipulation !important; }
-
-      /* Overlay Z-Index & Clean Non-Blur State */
-      .overlay {
-        display: none;
-        position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(0, 0, 0, 0.72) !important;
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-        z-index: 10000 !important;
-      }
-      .overlay.active { display: block !important; }
-
-      .modal, .drawer {
-        z-index: 10005 !important;
-      }
-
-      /* =========================================================
-         PREMIUM CUSTOMER HUB (DARK + AMBIENT GREEN GLOW)
-         ========================================================= */
-      #profileModal.cm-dash-modal {
-        position: fixed;
-        top: 50%; left: 50%;
-        transform: translate(-50%, -50%);
-        width: 95%;
-        max-width: 440px;
-        max-height: 90vh;
-        border-radius: 20px;
-        background: radial-gradient(circle at 50% 0%, rgba(14, 166, 70, 0.18) 0%, #0d1511 45%, #050907 100%) !important;
-        border: 1px solid rgba(52, 211, 153, 0.28) !important;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 35px rgba(16, 185, 129, 0.12) !important;
-        color: #f1f5f9;
-        overflow: hidden;
-        display: none;
-        flex-direction: column;
-      }
-      #profileModal.active { display: flex !important; }
-
-      .cm-hub-scroll-wrap {
-        flex: 1;
-        overflow-y: auto;
-        padding: 16px 14px 18px;
-        -webkit-overflow-scrolling: touch;
-      }
-
-      /* Header */
-      .cm-app-hub-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 14px;
-      }
-      .cm-app-user-block {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-      }
-      .cm-app-avatar {
-        width: 46px;
-        height: 46px;
-        border-radius: 50%;
-        background: #0f241a;
-        border: 1.5px solid #22c55e;
-        color: #22c55e;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 19px;
-        font-weight: 700;
-        overflow: hidden;
-        flex-shrink: 0;
-      }
-      .cm-app-avatar img { width: 100%; height: 100%; object-fit: cover; }
-      .cm-app-user-meta h4 {
-        font-size: 14.5px;
-        font-weight: 700;
-        color: #f8fafc;
-        margin: 0 0 2px 0;
-        line-height: 1.2;
-      }
-      .cm-app-user-meta p {
-        font-size: 11px;
-        color: #94a3b8;
-        margin: 0 0 3px 0;
-      }
-      .cm-app-badge-verified {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        background: rgba(16, 185, 129, 0.14);
-        color: #34d399;
-        font-size: 10px;
-        font-weight: 600;
-        padding: 1.5px 7px;
-        border-radius: 30px;
-        border: 1px solid rgba(52, 211, 153, 0.3);
-      }
-
-      .cm-app-gear-btn {
-        background: transparent;
-        border: none;
-        color: #94a3b8;
-        font-size: 17px;
-        cursor: pointer;
-        padding: 6px;
-      }
-      .cm-app-gear-btn:hover { color: #34d399; }
-
-      /* 4-Stat Cards Grid (Matches Screenshot) */
-      .cm-app-stats-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-        margin-bottom: 13px;
-      }
-      .cm-app-stat-card {
-        background: #0e1713;
-        border: 1px solid rgba(52, 211, 153, 0.18);
-        border-radius: 12px;
-        padding: 9px 11px;
-        text-align: left;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-      .cm-app-stat-card:active {
-        transform: scale(0.98);
-        border-color: #22c55e;
-        background: #12211b;
-      }
-      .cm-app-stat-card i {
-        font-size: 13px;
-        color: #22c55e;
-        display: block;
-        margin-bottom: 4px;
-      }
-      .cm-app-stat-card span {
-        display: block;
-        font-size: 11px;
-        font-weight: 600;
-        color: #cbd5e1;
-        margin-bottom: 2px;
-      }
-      .cm-app-stat-card strong {
-        display: block;
-        font-size: 14.5px;
-        font-weight: 800;
-        color: #22c55e;
-      }
-
-      /* Full Width Menu List */
-      .cm-app-menu-list {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        border-top: 1px solid rgba(52, 211, 153, 0.12);
-        padding-top: 8px;
-      }
-      .cm-app-menu-item {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 10px 8px;
-        background: transparent;
-        border: none;
-        color: #f1f5f9;
-        font-size: 12.5px;
-        font-weight: 500;
-        cursor: pointer;
-        border-radius: 8px;
-        transition: background 0.18s ease;
-      }
-      .cm-app-menu-item:hover, .cm-app-menu-item:active {
-        background: rgba(16, 185, 129, 0.08);
-      }
-      .cm-app-menu-left {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-      }
-      .cm-app-menu-left i {
-        font-size: 14px;
-        color: #22c55e;
-        width: 18px;
-        text-align: center;
-      }
-      .cm-app-menu-item .cm-app-arr {
-        font-size: 10.5px;
-        color: #64748b;
-      }
-      .cm-app-menu-item.logout-row {
-        margin-top: 5px;
-        border-top: 1px solid rgba(239, 68, 68, 0.15);
-        padding-top: 9px;
-      }
-      .cm-app-menu-item.logout-row .cm-app-menu-left i,
-      .cm-app-menu-item.logout-row span { color: #f87171; }
-
-      .cm-hub-footer-brand {
-        text-align: center;
-        font-size: 9px;
-        color: #64748b;
-        margin-top: 12px;
-      }
-
-      /* Sub-Pane Back Navigation Bar */
-      .cm-app-sub-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 4px 6px 9px;
-        border-bottom: 1px solid rgba(52, 211, 153, 0.18);
-        margin-bottom: 10px;
-      }
-      .cm-app-back-btn {
-        background: rgba(16, 185, 129, 0.15);
-        border: 1px solid rgba(52, 211, 153, 0.35);
-        color: #34d399;
-        border-radius: 30px;
-        padding: 4px 10px;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-      }
-      .cm-app-sub-title {
-        font-size: 13px;
-        font-weight: 700;
-        color: #f1f5f9;
-      }
-
-      /* Mode Toggles */
-      #profileModal.cm-mode-hub .cm-app-hub-main { display: block !important; }
-      #profileModal.cm-mode-hub .cm-app-sub-pane-host,
-      #profileModal.cm-mode-hub .cm-app-sub-header { display: none !important; }
-
-      #profileModal:not(.cm-mode-hub) .cm-app-hub-main { display: none !important; }
-      #profileModal:not(.cm-mode-hub) .cm-app-sub-pane-host,
-      #profileModal:not(.cm-mode-hub) .cm-app-sub-header { display: block !important; }
-
-      .cm-pane { display: none; }
-      .cm-pane.active { display: block; }
-
-      .cm-pane label { font-size: 11px; color: #94a3b8; display: block; margin-bottom: 2px; font-weight: 600; }
-      .cm-pane input, .cm-pane select, .cm-pane textarea {
-        width: 100%;
-        background: #09130e !important;
-        border: 1px solid rgba(52, 211, 153, 0.22) !important;
-        color: #f8fafc !important;
-        padding: 7px 9px !important;
-        border-radius: 8px !important;
-        font-size: 12px !important;
-        box-sizing: border-box;
-        margin-bottom: 7px;
-      }
-      .cm-app-save-btn {
-        width: 100%;
-        background: linear-gradient(135deg, #0ea646, #059669);
-        color: #fff;
-        border: none;
-        padding: 8px;
-        border-radius: 8px;
-        font-size: 12.5px;
-        font-weight: 700;
-        cursor: pointer;
-        margin-top: 4px;
-      }
-
-      /* =========================================================
-         ZERO-SCROLL MOBILE PRODUCT DETAILS MODAL (ALL IN ONE VIEW)
-         ========================================================= */
-      #detailsModal {
-        position: fixed;
-        top: 50%; left: 50%;
-        transform: translate(-50%, -50%);
-        width: 95% !important;
-        max-width: 410px !important;
-        border-radius: 16px !important;
-        background: #ffffff !important;
-        box-shadow: 0 20px 50px rgba(0,0,0,0.5) !important;
-        border: 1.5px solid #86efac !important;
-        overflow: hidden !important;
-        display: none;
-        flex-direction: column;
-      }
-      #detailsModal.active { display: flex !important; }
-
-      #detailsModal .modal-header {
-        padding: 7px 11px !important;
-        background: linear-gradient(135deg, #065f46, #0ea646) !important;
-        color: #fff !important;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      #detailsModal .modal-header h3 { font-size: 12.5px !important; margin: 0; }
-
-      #detailsModal .modal-body {
-        padding: 8px 10px !important;
-        overflow: visible !important;
-        background: #f8fafc !important;
-      }
-
-      .cm-det-compact-top {
-        display: grid;
-        grid-template-columns: 105px 1fr;
-        gap: 8px;
-        align-items: center;
-        margin-bottom: 5px;
-      }
-      .cm-det-mini-gallery {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 9px;
-        overflow: hidden;
-        height: 105px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .cm-det-mini-gallery img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-      .cm-det-top-info { min-width: 0; }
-      .cm-det-top-info .cm-det-tag-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 2px;
-      }
-      .cm-det-top-info .cm-det-cat-tag {
-        font-size: 8.5px;
-        background: #ecfdf5;
-        color: #065f46;
-        font-weight: 700;
-        padding: 1px 5px;
-        border-radius: 20px;
-      }
-      .cm-det-top-info .cm-det-id-tag {
-        font-size: 8px;
-        color: #64748b;
-        font-weight: 600;
-      }
-      .cm-det-compact-title {
-        font-size: 12.5px !important;
-        font-weight: 800 !important;
-        color: #0f172a !important;
-        line-height: 1.2 !important;
-        margin: 0 0 3px 0 !important;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .cm-det-compact-price {
-        display: flex;
-        align-items: baseline;
-        gap: 6px;
-        margin-bottom: 2px;
-      }
-      .cm-det-compact-price .cur {
-        font-size: 15.5px;
-        font-weight: 800;
-        color: #0ea646;
-      }
-      .cm-det-compact-price .old {
-        font-size: 11px;
-        color: #94a3b8;
-        text-decoration: line-through;
-      }
-
-      .cm-det-compact-features {
-        background: #f0fdf4;
-        border: 1px solid #bbf7d0;
-        border-radius: 8px;
-        padding: 4px 7px;
-        font-size: 9.8px;
-        color: #166534;
-        line-height: 1.3;
-        margin-bottom: 5px;
-      }
-      .cm-det-compact-features ul {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-      }
-      .cm-det-compact-features li {
-        display: flex;
-        align-items: flex-start;
-        gap: 4px;
-        margin-bottom: 1.5px;
-      }
-      .cm-det-compact-features li:last-child { margin-bottom: 0; }
-      .cm-det-compact-features li i {
-        color: #10b981;
-        font-size: 9px;
-        margin-top: 2px;
-      }
-
-      .cm-det-opt-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-        margin-bottom: 5px;
-      }
-      .cm-det-mini-qty {
-        display: inline-flex;
-        align-items: center;
-        background: #fff;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        height: 27px;
-        padding: 0 4px;
-      }
-      .cm-det-mini-qty button {
-        background: transparent;
-        border: none;
-        font-size: 14px;
-        font-weight: 800;
-        cursor: pointer;
-        padding: 0 4px;
-      }
-      .cm-det-mini-qty strong {
-        font-size: 12px;
-        min-width: 17px;
-        text-align: center;
-      }
-      .cm-det-size-list {
-        display: flex;
-        gap: 4px;
-        overflow-x: auto;
-      }
-      .cm-det-size-btn {
-        background: #f1f5f9;
-        border: 1px solid #cbd5e1;
-        border-radius: 5px;
-        padding: 2px 7px;
-        font-size: 10px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-      .cm-det-size-btn.active {
-        background: #0ea646;
-        border-color: #0ea646;
-        color: #fff;
-      }
-
-      .cm-det-grid-actions {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 5px;
-        margin-bottom: 4px;
-      }
-      .cm-det-act-btn {
-        padding: 7px 4px;
-        border-radius: 7px;
-        border: none;
-        font-size: 11px;
-        font-weight: 700;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-      }
-      .cm-btn-cart { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
-      .cm-btn-buy { background: linear-gradient(135deg, #0ea646, #059669); color: #fff; }
-      .cm-det-wa-row-btn {
-        width: 100%;
-        background: #ecfdf5;
-        border: 1px solid #86efac;
-        color: #047857;
-        padding: 5.5px 4px;
-        border-radius: 7px;
-        font-size: 10.5px;
-        font-weight: 700;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-      }
-    </style>
 </head>
 <body>
     <div id="maintOverlay"><div class="maint-icon-box"><i class="fa-solid fa-screwdriver-wrench"></i></div><h2 style="font-size:26px;margin-bottom:10px" id="maintBrandTitle">Chitro Mart bd</h2><p id="maintMsgView" style="max-width:480px;color:#cbd5e1;font-size:14.5px;margin-bottom:24px">সাইটটি সম্পূর্ণভাবে চালু আছে।</p><a href="https://wa.me/8801767068529" target="_blank" id="maintWaBtn" class="help-wa-pill"><i class="fa-brands fa-whatsapp"></i> জরুরি সাহায্যের জন্য WhatsApp করুন</a></div>
@@ -606,9 +108,7 @@
     <a href="https://wa.me/8801767068529" target="_blank" rel="noopener" id="floatWaBtn" class="float-wa" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
     <div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
 
-    <!-- =========================================================
-         FIXED AUTH / SIGN IN MODAL
-         ========================================================= -->
+    <!-- AUTH MODAL -->
     <div class="modal auth-split-wide" id="authModal" onclick="event.stopPropagation()">
         <div class="cm-auth-split">
             <div class="cm-auth-left">
@@ -645,17 +145,21 @@
         </div>
     </div>
 
-    <!-- =========================================================
-         LIVE APP-STYLE CUSTOMER HUB MODAL (MATCHES SCREENSHOT)
-         ========================================================= -->
+    <!-- LIVE APP-STYLE CUSTOMER HUB MODAL (RECENTLY VIEWED REPLACES WALLET) -->
     <div class="modal cm-dash-modal cm-mode-hub" id="profileModal" onclick="event.stopPropagation()">
+        <input type="file" id="cmPhotoFileInput" accept="image/*" style="display:none" onchange="handleLivePhotoUpload(event)">
         <div class="cm-hub-scroll-wrap">
             <!-- 1. MAIN APP-STYLE HUB VIEW -->
             <div class="cm-app-hub-main">
                 <div class="cm-app-hub-head">
                     <div class="cm-app-user-block">
-                        <div class="cm-app-avatar" id="liveUserAva">
-                            <i class="fa-solid fa-user"></i>
+                        <div class="cm-app-avatar-box">
+                            <div class="cm-app-avatar" id="liveUserAva">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                            <button type="button" class="cm-app-cam-btn" onclick="document.getElementById('cmPhotoFileInput').click()" title="Change Profile Picture">
+                                <i class="fa-solid fa-camera"></i>
+                            </button>
                         </div>
                         <div class="cm-app-user-meta">
                             <h4 id="liveUserName">Welcome, Customer!</h4>
@@ -668,7 +172,7 @@
                     </button>
                 </div>
 
-                <!-- 4-Card Live Stats (Screenshot Layout) -->
+                <!-- 4-Card Live Stats (Recently Viewed In Place of Wallet) -->
                 <div class="cm-app-stats-grid">
                     <div class="cm-app-stat-card" onclick="openLiveSubTab('paneOrders', 'My Orders')">
                         <i class="fa-solid fa-box"></i>
@@ -680,10 +184,10 @@
                         <span>Wishlist</span>
                         <strong id="liveStatWish">0</strong>
                     </div>
-                    <div class="cm-app-stat-card" onclick="openLiveSubTab('paneOrders', 'Wallet & Payments')">
-                        <i class="fa-solid fa-wallet"></i>
-                        <span>Wallet Balance</span>
-                        <strong id="liveStatWallet">৳ 0</strong>
+                    <div class="cm-app-stat-card" onclick="openLiveSubTab('paneRecent', 'Recently Viewed')">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span>Recently Viewed</span>
+                        <strong id="liveStatRecent">0</strong>
                     </div>
                     <div class="cm-app-stat-card" onclick="openLiveSubTab('paneOrders', 'Coupons & Rewards')">
                         <i class="fa-solid fa-ticket"></i>
@@ -710,8 +214,8 @@
                         <span class="cm-app-menu-left"><i class="fa-regular fa-heart"></i> <span>My Wishlist</span></span>
                         <i class="fa-solid fa-chevron-right cm-app-arr"></i>
                     </button>
-                    <button type="button" class="cm-app-menu-item" onclick="openLiveSubTab('paneOrders', 'Wallet & Payments')">
-                        <span class="cm-app-menu-left"><i class="fa-solid fa-wallet"></i> <span>Wallet &amp; Payments</span></span>
+                    <button type="button" class="cm-app-menu-item" onclick="openLiveSubTab('paneRecent', 'Recently Viewed')">
+                        <span class="cm-app-menu-left"><i class="fa-solid fa-clock-rotate-left"></i> <span>Recently Viewed</span></span>
                         <i class="fa-solid fa-chevron-right cm-app-arr"></i>
                     </button>
                     <button type="button" class="cm-app-menu-item" onclick="openLiveSubTab('paneOrders', 'Coupons & Rewards')">
@@ -719,7 +223,7 @@
                         <i class="fa-solid fa-chevron-right cm-app-arr"></i>
                     </button>
                     <button type="button" class="cm-app-menu-item" onclick="openCustomerChat(); closeAllOverlays();">
-                        <span class="cm-app-menu-left"><i class="fa-regular fa-bell"></i> <span>Notifications</span></span>
+                        <span class="cm-app-menu-left"><i class="fa-regular fa-bell"></i> <span>Notifications &amp; Support</span></span>
                         <i class="fa-solid fa-chevron-right cm-app-arr"></i>
                     </button>
                     <button type="button" class="cm-app-menu-item" onclick="openLiveSubTab('paneSettings', 'Account Settings')">
@@ -744,6 +248,9 @@
             <div class="cm-app-sub-pane-host">
                 <!-- PERSONAL INFORMATION & DOB -->
                 <div class="cm-pane" id="panePersonalInfo">
+                    <button type="button" class="cm-app-del-photo-btn" id="btnDelPhoto" onclick="deleteLivePhoto()">
+                        <i class="fa-solid fa-trash-can"></i> Remove Profile Photo
+                    </button>
                     <form onsubmit="saveCustomerPersonalLive(event)">
                         <label>Full Name *</label>
                         <input type="text" id="liveInpName" required>
@@ -767,6 +274,11 @@
                 <!-- MY ORDERS -->
                 <div class="cm-pane" id="paneOrders">
                     <div id="liveOrdersContainer"><p style="text-align:center;font-size:12px;color:#94a3b8;padding:12px">অর্ডার তালিকা লোড হচ্ছে...</p></div>
+                </div>
+
+                <!-- RECENTLY VIEWED PRODUCTS -->
+                <div class="cm-pane" id="paneRecent">
+                    <div id="liveRecentContainer"><p style="text-align:center;font-size:12px;color:#94a3b8;padding:12px">কোনো সম্প্রতি দেখা পণ্য নেই।</p></div>
                 </div>
 
                 <!-- ADDRESSES -->
@@ -799,14 +311,14 @@
         </div>
     </div>
 
-    <!-- ZERO-SCROLL PRODUCT DETAILS MODAL (ALL ON ONE SCREEN) -->
+    <!-- PRODUCT DETAILS MODAL (ALL PICTURES + ZERO-SCROLL) -->
     <div class="modal" id="detailsModal" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h3><i class="fa-solid fa-circle-info"></i> Product Overview</h3>
             <button class="close-btn" onclick="closeAllOverlays()">&times;</button>
         </div>
         <div class="modal-body" id="detailsModalBody">
-            <!-- Dynamically populated without vertical scrollbar -->
+            <!-- Dynamically populated with all uploaded images & live size pills -->
         </div>
     </div>
 
@@ -854,9 +366,11 @@
     <script src="js/profile.js"></script>
     <script src="js/ui-extras.js"></script>
 
-    <!-- LIVE LOGIC & ZERO-SCROLL ORCHESTRATION -->
+    <!-- LIVE ORCHESTRATION & COMPACT DETAILS CONTROLLER -->
     <script>
-    /* Overlay closer */
+    window.activeDetailsSize = '';
+
+    /* 1. Global Overlay Closer */
     function closeAllOverlays() {
         document.querySelectorAll('.overlay, .modal, .drawer').forEach(el => {
             el.classList.remove('active');
@@ -865,7 +379,7 @@
         document.body.classList.remove('cm-has-overlay');
     }
 
-    /* Live Profile Hub Opener */
+    /* 2. Open Account Hub with Live Data + Photo State */
     function openAccountHub() {
         const rawUser = localStorage.getItem('chitro_user_v8');
         if (!rawUser) {
@@ -886,16 +400,24 @@
             document.getElementById('liveUserName').textContent = user.name ? `Welcome, ${user.name}!` : 'Welcome, Customer!';
             document.getElementById('liveUserEmail').textContent = user.email || user.phone || 'customer@chitromartbd.com';
             
+            // Photo display logic
+            renderLiveUserAvatar(user);
+
+            // Live Counters
             const orders = Array.isArray(user.orders) ? user.orders : [];
             document.getElementById('liveStatOrders').textContent = orders.length;
 
             const wish = (typeof wishlist !== 'undefined' && Array.isArray(wishlist)) ? wishlist : [];
             document.getElementById('liveStatWish').textContent = wish.length;
 
-            document.getElementById('liveStatWallet').textContent = `৳ ${user.walletBalance || 0}`;
+            // Live Recently Viewed
+            const recents = getRecentViewedIds();
+            document.getElementById('liveStatRecent').textContent = recents.length;
+
             const activeCoupons = (typeof storeData !== 'undefined' && storeData?.coupons) ? Object.keys(storeData.coupons).length : 2;
             document.getElementById('liveStatCoupons').textContent = activeCoupons;
 
+            // Sync Form
             document.getElementById('liveInpName').value = user.name || '';
             document.getElementById('liveInpPhone').value = user.phone || '';
             document.getElementById('liveInpEmail').value = user.email || '';
@@ -917,6 +439,53 @@
         }
     }
 
+    function renderLiveUserAvatar(user) {
+        const avaEl = document.getElementById('liveUserAva');
+        const delBtn = document.getElementById('btnDelPhoto');
+        if (!avaEl) return;
+        if (user.photo) {
+            avaEl.innerHTML = `<img src="${user.photo}" alt="User Avatar">`;
+            if (delBtn) delBtn.style.display = 'inline-flex';
+        } else {
+            const initial = (user.name || 'U').charAt(0).toUpperCase();
+            avaEl.innerHTML = `<span>${initial}</span>`;
+            if (delBtn) delBtn.style.display = 'none';
+        }
+    }
+
+    /* 3. Photo Upload & Delete */
+    function handleLivePhotoUpload(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            try {
+                const raw = localStorage.getItem('chitro_user_v8');
+                if (!raw) return;
+                const u = JSON.parse(raw);
+                u.photo = evt.target.result;
+                localStorage.setItem('chitro_user_v8', JSON.stringify(u));
+                renderLiveUserAvatar(u);
+                alert("প্রোফাইল ছবি সফলভাবে আপডেট হয়েছে!");
+            } catch(err) {}
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function deleteLivePhoto() {
+        if (!confirm("আপনি কি প্রোফাইল ছবি ডিলিট করতে চান?")) return;
+        try {
+            const raw = localStorage.getItem('chitro_user_v8');
+            if (!raw) return;
+            const u = JSON.parse(raw);
+            delete u.photo;
+            localStorage.setItem('chitro_user_v8', JSON.stringify(u));
+            renderLiveUserAvatar(u);
+            alert("প্রোফাইল ছবি মুছে ফেলা হয়েছে!");
+        } catch(err) {}
+    }
+
+    /* 4. Sub-Tab Switcher & Recently Viewed */
     function openLiveSubTab(paneId, title) {
         const modal = document.getElementById('profileModal');
         modal.classList.remove('cm-mode-hub');
@@ -925,11 +494,51 @@
         document.querySelectorAll('.cm-pane').forEach(p => p.classList.remove('active'));
         const target = document.getElementById(paneId);
         if (target) target.classList.add('active');
+
+        if (paneId === 'paneRecent') renderLiveRecentViewed();
     }
 
     function backToLiveHub() {
         const modal = document.getElementById('profileModal');
         modal.classList.add('cm-mode-hub');
+    }
+
+    function getRecentViewedIds() {
+        try {
+            const raw = localStorage.getItem('cm_recently_viewed_v1');
+            return raw ? JSON.parse(raw) : [];
+        } catch(e) { return []; }
+    }
+
+    function trackRecentlyViewed(id) {
+        try {
+            let list = getRecentViewedIds();
+            list = list.filter(x => x !== id);
+            list.unshift(id);
+            if (list.length > 10) list = list.slice(0, 10);
+            localStorage.setItem('cm_recently_viewed_v1', JSON.stringify(list));
+        } catch(e) {}
+    }
+
+    function renderLiveRecentViewed() {
+        const c = document.getElementById('liveRecentContainer');
+        if (!c) return;
+        const list = getRecentViewedIds();
+        if (!list.length || typeof storeData === 'undefined' || !storeData?.products) {
+            c.innerHTML = `<p style="text-align:center;font-size:12px;color:#94a3b8;padding:12px">কোনো সম্প্রতি দেখা পণ্য নেই।</p>`;
+            return;
+        }
+        const prods = list.map(id => storeData.products.find(p => p.id === id)).filter(Boolean);
+        c.innerHTML = prods.map(p => `
+            <div style="display:flex;align-items:center;gap:10px;padding:8px;background:rgba(255,255,255,0.05);border-radius:8px;margin-bottom:6px">
+                <img src="${(p.image || (p.images && p.images[0])) || ''}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;background:#fff">
+                <div style="flex:1;min-width:0">
+                    <h5 style="margin:0;font-size:12px;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.name}</h5>
+                    <strong style="color:#22c55e;font-size:12px">৳ ${Number(p.price).toLocaleString()}</strong>
+                </div>
+                <button type="button" onclick="closeAllOverlays(); openDetailsModal('${p.id}')" style="background:#0ea646;color:#fff;border:none;padding:4px 8px;border-radius:5px;font-size:10.5px;cursor:pointer">View</button>
+            </div>
+        `).join('');
     }
 
     function calculateLiveAge() {
@@ -976,25 +585,51 @@
         } catch(err) {}
     }
 
-    /* Zero-Scroll Product Details Modal Implementation */
+    /* 5. Zero-Scroll Product Details Modal (All Uploaded Images & Live Sizes) */
     window.openDetailsModal = function(id) {
+        trackRecentlyViewed(id);
         const body = document.getElementById('detailsModalBody');
         const p = (typeof storeData !== 'undefined' && storeData?.products) ? storeData.products.find(x => x.id === id) : null;
         if (!body || !p) return;
 
-        const imgs = (typeof getProductImages === 'function') ? getProductImages(p) : [p.image || ''];
+        // Collect ALL uploaded images
+        let allImgs = [];
+        if (typeof getProductImages === 'function') allImgs = getProductImages(p);
+        else if (Array.isArray(p.images) && p.images.length) allImgs = p.images;
+        else {
+            const temp = [p.image, p.img1, p.img2, p.img3, p.img4].filter(Boolean);
+            allImgs = temp.length ? temp : ['https://placehold.co/400x400?text=Chitro+Mart'];
+        }
+
+        // Live Size Extraction
+        let liveSizes = [];
+        if (typeof extractSizes === 'function') liveSizes = extractSizes(p);
+        else if (Array.isArray(p.sizes)) liveSizes = p.sizes;
+        else if (typeof p.sizes === 'string') liveSizes = p.sizes.split(',').map(s => s.trim()).filter(Boolean);
+        else if (p.size) liveSizes = [p.size];
+
+        window.activeDetailsSize = liveSizes.length ? liveSizes[0] : '';
+
         const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
         const rawSpec = p.spec || p.shortSpec || '১০০% অরিজিনাল ও প্রিমিয়াম কোয়ালিটি পণ্য।';
         const specLines = rawSpec.split('\n').filter(Boolean).slice(0, 3);
 
         body.innerHTML = `
             <div class="cm-det-compact-top">
-                <div class="cm-det-mini-gallery">
-                    <img src="${imgs[0] || ''}" alt="${p.name}" onerror="this.src='https://placehold.co/400x400?text=Chitro+Mart'">
+                <div class="cm-det-media-box">
+                    <div class="cm-det-mini-gallery">
+                        <img id="cmDetMainImgView" src="${allImgs[0]}" alt="${p.name}">
+                    </div>
+                    ${allImgs.length > 1 ? `
+                    <div class="cm-det-thumb-row">
+                        ${allImgs.map((img, idx) => `
+                            <img src="${img}" class="cm-det-thumb-img ${idx === 0 ? 'active' : ''}" onclick="selectDetailImage(this, '${img}')">
+                        `).join('')}
+                    </div>` : ''}
                 </div>
                 <div class="cm-det-top-info">
                     <div class="cm-det-tag-row">
-                        <span class="cm-det-cat-tag">${p.category || 'General'}</span>
+                        <span class="cm-det-cat-tag">${p.category || 'Shop'}</span>
                         <span class="cm-det-id-tag">ID: ${p.id}</span>
                     </div>
                     <h4 class="cm-det-compact-title">${p.name}</h4>
@@ -1017,20 +652,23 @@
                     <strong id="mQty">1</strong>
                     <button type="button" onclick="let q=document.getElementById('mQty'); q.textContent=Number(q.textContent)+1">+</button>
                 </div>
+                ${liveSizes.length ? `
                 <div class="cm-det-size-list">
-                    <button type="button" class="cm-det-size-btn active">Standard Size</button>
-                </div>
+                    ${liveSizes.map((sz, idx) => `
+                        <button type="button" class="cm-det-size-btn ${idx === 0 ? 'active' : ''}" onclick="selectLiveDetailsSize(this, '${sz}')">${sz}</button>
+                    `).join('')}
+                </div>` : ''}
             </div>
 
             <div class="cm-det-grid-actions">
-                <button type="button" class="cm-det-act-btn cm-btn-cart" onclick="addToCart('${p.id}'); closeAllOverlays(); showToast('পণ্যটি কার্টে যোগ হয়েছে!');">
+                <button type="button" class="cm-det-act-btn cm-btn-cart" onclick="addToCartLiveProduct('${p.id}')">
                     <i class="fa-solid fa-cart-shopping"></i> Add to Cart
                 </button>
-                <button type="button" class="cm-det-act-btn cm-btn-buy" onclick="closeAllOverlays(); openOrderModal('${p.id}');">
+                <button type="button" class="cm-det-act-btn cm-btn-buy" onclick="closeAllOverlays(); openOrderModal('${p.id}', window.activeDetailsSize);">
                     <i class="fa-solid fa-bolt"></i> Buy Now
                 </button>
             </div>
-            <button type="button" class="cm-det-wa-row-btn" onclick="window.open('https://wa.me/8801767068529?text=Order%20for%20Product%20${p.id}', '_blank')">
+            <button type="button" class="cm-det-wa-row-btn" onclick="window.open('https://wa.me/8801767068529?text=Order%20for%20${encodeURIComponent(p.name)}%20(ID:%20${p.id})%20Size:%20${encodeURIComponent(window.activeDetailsSize||'Standard')}', '_blank')">
                 <i class="fa-brands fa-whatsapp"></i> WhatsApp Order
             </button>
         `;
@@ -1038,6 +676,29 @@
         document.getElementById('overlay')?.classList.add('active');
         document.getElementById('detailsModal')?.classList.add('active');
     };
+
+    function selectDetailImage(thumbEl, imgSrc) {
+        document.querySelectorAll('.cm-det-thumb-img').forEach(el => el.classList.remove('active'));
+        thumbEl.classList.add('active');
+        const main = document.getElementById('cmDetMainImgView');
+        if (main) main.src = imgSrc;
+    }
+
+    function selectLiveDetailsSize(btnEl, sz) {
+        document.querySelectorAll('.cm-det-size-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+        window.activeDetailsSize = sz;
+    }
+
+    function addToCartLiveProduct(pid) {
+        const q = Number(document.getElementById('mQty')?.textContent || 1);
+        for (let i = 0; i < q; i++) {
+            if (typeof addToCart === 'function') addToCart(pid, window.activeDetailsSize);
+        }
+        closeAllOverlays();
+        if (typeof showToast === 'function') showToast(`${q}টি পণ্য কার্টে যোগ হয়েছে!`);
+        if (typeof openDrawer === 'function') openDrawer('cartDrawer');
+    }
     </script>
 </body>
 </html>
