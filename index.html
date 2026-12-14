@@ -1146,5 +1146,124 @@
 </script>
 
 <script src="chatbot.js"></script>
+    <script>
+(function enhanceProductDetailsModalToTargetLook() {
+  const _baseOpenDet = window.openDetailsModal;
+  if (typeof _baseOpenDet !== 'function') return;
+
+  window.openDetailsModal = function(id) {
+    _baseOpenDet(id);
+    setTimeout(() => {
+      const body = $('detailsModalBody');
+      if (!body) return;
+      const p = storeData.products.find(x => x.id === id);
+      if (!p) return;
+
+      const imgs = getProductImages(p); // যতগুলো ছবি আছে (১ থেকে ১০+) সব নেবে!
+      const isSaved = wishlist.includes(p.id);
+      const sz = extractSizes(p);
+      const rawSpec = p.spec || p.shortSpec || 'উচ্চমানের ১০০% প্রিমিয়াম কোয়ালিটি পণ্য।';
+      
+      const specLines = rawSpec.includes('\n') ? rawSpec.split('\n').map(l => l.trim()).filter(Boolean) : [rawSpec];
+      const specLiHtml = specLines.map(l => `<li><i class="fa-solid fa-check"></i> <span>${esc(l.replace(/^[•\-\*]\s*/, ''))}</span></li>`).join('');
+
+      body.innerHTML = `
+        <div class="cm-det-layout-box">
+          <div>
+            <div class="details-img-box" style="border-radius:14px;overflow:hidden">
+              <img id="detMainImg" src="${imgs[0] || ''}" alt="${esc(p.name)}" style="width:100%;height:260px;object-fit:cover;cursor:zoom-in">
+            </div>
+            ${imgs.length > 1 ? `<div class="thumb-strip">${imgs.map((s, i) => `<img src="${s}" alt="Thumb ${i+1}" class="thumb-item ${i===0?'active':''}" onclick="switchDetailImg(this)">`).join('')}</div>` : ''}
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span class="details-cat-pill" style="background:#dcfce7;color:#065f46">${esc(p.category || 'General')}</span>
+              <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;padding:3px 9px;border-radius:6px;border:1px solid #e2e8f0;display:inline-flex;align-items:center;gap:5px">ID: ${esc(p.id)} <i class="fa-regular fa-copy" style="cursor:pointer" onclick="navigator.clipboard?.writeText('${p.id}');showToast('ID কপি হয়েছে!')" title="কপি করুন"></i></span>
+            </div>
+            
+            <h3 class="details-title" style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:6px">${esc(p.name)}</h3>
+            
+            <div class="details-price-row" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+              <span class="current-price" style="font-size:21px;font-weight:800;color:var(--primary)">৳ ${formatPrice(p.price)}</span>
+              ${p.oldPrice && p.oldPrice > p.price ? `<span class="old-price" style="font-size:13px;color:#94a3b8;text-decoration:line-through">৳ ${formatPrice(p.oldPrice)}</span>` : ''}
+              ${p.oldPrice && p.oldPrice > p.price ? `<span class="cm-save-badge" style="background:#fff1f2;color:#e11d48;border:1px solid #fecdd3;padding:2px 8px;border-radius:50px;font-size:11px;font-weight:700">🔥 ${Math.round(((p.oldPrice-p.price)/p.oldPrice)*100)}% ছাড়</span>` : ''}
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:12px;font-weight:700;color:#d97706">
+              <span>★ 4.8 <small style="color:#64748b;font-weight:500">(124 Reviews)</small></span>
+              <span style="color:#059669"><i class="fa-solid fa-circle-check"></i> Trusted Seller</span>
+            </div>
+
+            <div class="cm-det-feature-box">
+              <div style="font-weight:800;margin-bottom:5px;display:flex;align-items:center;gap:6px"><i class="fa-solid fa-box-open" style="color:#10b981"></i> পণ্যের বিবরণ ও সাইজ চার্ট:</div>
+              <ul>${specLiHtml}</ul>
+            </div>
+
+            ${sz.length ? `<span class="size-picker-label">সাইজ সিলেক্ট করুন:</span><div class="size-pills" id="detSizePills">${sz.map((s, i) => `<button type="button" class="size-pill-btn ${i===0?'active':''}" onclick="selectDetailsSize('${esc(s)}',this)">${esc(s)}</button>`).join('')}</div>` : ''}
+
+            <div class="cm-det-action-row">
+              <div class="cm-det-qty-box">
+                <button type="button" onclick="changeModalQty(-1)">-</button>
+                <strong id="modalQtyVal" style="font-size:14px">1</strong>
+                <button type="button" onclick="changeModalQty(1)">+</button>
+              </div>
+              <button type="button" class="cm-det-wish-btn ${isSaved?'saved':''}" id="modalWishBtn" onclick="toggleWishlist('${p.id}');const s=wishlist.includes('${p.id}');this.className='cm-det-wish-btn'+(s?' saved':'');this.innerHTML=s?'<i class=\\'fa-solid fa-heart\\'></i> Saved':'<i class=\\'fa-regular fa-heart\\'></i> Wishlist';">
+                <i class="fa-${isSaved?'solid':'regular'} fa-heart"></i> ${isSaved?'Saved':'Wishlist'}
+              </button>
+            </div>
+
+            <button type="button" class="cm-det-buy-btn" onclick="addToCartModalDirect('${p.id}')">
+              <i class="fa-solid fa-cart-shopping"></i> Add to Cart
+            </button>
+            
+            <button type="button" class="cm-det-buy-btn" style="background:linear-gradient(135deg,#10b981,#047857)" onclick="openOrderModal('${p.id}', activeDetailsSize);let q=Number(document.getElementById('modalQtyVal')?.textContent||1);if(q>1){activeOrderQty=q;updateDirectOrderTotal();}">
+              <i class="fa-solid fa-bolt"></i> Buy Now (অর্ডার করুন)
+            </button>
+
+            <button type="button" class="cm-det-wa-btn" onclick="openModalWhatsApp('${p.id}')">
+              <i class="fa-brands fa-whatsapp" style="font-size:16px;color:#22c55e"></i> WhatsApp-এ সরাসরি অর্ডার করুন
+            </button>
+
+            <div class="cm-det-trust-grid">
+              <div class="cm-det-trust-badge"><i class="fa-solid fa-shield-halved"></i> 100% Secure Payment</div>
+              <div class="cm-det-trust-badge"><i class="fa-solid fa-truck-fast"></i> Fast Delivery Across BD</div>
+              <div class="cm-det-trust-badge"><i class="fa-solid fa-rotate-left"></i> Easy Return Policy</div>
+              <div class="cm-det-trust-badge"><i class="fa-solid fa-headset"></i> 24/7 Support</div>
+            </div>
+          </div>
+        `;
+    }, 40);
+  };
+
+  let modalQty = 1;
+  window.changeModalQty = function(d) {
+    modalQty = Math.max(1, modalQty + d);
+    const el = document.getElementById('modalQtyVal');
+    if (el) el.textContent = modalQty;
+  };
+
+  window.addToCartModalDirect = function(pid) {
+    const p = storeData.products.find(x => x.id === pid);
+    if (!p) return;
+    const q = Number(document.getElementById('modalQtyVal')?.textContent || 1);
+    for (let i = 0; i < q; i++) addToCart(pid, activeDetailsSize);
+    closeAllOverlays();
+    showToast(`${q}টি পণ্য কার্টে যোগ হয়েছে!`);
+    openDrawer('cartDrawer');
+  };
+
+  window.openModalWhatsApp = function(pid) {
+    const p = storeData.products.find(x => x.id === pid);
+    if (!p) return;
+    const s = getSettings();
+    let wa = String(s.whatsapp || '01767068529').replace(/[^0-9]/g, '');
+    if (wa.startsWith('01')) wa = '88' + wa;
+    const q = Number(document.getElementById('modalQtyVal')?.textContent || 1);
+    const shareUrl = `${location.origin}${location.pathname}?product=${encodeURIComponent(p.id)}`;
+    const msg = `আসসালামু আলাইকুম! আমি এই পণ্যটি অর্ডার করতে চাই:\n📦 পণ্য: ${p.name} x${q}${activeDetailsSize ? `\n📏 সাইজ: ${activeDetailsSize}` : ''}\n🏷️ দাম: ৳ ${formatPrice(p.price * q)}\n🔗 লিংক: ${shareUrl}`;
+    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+  };
+})();
+</script>
 </body>
 </html>
