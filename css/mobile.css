@@ -1,14 +1,8 @@
 /* ========================================================
-   CHITRO MART BD — MASTER MOBILE & RESPONSIVE FIX (mobile.css)
+   CHITRO MART BD — FINAL FIXED MOBILE & BROWSER CSS (mobile.css)
    ======================================================== */
 
-/* ১. জুম ইন / জুম আউট সম্পূর্ণ বন্ধ (Fixed Viewport Scale) */
-html {
-  touch-action: manipulation;
-  -webkit-text-size-adjust: 100%;
-}
-
-/* ২. Facebook In-app Browser ও সব ব্রাউজারে কালো বর্ডার/দাগ দূর */
+/* ১. সব ব্রাউজারে কালো বর্ডার/দাগ দূর */
 #authModal button, 
 #authModal .tab-btn, 
 #authModal .link-btn, 
@@ -31,22 +25,12 @@ html {
   color: #1e293b !important;
 }
 
-/* ৩. প্রোডাক্ট গ্রিড ও ফাস্ট লোডার স্পেসিং */
+/* ২. প্রোডাক্ট গ্রিড ও স্পেসিং */
 #productContainer { min-height: 520px; }
 .product-img { background: #f1f5f9; min-height: 175px; }
 .product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cm-auto-loader-wrap {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 18px 0 26px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
 
-/* ৪. মোবাইল রেসপন্সিভ ও পারফেক্ট ফিট (সব ধরনের মোবাইলের জন্য) */
+/* ৩. মোবাইল রেসপন্সিভ ও বটম অ্যাপ বার ফিক্স */
 @media (max-width: 1150px) {
   .product-grid { grid-template-columns: repeat(3, 1fr) !important; }
 }
@@ -54,19 +38,19 @@ html {
 @media (max-width: 768px) {
   .top-bar { display: none !important; }
   .navbar { display: none !important; }
-  .main-header { padding: 10px 0 !important; }
+  .main-header { padding: 8px 0 !important; }
 
-  /* হেডারের লেআউট জ্যাম দূর ও ছিমছাম ২ লাইন */
+  /* হেডারের জ্যাম দূর ও ছিমছাম ২ লাইন */
   .header-flex {
     flex-wrap: wrap !important;
     justify-content: space-between !important;
     align-items: center !important;
-    gap: 8px !important;
+    gap: 6px !important;
   }
   .main-header .logo { flex: 0 0 auto !important; }
-  .main-header .logo-icon { width: 38px !important; height: 38px !important; }
-  .main-header .logo-text h1 { font-size: 17px !important; }
-  .main-header .logo-text p { font-size: 9.5px !important; }
+  .main-header .logo-icon { width: 36px !important; height: 36px !important; }
+  .main-header .logo-text h1 { font-size: 16px !important; }
+  .main-header .logo-text p { font-size: 9px !important; }
 
   .header-actions {
     display: flex !important;
@@ -74,145 +58,101 @@ html {
     gap: 12px !important;
   }
   .header-actions .action-info { display: none !important; }
-  .header-actions .action-item i { font-size: 22px !important; color: #0f172a !important; }
+  .header-actions .action-item i { font-size: 21px !important; color: #0f172a !important; }
 
   .search-box {
     width: 100% !important;
     max-width: 100% !important;
     order: 3 !important;
-    margin-top: 6px !important;
-    padding: 2px 2px 2px 14px !important;
+    margin-top: 4px !important;
+    padding: 2px 2px 2px 12px !important;
   }
 
-  /* প্রোডাক্ট কার্ড ২ কলাম ও সুবিন্যস্ত */
+  /* প্রোডাক্ট কার্ড ২ কলাম */
   .product-grid {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 10px !important;
   }
   .product-card { padding: 10px !important; }
-  .product-img { height: 145px !important; min-height: 145px !important; }
+  .product-img { height: 140px !important; min-height: 140px !important; }
   .card-btn-row { grid-template-columns: 1fr !important; gap: 5px !important; }
   .card-btn-row button { font-size: 11px !important; padding: 7px 4px !important; }
 
-  /* ৫. কমপ্যাক্ট প্রোডাক্ট ডিটেইলস পপআপ (অতিরিক্ত স্ক্রল বন্ধ — এক স্ক্রিনে ফিট) */
-  .modal.details-wide {
-    width: 95% !important;
-    max-width: 95% !important;
-    max-height: 88vh !important;
-    border-radius: 18px !important;
-  }
-  .details-layout {
-    grid-template-columns: 1fr !important;
-    gap: 10px !important;
-  }
-  .details-img-box img {
-    height: 175px !important;
-  }
-  .details-title {
-    font-size: 15.5px !important;
-    margin-bottom: 4px !important;
-  }
-  .details-price-row .current-price {
-    font-size: 18px !important;
-  }
-  .spec-box {
-    max-height: 85px !important;
-    overflow-y: auto !important;
-    font-size: 11.5px !important;
-    padding: 8px 10px !important;
-    margin-bottom: 8px !important;
-  }
-  .size-pills { margin-bottom: 8px !important; }
-  .details-actions {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 6px !important;
-  }
-  .cm-wa-order-btn {
-    margin-top: 6px !important;
-    padding: 8px 12px !important;
-    font-size: 12px !important;
-  }
-  .cm-trust-strip { display: none !important; } /* মোবাইলে অতিরিক্ত লম্বা ট্রাস্ট স্ট্রিপ লুকিয়ে জায়গা বাঁচানো হলো */
-
-  /* ৬. প্রোফাইল ড্যাশবোর্ড মোবাইল লেআউট ফিক্স (চাপা বা জ্যাম না লেগে সুন্দর সাইডবার) */
-  #profileModal.cm-dash-modal.active {
-    width: 96% !important;
-    max-width: 96% !important;
-    height: 90vh !important;
-    max-height: 90vh !important;
-    border-radius: 16px !important;
-  }
-  .cm-dash-wrap {
-    grid-template-columns: 1fr !important;
-    height: calc(90vh - 40px) !important;
-  }
-  .cm-dash-side {
-    padding: 8px 10px !important;
-    max-height: 115px !important;
-    overflow-y: auto !important;
-    flex-shrink: 0 !important;
-  }
-  .cm-side-profile {
-    display: flex !important;
+  /* ৪. নিচের মোবাইল নেভবার (Home, Shop, Cart, Wishlist, Profile) বাধ্যতামূলক শো */
+  body { padding-bottom: 72px !important; }
+  .cm-mobile-nav {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    position: fixed !important;
+    bottom: 0 !important; left: 0 !important; right: 0 !important;
+    height: 60px !important;
+    background: #ffffff !important;
+    border-top: 1px solid #e2e8f0 !important;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.08) !important;
+    z-index: 9990 !important;
     align-items: center !important;
-    text-align: left !important;
-    gap: 10px !important;
-    padding-bottom: 6px !important;
-    margin-bottom: 6px !important;
-    border-bottom: 1px solid rgba(255,255,255,0.12) !important;
-  }
-  .cm-side-avatar-box { width: 44px !important; height: 44px !important; margin: 0 !important; flex-shrink: 0 !important; }
-  .cm-side-avatar { width: 44px !important; height: 44px !important; font-size: 15px !important; border-width: 2px !important; }
-  .cm-cam-btn { width: 18px !important; height: 18px !important; font-size: 8px !important; }
-  .cm-side-name { justify-content: flex-start !important; font-size: 13.5px !important; }
-  .cm-side-email { display: none !important; } /* মোবাইলে ড্যাশবোর্ড হেডার পরিষ্কার রাখতে ইমেইল ছোট স্ক্রিনে লুকিয়ে রাখা হলো */
-  .cm-tier-pill { margin-top: 2px !important; padding: 1px 7px !important; font-size: 9.5px !important; }
-  .cm-side-nav {
-    flex-direction: row !important;
-    overflow-x: auto !important;
-    gap: 5px !important;
-    padding-bottom: 2px !important;
-  }
-  .cm-nav-item {
-    width: auto !important;
-    white-space: nowrap !important;
-    padding: 5px 10px !important;
-    font-size: 11px !important;
-    background: rgba(255,255,255,0.1) !important;
-    border-radius: 7px !important;
-  }
-  .cm-nav-item .cm-chev, .cm-help-card { display: none !important; }
-  .cm-dash-main {
-    padding: 12px !important;
-    height: calc(90vh - 155px) !important;
-    overflow-y: auto !important;
   }
 
-  /* ৭. মোবাইলের নিচের নেভবার ও ফ্লোটিং বাটন ওভারল্যাপ সমাধান */
-  body { padding-bottom: 74px !important; }
-  .cm-mobile-nav { height: 60px !important; z-index: 9990 !important; }
-  
+  /* ফ্লোটিং বাটনগুলোর সঠিক অবস্থান (যাতে নেভবার বা চ্যাটবটের নিচে ঢাকা না পড়ে) */
   .float-wa {
-    bottom: 74px !important; right: 12px !important;
-    width: 44px !important; height: 44px !important; font-size: 22px !important; z-index: 9980 !important;
+    bottom: 74px !important;
+    right: 12px !important;
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 23px !important;
+    z-index: 9980 !important;
   }
   .float-chat {
-    bottom: 124px !important; right: 12px !important;
-    padding: 8px !important; width: 40px !important; height: 40px !important;
-    border-radius: 50% !important; justify-content: center !important; z-index: 9980 !important;
+    bottom: 124px !important;
+    right: 12px !important;
+    padding: 8px !important;
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 50% !important;
+    justify-content: center !important;
+    z-index: 9980 !important;
   }
   .float-chat span { display: none !important; }
 
   .cm-go-launcher, .cm-sa-launcher, .cm-anime-widget {
-    bottom: 74px !important; left: 10px !important; z-index: 9980 !important;
+    bottom: 72px !important;
+    left: 10px !important;
+    z-index: 9980 !important;
   }
-  .cm-go-ava-btn, .cm-sa-ava-btn, .cm-anime-avatar-wrap { width: 52px !important; height: 52px !important; }
+  .cm-go-ava-btn, .cm-sa-ava-btn, .cm-anime-avatar-wrap {
+    width: 52px !important;
+    height: 52px !important;
+  }
   .cm-go-bubble, .cm-sa-bubble, .cm-anime-bubble {
-    max-width: 165px !important; font-size: 10.5px !important; padding: 5px 20px 5px 9px !important;
+    max-width: 165px !important;
+    font-size: 10.5px !important;
+    padding: 5px 20px 5px 9px !important;
+  }
+
+  /* মোবাইলে লগইন ও অন্যান্য মডাল ফিট */
+  .modal.active {
+    width: 95% !important;
+    max-width: 95% !important;
+    max-height: 86vh !important;
+    border-radius: 16px !important;
+  }
+  #profileModal.cm-dash-modal.active {
+    width: 96% !important;
+    max-width: 96% !important;
+    height: 88vh !important;
+    max-height: 88vh !important;
   }
 }
 
-/* ৮. পপআপ খুললে ব্যাকগ্রাউন্ডের সব ফ্লোটিং বাটন অটোমেটিক লুকিয়ে যাওয়া */
+/* ৫. মোবাইল স্ক্রিনে লগইন মডালের স্প্লিট লেআউট ফিক্স (বাম পাশের স্লাইড হাইড) */
+@media (max-width: 860px) {
+  .modal.auth-split-wide { max-width: 440px !important; width: 94% !important; }
+  .cm-auth-split { grid-template-columns: 1fr !important; min-height: auto !important; }
+  .cm-auth-left { display: none !important; }
+  .cm-auth-right { padding: 20px 16px 14px !important; }
+}
+
+/* ৬. পপআপ খুললে ফ্লোটিং বাটন লুকিয়ে যাওয়া */
 body.cm-has-overlay .float-wa,
 body.cm-has-overlay .float-chat,
 body.cm-has-overlay .cm-go-launcher,
@@ -223,5 +163,8 @@ body.cm-has-overlay #cmSocialProof {
 }
 
 #cmSocialProof {
-  top: 82px !important; right: 16px !important; left: auto !important; bottom: auto !important;
+  top: 82px !important;
+  right: 16px !important;
+  left: auto !important;
+  bottom: auto !important;
 }
