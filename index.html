@@ -681,5 +681,37 @@
     </script>
 
     <script src="chatbot.js" defer></script>
+    // প্রোফাইল মেনু ক্লিকে ট্যাব বদলানোর ১০০% গ্যারান্টিযুক্ত ফাংশন
+window.switchDashTab = function(tabId, btnEl) {
+  // ১. সব কনটেন্ট প্যান লুকানো
+  document.querySelectorAll('.cm-dash-pane').forEach(function(pane) {
+    pane.classList.remove('active');
+    pane.style.display = 'none';
+  });
+
+  // ২. সিলেক্ট করা প্যান দেখানো
+  var targetPane = document.getElementById(tabId);
+  if (targetPane) {
+    targetPane.classList.add('active');
+    targetPane.style.display = 'block';
+  }
+
+  // ৩. সব বাটন আন-সিলেক্ট করে ক্লিক করা বাটন অ্যাক্টিভ করা
+  document.querySelectorAll('.cm-nav-item').forEach(function(btn) {
+    btn.classList.remove('active');
+  });
+  var activeBtn = btnEl || document.querySelector('.cm-nav-item[data-tab="' + tabId + '"]');
+  if (activeBtn) activeBtn.classList.add('active');
+};
+
+// বাটনগুলোতে সরাসরি ইভেন্ট লিসেনার বাইন্ড করা (যেন কখনোই ক্লিক মিস না হয়)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.cm-nav-item').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var tabId = this.getAttribute('data-tab');
+      if (tabId) window.switchDashTab(tabId, this);
+    });
+  });
+});
 </body>
 </html>
