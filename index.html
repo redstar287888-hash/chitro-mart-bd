@@ -12,7 +12,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
-    <link rel="preconnect" href="https://accounts.google.com" crossorigin>
 
     <title id="metaTitle">Chitro Mart bd — Trusted Shop Bangladesh</title>
     <meta name="application-name" content="Chitro Mart bd">
@@ -36,6 +35,608 @@
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/mobile.css">
     <style id="dynamicCustomCss"></style>
+
+    <!-- MASTER INLINE CSS: Z-INDEX, ZERO-SCROLL, AND OVERLAY SHIELD -->
+    <style>
+      html, body {
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+        touch-action: pan-x pan-y !important;
+        -webkit-text-size-adjust: 100% !important;
+      }
+      button, a, select, input, textarea { touch-action: manipulation !important; }
+
+      /* Absolute High Z-Index for Overlay (Higher than sticky header) */
+      .overlay {
+        display: none;
+        position: fixed !important;
+        top: 0 !important; left: 0 !important;
+        width: 100vw !important; height: 100vh !important;
+        background: rgba(0, 0, 0, 0.78) !important;
+        backdrop-filter: blur(2px) !important;
+        -webkit-backdrop-filter: blur(2px) !important;
+        z-index: 999990 !important;
+      }
+      .overlay.active { display: block !important; }
+
+      /* Modals Always Above Header & Overlay */
+      .modal, .drawer {
+        z-index: 999999 !important;
+      }
+
+      /* =========================================================
+         PREMIUM CUSTOMER HUB (DARK + SOFT EMERALD GLOW)
+         Centered & Perfectly Clear on both PC and Mobile
+         ========================================================= */
+      #profileModal.cm-dash-modal {
+        position: fixed !important;
+        top: 50% !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        width: 95% !important;
+        max-width: 440px !important;
+        max-height: 90vh !important;
+        border-radius: 22px !important;
+        background: radial-gradient(circle at 50% 0%, rgba(14, 166, 70, 0.22) 0%, #0d1612 45%, #050907 100%) !important;
+        border: 1.5px solid rgba(52, 211, 153, 0.35) !important;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9), 0 0 40px rgba(16, 185, 129, 0.16) !important;
+        color: #f1f5f9 !important;
+        overflow: hidden !important;
+        display: none;
+        flex-direction: column !important;
+        pointer-events: auto !important;
+      }
+      #profileModal.active { display: flex !important; }
+
+      .cm-hub-scroll-wrap {
+        flex: 1;
+        overflow-y: auto !important;
+        padding: 18px 16px 20px !important;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      /* Hub Header */
+      .cm-app-hub-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .cm-app-user-block {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .cm-app-avatar-box {
+        position: relative;
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+      }
+      .cm-app-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: #0f241a;
+        border: 2px solid #22c55e;
+        color: #22c55e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        font-weight: 700;
+        overflow: hidden;
+      }
+      .cm-app-avatar img { width: 100%; height: 100%; object-fit: cover; }
+      .cm-app-cam-btn {
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #10b981;
+        color: #032217;
+        border: 1.5px solid #06150f;
+        font-size: 9.5px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .cm-app-user-meta h4 {
+        font-size: 15px;
+        font-weight: 700;
+        color: #f8fafc;
+        margin: 0 0 2px 0;
+        line-height: 1.2;
+      }
+      .cm-app-user-meta p {
+        font-size: 11px;
+        color: #94a3b8;
+        margin: 0 0 3px 0;
+      }
+      .cm-app-badge-verified {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(16, 185, 129, 0.14);
+        color: #34d399;
+        font-size: 10px;
+        font-weight: 600;
+        padding: 1.5px 7px;
+        border-radius: 30px;
+        border: 1px solid rgba(52, 211, 153, 0.3);
+      }
+      .cm-app-gear-btn {
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        font-size: 17px;
+        cursor: pointer;
+        padding: 6px;
+      }
+      .cm-app-gear-btn:hover { color: #34d399; }
+
+      /* 4-Stat Cards Grid (Recently Viewed In Place of Wallet) */
+      .cm-app-stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 13px;
+      }
+      .cm-app-stat-card {
+        background: #0e1713;
+        border: 1px solid rgba(52, 211, 153, 0.18);
+        border-radius: 12px;
+        padding: 9px 11px;
+        text-align: left;
+        cursor: pointer;
+        transition: all 0.2s;
+        pointer-events: auto !important;
+      }
+      .cm-app-stat-card:active {
+        transform: scale(0.98);
+        border-color: #22c55e;
+        background: #12211b;
+      }
+      .cm-app-stat-card i {
+        font-size: 13px;
+        color: #22c55e;
+        display: block;
+        margin-bottom: 4px;
+      }
+      .cm-app-stat-card span {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 2px;
+      }
+      .cm-app-stat-card strong {
+        display: block;
+        font-size: 14.5px;
+        font-weight: 800;
+        color: #22c55e;
+      }
+
+      /* Full Width Menu List */
+      .cm-app-menu-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        border-top: 1px solid rgba(52, 211, 153, 0.12);
+        padding-top: 8px;
+      }
+      .cm-app-menu-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 9px;
+        background: transparent;
+        border: none;
+        color: #f1f5f9;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: background 0.18s ease;
+        pointer-events: auto !important;
+      }
+      .cm-app-menu-item:hover, .cm-app-menu-item:active {
+        background: rgba(16, 185, 129, 0.12);
+      }
+      .cm-app-menu-left {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .cm-app-menu-left i {
+        font-size: 14px;
+        color: #22c55e;
+        width: 18px;
+        text-align: center;
+      }
+      .cm-app-menu-item .cm-app-arr {
+        font-size: 10.5px;
+        color: #64748b;
+      }
+      .cm-app-menu-item.logout-row {
+        margin-top: 5px;
+        border-top: 1px solid rgba(239, 68, 68, 0.15);
+        padding-top: 9px;
+      }
+      .cm-app-menu-item.logout-row .cm-app-menu-left i,
+      .cm-app-menu-item.logout-row span { color: #f87171; }
+
+      .cm-hub-footer-brand {
+        text-align: center;
+        font-size: 9.5px;
+        color: #64748b;
+        margin-top: 14px;
+      }
+
+      /* Sub-Pane Back Navigation Bar */
+      .cm-app-sub-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 6px 9px;
+        border-bottom: 1px solid rgba(52, 211, 153, 0.18);
+        margin-bottom: 10px;
+      }
+      .cm-app-back-btn {
+        background: rgba(16, 185, 129, 0.15);
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        color: #34d399;
+        border-radius: 30px;
+        padding: 5px 12px;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .cm-app-sub-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #f1f5f9;
+      }
+
+      /* Mode Toggles */
+      #profileModal.cm-mode-hub .cm-app-hub-main { display: block !important; }
+      #profileModal.cm-mode-hub .cm-app-sub-pane-host,
+      #profileModal.cm-mode-hub .cm-app-sub-header { display: none !important; }
+
+      #profileModal:not(.cm-mode-hub) .cm-app-hub-main { display: none !important; }
+      #profileModal:not(.cm-mode-hub) .cm-app-sub-pane-host,
+      #profileModal:not(.cm-mode-hub) .cm-app-sub-header { display: block !important; }
+
+      .cm-pane { display: none; }
+      .cm-pane.active { display: block; }
+
+      .cm-pane label { font-size: 11px; color: #94a3b8; display: block; margin-bottom: 2px; font-weight: 600; }
+      .cm-pane input, .cm-pane select, .cm-pane textarea {
+        width: 100%;
+        background: #09130e !important;
+        border: 1px solid rgba(52, 211, 153, 0.22) !important;
+        color: #f8fafc !important;
+        padding: 8px 10px !important;
+        border-radius: 8px !important;
+        font-size: 12.5px !important;
+        box-sizing: border-box;
+        margin-bottom: 8px;
+      }
+      .cm-app-save-btn {
+        width: 100%;
+        background: linear-gradient(135deg, #0ea646, #059669);
+        color: #fff;
+        border: none;
+        padding: 9px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        margin-top: 4px;
+      }
+      .cm-app-del-photo-btn {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.28);
+        color: #fca5a5;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-bottom: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      /* =========================================================
+         RESPONSIVE PRODUCT DETAILS (ZERO-SCROLL MOBILE & PC)
+         ========================================================= */
+      #detailsModal {
+        position: fixed !important;
+        top: 50% !important; left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        width: 95% !important;
+        max-width: 440px !important;
+        border-radius: 16px !important;
+        background: #ffffff !important;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5) !important;
+        border: 1.5px solid #86efac !important;
+        overflow: hidden !important;
+        display: none;
+        flex-direction: column !important;
+      }
+      #detailsModal.active { display: flex !important; }
+
+      #detailsModal .modal-header {
+        padding: 7px 12px !important;
+        background: linear-gradient(135deg, #065f46, #0ea646) !important;
+        color: #fff !important;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #detailsModal .modal-header h3 { font-size: 13px !important; margin: 0; }
+
+      #detailsModal .modal-body {
+        padding: 8px 10px !important;
+        overflow: visible !important;
+        background: #f8fafc !important;
+      }
+
+      .cm-det-compact-top {
+        display: grid;
+        grid-template-columns: 110px 1fr;
+        gap: 8px;
+        align-items: start;
+        margin-bottom: 5px;
+      }
+      .cm-det-media-box {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .cm-det-mini-gallery {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+        height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cm-det-mini-gallery img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .cm-det-thumb-row {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .cm-det-thumb-row::-webkit-scrollbar { display: none; }
+      .cm-det-thumb-img {
+        width: 25px;
+        height: 25px;
+        border-radius: 4px;
+        border: 1px solid #cbd5e1;
+        object-fit: cover;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .cm-det-thumb-img.active {
+        border-color: #0ea646;
+        border-width: 1.5px;
+      }
+
+      .cm-det-top-info { min-width: 0; }
+      .cm-det-top-info .cm-det-tag-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+      }
+      .cm-det-top-info .cm-det-cat-tag {
+        font-size: 9px;
+        background: #ecfdf5;
+        color: #065f46;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 20px;
+      }
+      .cm-det-top-info .cm-det-id-tag {
+        font-size: 8.5px;
+        color: #64748b;
+        font-weight: 600;
+      }
+      .cm-det-compact-title {
+        font-size: 13px !important;
+        font-weight: 800 !important;
+        color: #0f172a !important;
+        line-height: 1.2 !important;
+        margin: 0 0 3px 0 !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .cm-det-compact-price {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin-bottom: 2px;
+      }
+      .cm-det-compact-price .cur {
+        font-size: 16px;
+        font-weight: 800;
+        color: #0ea646;
+      }
+      .cm-det-compact-price .old {
+        font-size: 11px;
+        color: #94a3b8;
+        text-decoration: line-through;
+      }
+
+      .cm-det-compact-features {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 8px;
+        padding: 5px 8px;
+        font-size: 10px;
+        color: #166534;
+        line-height: 1.3;
+        margin-bottom: 5px;
+      }
+      .cm-det-compact-features ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      .cm-det-compact-features li {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        margin-bottom: 2px;
+      }
+      .cm-det-compact-features li:last-child { margin-bottom: 0; }
+      .cm-det-compact-features li i {
+        color: #10b981;
+        font-size: 9px;
+        margin-top: 2px;
+      }
+
+      .cm-det-opt-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 5px;
+      }
+      .cm-det-mini-qty {
+        display: inline-flex;
+        align-items: center;
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        height: 28px;
+        padding: 0 4px;
+      }
+      .cm-det-mini-qty button {
+        background: transparent;
+        border: none;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+        padding: 0 4px;
+      }
+      .cm-det-mini-qty strong {
+        font-size: 12px;
+        min-width: 18px;
+        text-align: center;
+      }
+      .cm-det-size-list {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+      }
+      .cm-det-size-btn {
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        padding: 2px 7px;
+        font-size: 10px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .cm-det-size-btn.active {
+        background: #0ea646;
+        border-color: #0ea646;
+        color: #fff;
+      }
+
+      .cm-det-grid-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        margin-bottom: 4px;
+      }
+      .cm-det-act-btn {
+        padding: 8px 4px;
+        border-radius: 7px;
+        border: none;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      }
+      .cm-btn-cart { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+      .cm-btn-buy { background: linear-gradient(135deg, #0ea646, #059669); color: #fff; }
+      .cm-det-wa-row-btn {
+        width: 100%;
+        background: #ecfdf5;
+        border: 1px solid #86efac;
+        color: #047857;
+        padding: 6px 4px;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+      }
+
+      @media (min-width: 769px) {
+        #detailsModal { max-width: 560px !important; }
+        .cm-det-compact-top { grid-template-columns: 140px 1fr !important; gap: 12px !important; }
+        .cm-det-mini-gallery { height: 130px !important; }
+        .cm-det-thumb-img { width: 30px !important; height: 30px !important; }
+      }
+
+      /* Mobile Navigation Bottom Bar */
+      @media (max-width: 768px) {
+        .cm-mobile-nav {
+          display: grid !important;
+          grid-template-columns: repeat(5, 1fr);
+          position: fixed;
+          bottom: 0; left: 0; right: 0;
+          height: 60px;
+          background: #ffffff;
+          border-top: 1px solid #e2e8f0;
+          z-index: 9999;
+          align-items: center;
+        }
+        .cm-mob-item {
+          border: none; background: transparent; color: #64748b;
+          display: flex; flex-direction: column; align-items: center;
+          gap: 2px; font-size: 10px; font-weight: 600; cursor: pointer;
+          position: relative;
+        }
+        .cm-mob-item.active { color: #0ea646; }
+        .cm-mob-item i { font-size: 17px; }
+        .cm-mob-badge {
+          position: absolute; top: -3px; right: calc(50% - 16px);
+          background: #0ea646; color: #fff; font-size: 8.5px;
+          font-weight: 700; min-width: 15px; height: 15px;
+          border-radius: 50%; display: flex; align-items: center;
+          justify-content: center; padding: 0 3px;
+        }
+      }
+    </style>
 </head>
 <body>
     <div id="maintOverlay"><div class="maint-icon-box"><i class="fa-solid fa-screwdriver-wrench"></i></div><h2 style="font-size:26px;margin-bottom:10px" id="maintBrandTitle">Chitro Mart bd</h2><p id="maintMsgView" style="max-width:480px;color:#cbd5e1;font-size:14.5px;margin-bottom:24px">সাইটটি সম্পূর্ণভাবে চালু আছে।</p><a href="https://wa.me/8801767068529" target="_blank" id="maintWaBtn" class="help-wa-pill"><i class="fa-brands fa-whatsapp"></i> জরুরি সাহায্যের জন্য WhatsApp করুন</a></div>
@@ -235,7 +836,7 @@
                         <i class="fa-solid fa-chevron-right cm-app-arr"></i>
                     </button>
                 </div>
-                <div class="cm-hub-footer-brand">CHITRO MART BD • Customer Dashboard Preview</div>
+                <div class="cm-hub-footer-brand">CHITRO MART BD • Customer Dashboard</div>
             </div>
 
             <!-- 2. SUB-PANE CONTAINER (With Back Button) -->
@@ -311,7 +912,22 @@
         </div>
     </div>
 
-    <!-- PRODUCT DETAILS MODAL (ALL PICTURES + ZERO-SCROLL) -->
+    <!-- LIVE ORDER TRACKING MODAL -->
+    <div class="modal details-wide" id="trackModal" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <h3><i class="fa-solid fa-route" style="color:var(--bright)"></i> Live Order Tracking</h3>
+            <button class="close-btn" onclick="closeAllOverlays()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div style="display:flex;gap:8px;margin-bottom:12px">
+                <input type="text" id="trackSearchInput" placeholder="Order ID (e.g. CM-123456)" style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;text-transform:uppercase">
+                <button type="button" onclick="searchOrderTracking()" style="background:#0ea646;color:#fff;border:none;padding:0 16px;border-radius:8px;font-weight:700;cursor:pointer">Track</button>
+            </div>
+            <div id="trackResultBody"><p style="text-align:center;color:#64748b;padding:16px;font-size:12.5px">আপনার Order ID দিয়ে ট্র্যাক করুন।</p></div>
+        </div>
+    </div>
+
+    <!-- PRODUCT DETAILS MODAL (ALL PICTURES + LIVE SIZE + ZERO-SCROLL) -->
     <div class="modal" id="detailsModal" onclick="event.stopPropagation()">
         <div class="modal-header">
             <h3><i class="fa-solid fa-circle-info"></i> Product Overview</h3>
@@ -366,7 +982,7 @@
     <script src="js/profile.js"></script>
     <script src="js/ui-extras.js"></script>
 
-    <!-- LIVE ORCHESTRATION & COMPACT DETAILS CONTROLLER -->
+    <!-- LIVE CONTROLLER SCRIPT (100% UNBROKEN, SECURE & ALL FEATURES CONNECTED) -->
     <script>
     window.activeDetailsSize = '';
 
@@ -379,7 +995,18 @@
         document.body.classList.remove('cm-has-overlay');
     }
 
-    /* 2. Open Account Hub with Live Data + Photo State */
+    /* 2. Track Order Modal Opener */
+    function openTrackSearchModal() {
+        closeAllOverlays();
+        const tm = document.getElementById('trackModal');
+        const ov = document.getElementById('overlay');
+        if (tm && ov) {
+            ov.classList.add('active');
+            tm.classList.add('active');
+        }
+    }
+
+    /* 3. Open Account Hub with Live Data + Photo State */
     function openAccountHub() {
         const rawUser = localStorage.getItem('chitro_user_v8');
         if (!rawUser) {
@@ -400,24 +1027,20 @@
             document.getElementById('liveUserName').textContent = user.name ? `Welcome, ${user.name}!` : 'Welcome, Customer!';
             document.getElementById('liveUserEmail').textContent = user.email || user.phone || 'customer@chitromartbd.com';
             
-            // Photo display logic
             renderLiveUserAvatar(user);
 
-            // Live Counters
             const orders = Array.isArray(user.orders) ? user.orders : [];
             document.getElementById('liveStatOrders').textContent = orders.length;
 
             const wish = (typeof wishlist !== 'undefined' && Array.isArray(wishlist)) ? wishlist : [];
             document.getElementById('liveStatWish').textContent = wish.length;
 
-            // Live Recently Viewed
             const recents = getRecentViewedIds();
             document.getElementById('liveStatRecent').textContent = recents.length;
 
             const activeCoupons = (typeof storeData !== 'undefined' && storeData?.coupons) ? Object.keys(storeData.coupons).length : 2;
             document.getElementById('liveStatCoupons').textContent = activeCoupons;
 
-            // Sync Form
             document.getElementById('liveInpName').value = user.name || '';
             document.getElementById('liveInpPhone').value = user.phone || '';
             document.getElementById('liveInpEmail').value = user.email || '';
@@ -453,7 +1076,7 @@
         }
     }
 
-    /* 3. Photo Upload & Delete */
+    /* 4. Photo Upload & Delete */
     function handleLivePhotoUpload(e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -485,7 +1108,7 @@
         } catch(err) {}
     }
 
-    /* 4. Sub-Tab Switcher & Recently Viewed */
+    /* 5. Sub-Tab Switcher & Recently Viewed */
     function openLiveSubTab(paneId, title) {
         const modal = document.getElementById('profileModal');
         modal.classList.remove('cm-mode-hub');
@@ -585,7 +1208,7 @@
         } catch(err) {}
     }
 
-    /* 5. Zero-Scroll Product Details Modal (All Uploaded Images & Live Sizes) */
+    /* 6. Zero-Scroll Product Details Modal (All Uploaded Images & Live Sizes) */
     window.openDetailsModal = function(id) {
         trackRecentlyViewed(id);
         const body = document.getElementById('detailsModalBody');
@@ -664,7 +1287,7 @@
                 <button type="button" class="cm-det-act-btn cm-btn-cart" onclick="addToCartLiveProduct('${p.id}')">
                     <i class="fa-solid fa-cart-shopping"></i> Add to Cart
                 </button>
-                <button type="button" class="cm-det-act-btn cm-btn-buy" onclick="closeAllOverlays(); openOrderModal('${p.id}', window.activeDetailsSize);">
+                <button type="button" class="cm-det-act-btn cm-btn-buy" onclick="closeAllOverlays(); if (typeof openOrderModal === 'function') openOrderModal('${p.id}', window.activeDetailsSize);">
                     <i class="fa-solid fa-bolt"></i> Buy Now
                 </button>
             </div>
