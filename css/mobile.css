@@ -147,3 +147,29 @@
   box-shadow: 0 2px 6px rgba(0,0,0,0.02);
 }
 .cm-det-trust-badge i { font-size: 16px; color: #0ea646; }
+/* সকল প্রোডাক্ট ছবির জন্য ডাইনামিক থাম্বনেইল স্ট্রিপ */
+.thumb-strip {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  max-width: 100%;
+}
+.thumb-item {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid transparent;
+  cursor: pointer;
+  opacity: 0.7;
+  flex-shrink: 0;
+  transition: 0.2s;
+}
+.thumb-item.active {
+  border-color: #0ea646;
+  opacity: 1;
+  box-shadow: 0 2px 8px rgba(14,166,70,0.3);
+}
