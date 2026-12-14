@@ -104,14 +104,8 @@ button, a, select { touch-action: manipulation !important; }
 }
 
 @media (max-width: 960px) {
-  .cm-dash-wrap { grid-template-columns: 1fr !important; height: auto !important; max-height: 82vh !important; }
-  .cm-dash-side { padding: 12px !important; overflow: visible !important; }
-  .cm-side-profile { display: flex !important; align-items: center !important; text-align: left !important; gap: 12px !important; padding-bottom: 10px !important; margin-bottom: 10px !important; }
-  .cm-side-avatar-box { margin: 0 !important; width: 54px !important; height: 54px !important; }
-  .cm-side-avatar { width: 54px !important; height: 54px !important; font-size: 20px !important; }
-  .cm-side-nav { flex-direction: row !important; overflow-x: auto !important; gap: 6px !important; padding-bottom: 4px !important; }
-  .cm-nav-item { width: auto !important; white-space: nowrap !important; padding: 7px 11px !important; font-size: 12px !important; }
-  .cm-nav-item .cm-chev, .cm-help-card { display: none !important; }
+  .cm-dash-wrap { grid-template-columns: 1fr !important; height: auto !important; max-height: 85vh !important; }
+  .cm-dash-side { display: none !important; }
   .cm-stats-row { grid-template-columns: repeat(2, 1fr) !important; }
   .cm-mid-grid, .cm-bot-grid, .cm-edit-grid { grid-template-columns: 1fr !important; }
 }
@@ -127,7 +121,7 @@ button, a, select { touch-action: manipulation !important; }
   #loginPane .submit-primary-btn, #signupPane .submit-primary-btn { border-radius: 50px !important; padding: 11px !important; font-size: 14px !important; }
 }
 
-/* ============== MAIN MOBILE VIEW (No Cut-off Grid + Compact Details Modal) ============== */
+/* ============== MAIN MOBILE VIEW (No Cut-off Grid + Zero-Scroll Details Modal) ============== */
 @media (max-width: 768px) {
   body { padding-bottom: 72px !important; }
   input, select, textarea { font-size: 16px !important; }
@@ -154,27 +148,29 @@ button, a, select { touch-action: manipulation !important; }
 
   .promo-grid, .footer-grid, .form-row, .trust-grid { grid-template-columns: 1fr !important; }
 
-  /* COMPACT PRODUCT DETAILS MODAL ON MOBILE (স্ক্রল না করেই এক স্ক্রিনে ফিট!) */
-  #detailsModal { width: 95% !important; max-height: 92vh !important; border-radius: 18px !important; }
-  #detailsModal .modal-header { padding: 9px 14px !important; }
-  #detailsModal .modal-header h3 { font-size: 14px !important; }
-  #detailsModal .modal-body { padding: 10px 12px !important; max-height: 83vh !important; overflow-y: auto !important; }
-  .cm-det-layout-box { grid-template-columns: 1fr !important; gap: 8px !important; }
-  #detMainImg { height: 128px !important; }
-  .thumb-strip { margin-top: 5px !important; gap: 5px !important; }
-  .thumb-item { height: 36px !important; border-radius: 6px !important; }
-  #detailsModal .details-title { font-size: 14.5px !important; margin-bottom: 3px !important; line-height: 1.25 !important; }
-  #detailsModal .details-price-row { margin-bottom: 4px !important; }
-  #detailsModal .current-price { font-size: 17px !important; }
-  .cm-det-feature-box { padding: 7px 9px !important; margin: 5px 0 !important; font-size: 10.8px !important; max-height: 70px !important; overflow-y: auto !important; line-height: 1.35 !important; }
+  /* COMPACT PRODUCT DETAILS MODAL ON MOBILE (ভেতরের স্ক্রলবক্স ছাড়াই সম্পূর্ণ বিবরণ এক স্ক্রিনে ফিট) */
+  #detailsModal { width: 95% !important; max-width: 410px !important; max-height: 95vh !important; border-radius: 18px !important; }
+  #detailsModal .modal-header { padding: 7px 12px !important; }
+  #detailsModal .modal-header h3 { font-size: 13.5px !important; }
+  #detailsModal .modal-body { padding: 8px 10px !important; max-height: calc(95vh - 38px) !important; overflow-y: auto !important; }
+  .cm-det-layout-box { grid-template-columns: 1fr !important; gap: 6px !important; }
+  .cm-det-media-col { display: flex !important; align-items: center !important; gap: 8px !important; }
+  .cm-det-media-col .cm-det-img-wrap { flex: 1 1 auto !important; min-width: 0 !important; border-radius: 11px !important; }
+  #detMainImg { height: 108px !important; object-fit: contain !important; background: #fff !important; }
+  .cm-det-media-col .thumb-strip { width: 94px !important; flex-shrink: 0 !important; grid-template-columns: repeat(2, 1fr) !important; gap: 4px !important; margin-top: 0 !important; }
+  .thumb-item { height: 46px !important; border-radius: 6px !important; }
+  #detailsModal .details-title { font-size: 13.5px !important; margin-bottom: 2px !important; line-height: 1.22 !important; }
+  #detailsModal .details-price-row { margin-bottom: 3px !important; }
+  #detailsModal .current-price { font-size: 16px !important; }
+  .cm-det-feature-box { padding: 6px 8px !important; margin: 4px 0 !important; font-size: 10.5px !important; max-height: none !important; height: auto !important; overflow: visible !important; line-height: 1.32 !important; }
   .cm-det-feature-box li { margin-bottom: 2px !important; }
-  .cm-det-action-row { margin-bottom: 6px !important; gap: 6px !important; }
-  .cm-det-qty-box, .cm-det-wish-btn { height: 32px !important; font-size: 11px !important; }
-  .cm-det-buy-btn { padding: 8px !important; font-size: 12px !important; margin-bottom: 5px !important; }
-  .cm-det-wa-btn { padding: 7px !important; font-size: 11.5px !important; }
-  .cm-det-trust-grid { grid-template-columns: repeat(4, 1fr) !important; margin-top: 8px !important; padding-top: 8px !important; gap: 4px !important; }
-  .cm-det-trust-badge { font-size: 8.5px !important; padding: 5px 2px !important; line-height: 1.15 !important; }
-  .cm-det-trust-badge i { font-size: 12px !important; }
+  .cm-det-action-row { margin-bottom: 5px !important; gap: 6px !important; }
+  .cm-det-qty-box, .cm-det-wish-btn { height: 30px !important; font-size: 11px !important; }
+  .cm-det-buy-btn { padding: 7px 4px !important; font-size: 11.5px !important; margin-bottom: 0 !important; }
+  .cm-det-wa-btn { padding: 6px !important; font-size: 11px !important; }
+  .cm-det-trust-grid { grid-template-columns: repeat(4, 1fr) !important; margin-top: 6px !important; padding-top: 6px !important; gap: 3px !important; }
+  .cm-det-trust-badge { font-size: 7.8px !important; padding: 4px 2px !important; line-height: 1.12 !important; }
+  .cm-det-trust-badge i { font-size: 11px !important; }
 
   .float-wa { bottom: 76px !important; right: 12px !important; width: 46px !important; height: 46px !important; font-size: 24px !important; }
   .float-chat { bottom: 130px !important; right: 12px !important; padding: 11px !important; border-radius: 50% !important; }
@@ -183,7 +179,7 @@ button, a, select { touch-action: manipulation !important; }
   .cmp-launcher, .cm-ai-launcher { left: 10px !important; bottom: 74px !important; }
 
   .overlay.active { background: rgba(7, 19, 31, 0.45) !important; backdrop-filter: blur(2px) !important; }
-  #profileModal.cm-dash-modal { position: fixed !important; top: auto !important; bottom: 66px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: 95% !important; max-width: 480px !important; max-height: 78vh !important; border-radius: 20px !important; overflow: hidden !important; }
+  #profileModal.cm-dash-modal { position: fixed !important; top: auto !important; bottom: 68px !important; left: 50% !important; right: auto !important; transform: translateX(-50%) !important; width: 95% !important; max-width: 460px !important; max-height: 82vh !important; border-radius: 20px !important; overflow: hidden !important; }
   .cm-prof-detail-body { flex-direction: column; align-items: flex-start; }
   .cm-det-row { grid-template-columns: 102px 1fr !important; }
   .cm-qa-grid { grid-template-columns: repeat(2, 1fr) !important; }
@@ -206,5 +202,5 @@ button, a, select { touch-action: manipulation !important; }
 .overlay.active {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  background: rgba(0, 0, 0, 0.28) !important; /* হালকা শ্যাডো থাকবে, কিন্তু সাইট ১% ও ঘোলা/ব্লার হবে না */
+  background: rgba(0, 0, 0, 0.28) !important;
 }
