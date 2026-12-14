@@ -48,7 +48,7 @@
     <link rel="stylesheet" href="css/mobile.css">
     <style id="dynamicCustomCss"></style>
 
-    <!-- CRITICAL FIXES: HOT BADGE PILL, MODAL SIZING & IPHONE CRASH GUARD -->
+    <!-- CRITICAL FIXES: HOT BADGE PILL, MODAL SIZING, IPHONE CRASH GUARD & ZERO-SCROLL MOBILE DETAILS -->
     <style id="cmCriticalMobileFix">
       html, body { max-width: 100% !important; overflow-x: hidden !important; touch-action: pan-x pan-y !important; -webkit-text-size-adjust: 100% !important; }
       button, a, select { touch-action: manipulation !important; }
@@ -57,7 +57,7 @@
       .overlay.active { z-index: 2147483640 !important; }
       .modal.active, .drawer.active { z-index: 2147483645 !important; }
 
-      /* ================= HOT & DISCOUNT BADGES FIXED: SMALL CORNER PILLS (NO LONG BAR!) ================= */
+      /* ================= HOT & DISCOUNT BADGES FIXED: SMALL CORNER PILLS ================= */
       .product-card { position: relative !important; }
       .product-card .badge-hot,
       .badge-hot {
@@ -115,13 +115,11 @@
         border: 1px solid rgba(255, 255, 255, 0.6) !important;
       }
 
-      /* যদি Hot এবং Discount দুটোই থাকে, তাহলে Discount টা Hot-এর ঠিক নিচে বসবে */
       .product-card .badge-hot + .badge-disc,
       .badge-hot + .badge-disc {
         top: 32px !important;
       }
 
-      /* উইশলিস্ট বাটন উপরের ডান কোণায় থাকবে */
       .product-card .wish-heart-btn,
       .wish-heart-btn {
         position: absolute !important;
@@ -148,7 +146,7 @@
       .cm-auto-txt { font-size: 12px; font-weight: 700; color: var(--muted); }
       .cm-mob-auth-wave { display: none; }
 
-      /* Details Modal Image: সম্পূর্ণ ছবি দৃশ্যমান, কোনোভাবেই কাটা নয় */
+      /* Details Modal Image: সম্পূর্ণ ছবি দৃশ্যমান */
       #detMainImg, .thumb-item { object-fit: contain !important; background: #ffffff !important; }
 
       @media (max-width: 860px) {
@@ -169,25 +167,501 @@
         /* মডাল ওপেন থাকলে ফ্লোটিং চ্যাটবট লুকানো */
         body.cm-has-overlay .float-wa, body.cm-has-overlay .float-chat, body.cm-has-overlay .cmp-launcher, body.cm-has-overlay .cm-ai-launcher, body.cm-has-overlay #cmAiLauncher, body.cm-has-overlay #cmpLauncher { display: none !important; }
 
-        /* মোবাইলে Product Details মডাল: ছোট, ফিট ও পুরো ছবি */
-        #detailsModal { width: 94% !important; max-width: 385px !important; max-height: 85vh !important; border-radius: 18px !important; }
-        #detailsModal .modal-header { padding: 9px 13px !important; }
-        #detailsModal .modal-header h3 { font-size: 14px !important; }
-        #detailsModal .modal-body { padding: 10px 12px !important; max-height: 77vh !important; overflow-y: auto !important; }
-        .cm-det-layout-box { grid-template-columns: 1fr !important; gap: 8px !important; }
-        #detMainImg { height: 175px !important; object-fit: contain !important; background: #fff !important; }
-        .thumb-strip { margin-top: 5px !important; gap: 5px !important; }
-        .thumb-item { height: 38px !important; object-fit: contain !important; background: #fff !important; border-radius: 6px !important; }
-        #detailsModal .details-title { font-size: 14.5px !important; margin-bottom: 3px !important; line-height: 1.25 !important; }
-        #detailsModal .current-price { font-size: 17px !important; }
-        .cm-det-feature-box { padding: 6px 9px !important; margin: 5px 0 !important; font-size: 11px !important; max-height: 60px !important; overflow-y: auto !important; line-height: 1.35 !important; }
+        /* মোবাইলে Product Details মডাল: কোনো ভেতরের স্ক্রল ছাড়াই এক স্ক্রিনে সম্পূর্ণ বিবরণ ফিট */
+        #detailsModal {
+          width: 95% !important;
+          max-width: 410px !important;
+          max-height: 95vh !important;
+          border-radius: 18px !important;
+        }
+        #detailsModal .modal-header { padding: 7px 12px !important; }
+        #detailsModal .modal-header h3 { font-size: 13.5px !important; }
+        #detailsModal .modal-body {
+          padding: 8px 10px !important;
+          max-height: calc(95vh - 38px) !important;
+          overflow-y: auto !important;
+        }
+        .cm-det-layout-box { grid-template-columns: 1fr !important; gap: 6px !important; }
+        .cm-det-media-col {
+          display: flex !important;
+          align-items: center !important;
+          gap: 8px !important;
+        }
+        .cm-det-media-col .cm-det-img-wrap {
+          flex: 1 1 auto !important;
+          min-width: 0 !important;
+          border-radius: 11px !important;
+        }
+        #detMainImg {
+          height: 108px !important;
+          object-fit: contain !important;
+          background: #fff !important;
+        }
+        .cm-det-media-col .thumb-strip {
+          width: 94px !important;
+          flex-shrink: 0 !important;
+          grid-template-columns: repeat(2, 1fr) !important;
+          gap: 4px !important;
+          margin-top: 0 !important;
+        }
+        .thumb-item { height: 46px !important; object-fit: contain !important; background: #fff !important; border-radius: 6px !important; }
+        #detailsModal .details-cat-pill { font-size: 9.5px !important; padding: 2px 7px !important; }
+        #detailsModal .details-title { font-size: 13.5px !important; margin-bottom: 2px !important; line-height: 1.22 !important; }
+        #detailsModal .details-price-row { margin-bottom: 3px !important; gap: 6px !important; }
+        #detailsModal .current-price { font-size: 16px !important; }
+        #detailsModal .old-price { font-size: 11px !important; }
+        /* ভেতরের স্ক্রলবক্স সম্পূর্ণ তুলে দেওয়া হয়েছে যেন পুরো বিবরণ একসাথে পড়া যায় */
+        .cm-det-feature-box {
+          padding: 6px 8px !important;
+          margin: 4px 0 !important;
+          font-size: 10.5px !important;
+          max-height: none !important;
+          height: auto !important;
+          overflow: visible !important;
+          line-height: 1.32 !important;
+          border-radius: 10px !important;
+        }
+        .cm-det-feature-box li { margin-bottom: 2px !important; }
+        #detailsModal .size-picker-label { font-size: 10.5px !important; margin-bottom: 3px !important; }
+        #detailsModal .size-pills { margin-bottom: 5px !important; gap: 5px !important; }
+        #detailsModal .size-pill-btn { padding: 3px 10px !important; font-size: 11px !important; }
         .cm-det-action-row { margin-bottom: 5px !important; gap: 6px !important; }
-        .cm-det-qty-box, .cm-det-wish-btn { height: 32px !important; font-size: 11px !important; }
+        .cm-det-qty-box, .cm-det-wish-btn { height: 30px !important; font-size: 11px !important; border-radius: 8px !important; }
         .cm-det-cta-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important; margin-bottom: 5px !important; }
-        .cm-det-buy-btn { padding: 8px 4px !important; font-size: 11.5px !important; margin-bottom: 0 !important; }
-        .cm-det-wa-btn { padding: 7px !important; font-size: 11.5px !important; }
-        .cm-det-trust-grid { grid-template-columns: repeat(4, 1fr) !important; margin-top: 7px !important; padding-top: 7px !important; gap: 3px !important; }
-        .cm-det-trust-badge { font-size: 8px !important; padding: 4px 2px !important; line-height: 1.15 !important; }
+        .cm-det-buy-btn { padding: 7px 4px !important; font-size: 11.5px !important; margin-bottom: 0 !important; border-radius: 8px !important; }
+        .cm-det-wa-btn { padding: 6px !important; font-size: 11px !important; border-radius: 8px !important; }
+        .cm-det-trust-grid { grid-template-columns: repeat(4, 1fr) !important; margin-top: 6px !important; padding-top: 6px !important; gap: 3px !important; }
+        .cm-det-trust-badge { font-size: 7.8px !important; padding: 4px 2px !important; line-height: 1.12 !important; border-radius: 7px !important; }
+        .cm-det-trust-badge i { font-size: 11px !important; }
+      }
+    </style>
+
+    <!-- UNIQUE PROFESSIONAL PROFILE DASHBOARD THEME (SOFT GREEN AMBIENT VIBE) -->
+    <style id="cmProProfileTheme">
+      .cm-mob-hub-view, .cm-mob-back-bar { display: none; }
+
+      /* Soft Emerald / Light Green Dark Vibe for Profile Modal */
+      #profileModal.cm-dash-modal.cm-theme-dark {
+        background: radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.22) 0%, rgba(7, 22, 16, 0.98) 46%, #050c09 100%) !important;
+        border: 1.5px solid rgba(52, 211, 153, 0.34) !important;
+        box-shadow: 0 28px 75px rgba(0, 0, 0, 0.72), 0 0 40px rgba(16, 185, 129, 0.14) !important;
+        border-radius: 22px !important;
+      }
+      #profileModal.cm-theme-dark .cm-dash-side {
+        background: linear-gradient(180deg, rgba(10, 34, 24, 0.96) 0%, rgba(6, 18, 13, 0.98) 100%) !important;
+        border-right: 1px solid rgba(52, 211, 153, 0.18) !important;
+      }
+      #profileModal.cm-theme-dark .cm-side-profile {
+        border-bottom: 1px solid rgba(52, 211, 153, 0.16) !important;
+      }
+      #profileModal.cm-theme-dark .cm-side-avatar {
+        background: linear-gradient(135deg, #059669, #10b981) !important;
+        border: 2px solid rgba(110, 231, 183, 0.55) !important;
+        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25) !important;
+        color: #ffffff !important;
+      }
+      #profileModal.cm-theme-dark .cm-side-name { color: #f0fdf4 !important; }
+      #profileModal.cm-theme-dark .cm-side-name i { color: #22c55e !important; }
+      #profileModal.cm-theme-dark .cm-side-email { color: #a7f3d0 !important; opacity: 0.82; }
+      #profileModal.cm-theme-dark .cm-tier-pill {
+        background: rgba(16, 185, 129, 0.16) !important;
+        border: 1px solid rgba(52, 211, 153, 0.35) !important;
+        color: #6ee7b7 !important;
+      }
+      #profileModal.cm-theme-dark .cm-nav-item {
+        background: rgba(16, 185, 129, 0.04) !important;
+        border: 1px solid rgba(52, 211, 153, 0.1) !important;
+        color: #d1fae5 !important;
+        border-radius: 12px !important;
+        margin-bottom: 5px !important;
+        transition: all 0.2s ease !important;
+        cursor: pointer !important;
+      }
+      #profileModal.cm-theme-dark .cm-nav-item .cm-nav-left i {
+        color: #34d399 !important;
+        width: 18px;
+        text-align: center;
+      }
+      #profileModal.cm-theme-dark .cm-nav-item:hover {
+        background: rgba(16, 185, 129, 0.14) !important;
+        border-color: rgba(52, 211, 153, 0.34) !important;
+        transform: translateX(2px);
+      }
+      #profileModal.cm-theme-dark .cm-nav-item.active {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.26), rgba(5, 150, 105, 0.2)) !important;
+        border-color: rgba(52, 211, 153, 0.55) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.18) !important;
+      }
+      #profileModal.cm-theme-dark .cm-nav-item.logout-btn {
+        background: rgba(239, 68, 68, 0.08) !important;
+        border-color: rgba(239, 68, 68, 0.2) !important;
+        color: #fca5a5 !important;
+      }
+      #profileModal.cm-theme-dark .cm-nav-item.logout-btn .cm-nav-left i { color: #f87171 !important; }
+      #profileModal.cm-theme-dark .cm-help-card {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 78, 59, 0.35)) !important;
+        border: 1px solid rgba(52, 211, 153, 0.25) !important;
+      }
+      #profileModal.cm-theme-dark .cm-help-btn {
+        background: linear-gradient(135deg, #10b981, #059669) !important;
+        color: #fff !important;
+        border: none !important;
+      }
+      #profileModal.cm-theme-dark .cm-dash-main {
+        background: transparent !important;
+      }
+      #profileModal.cm-theme-dark .cm-welcome-banner {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(6, 95, 70, 0.55) 100%) !important;
+        border: 1px solid rgba(52, 211, 153, 0.32) !important;
+      }
+      #profileModal.cm-theme-dark .cm-wb-btn {
+        background: #10b981 !important;
+        color: #032217 !important;
+        font-weight: 800 !important;
+      }
+      #profileModal.cm-theme-dark .cm-stat-card {
+        background: rgba(11, 29, 21, 0.88) !important;
+        border: 1px solid rgba(52, 211, 153, 0.22) !important;
+        border-radius: 14px !important;
+        transition: all 0.2s ease !important;
+      }
+      #profileModal.cm-theme-dark .cm-stat-card:hover {
+        border-color: rgba(52, 211, 153, 0.5) !important;
+        background: rgba(16, 40, 29, 0.94) !important;
+      }
+      #profileModal.cm-theme-dark .cm-stat-info small { color: #cbd5e1 !important; }
+      #profileModal.cm-theme-dark .cm-stat-info strong { color: #34d399 !important; }
+      #profileModal.cm-theme-dark .cm-white-card,
+      #profileModal.cm-theme-dark .cm-tab-panel,
+      #profileModal.cm-theme-dark .cm-sub-card {
+        background: rgba(10, 26, 19, 0.9) !important;
+        border: 1px solid rgba(52, 211, 153, 0.2) !important;
+        color: #e2e8f0 !important;
+      }
+      #profileModal.cm-theme-dark .cm-card-head h4,
+      #profileModal.cm-theme-dark .cm-tab-title-bar h3,
+      #profileModal.cm-theme-dark .cm-sub-card-head h4 {
+        color: #ecfdf5 !important;
+      }
+      #profileModal.cm-theme-dark .cm-det-lbl { color: #94a3b8 !important; }
+      #profileModal.cm-theme-dark .cm-det-val { color: #f8fafc !important; }
+      #profileModal.cm-theme-dark .cm-pill-link {
+        background: rgba(16, 185, 129, 0.16) !important;
+        border: 1px solid rgba(52, 211, 153, 0.35) !important;
+        color: #6ee7b7 !important;
+      }
+      #profileModal.cm-theme-dark .cm-qa-tile {
+        background: rgba(16, 185, 129, 0.08) !important;
+        border: 1px solid rgba(52, 211, 153, 0.18) !important;
+        color: #d1fae5 !important;
+      }
+      #profileModal.cm-theme-dark .cm-thanks-card {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 78, 59, 0.45)) !important;
+        border: 1px solid rgba(52, 211, 153, 0.3) !important;
+      }
+      #profileModal.cm-theme-dark .cm-theme-toggle-btn {
+        background: rgba(16, 185, 129, 0.16) !important;
+        border: 1px solid rgba(52, 211, 153, 0.35) !important;
+        color: #a7f3d0 !important;
+      }
+      #profileModal.cm-theme-dark .cm-dash-close-btn {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid rgba(52, 211, 153, 0.25) !important;
+        color: #ecfdf5 !important;
+      }
+      #profileModal.cm-theme-dark .cm-blue-submit {
+        background: linear-gradient(135deg, #0ea646, #059669) !important;
+        color: #ffffff !important;
+      }
+      #profileModal.cm-theme-dark .cm-flt-btn {
+        background: rgba(16, 185, 129, 0.08) !important;
+        border: 1px solid rgba(52, 211, 153, 0.2) !important;
+        color: #d1fae5 !important;
+      }
+      #profileModal.cm-theme-dark .cm-flt-btn.active {
+        background: #10b981 !important;
+        color: #032217 !important;
+        border-color: #10b981 !important;
+        font-weight: 800 !important;
+      }
+      #profileModal.cm-theme-dark .cm-edit-banner {
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 78, 59, 0.48)) !important;
+        border: 1px solid rgba(52, 211, 153, 0.28) !important;
+      }
+
+      /* Mobile / Compact Screen App-Style Profile Hub (Clean Demo Style + Soft Green Vibe) */
+      @media (max-width: 960px) {
+        #profileModal.cm-dash-modal {
+          width: 95% !important;
+          max-width: 460px !important;
+          max-height: 85vh !important;
+          overflow: hidden !important;
+          padding: 0 !important;
+        }
+        #profileModal .cm-dash-wrap {
+          display: block !important;
+          height: auto !important;
+          max-height: 85vh !important;
+        }
+        #profileModal .cm-dash-side {
+          display: none !important;
+        }
+        #profileModal .cm-dash-main {
+          padding: 14px 13px 16px !important;
+          max-height: 85vh !important;
+          overflow-y: auto !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+        #profileModal .cm-theme-toggle-btn {
+          top: 12px !important;
+          right: 48px !important;
+          height: 30px !important;
+          z-index: 30 !important;
+        }
+        #profileModal .cm-dash-close-btn {
+          top: 12px !important;
+          right: 12px !important;
+          width: 30px !important;
+          height: 30px !important;
+          z-index: 30 !important;
+        }
+
+        #profileModal.cm-hub-mode .cm-mob-hub-view {
+          display: block !important;
+        }
+        #profileModal.cm-hub-mode .cm-dash-pane,
+        #profileModal.cm-hub-mode .cm-mob-back-bar {
+          display: none !important;
+        }
+        #profileModal:not(.cm-hub-mode) .cm-mob-hub-view {
+          display: none !important;
+        }
+        #profileModal:not(.cm-hub-mode) .cm-mob-back-bar {
+          display: flex !important;
+          align-items: center;
+          gap: 10px;
+          padding: 6px 80px 10px 0;
+          margin-bottom: 10px;
+          border-bottom: 1px solid rgba(52, 211, 153, 0.2);
+        }
+        .cm-mob-back-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background: rgba(16, 185, 129, 0.16);
+          border: 1px solid rgba(52, 211, 153, 0.35);
+          color: #6ee7b7;
+          padding: 6px 12px;
+          border-radius: 50px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        #profileModal.cm-theme-glass .cm-mob-back-btn {
+          background: #ecfdf5;
+          color: #065f46;
+          border-color: #a7f3d0;
+        }
+        .cm-mob-back-title {
+          font-size: 14px;
+          font-weight: 800;
+          color: #ecfdf5;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        #profileModal.cm-theme-glass .cm-mob-back-title { color: #0f172a; }
+
+        .cm-hub-head {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding-right: 78px;
+          margin-bottom: 14px;
+        }
+        .cm-hub-ava-box {
+          position: relative;
+          width: 56px;
+          height: 56px;
+          flex-shrink: 0;
+        }
+        .cm-hub-ava {
+          width: 56px;
+          height: 56px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #059669, #10b981);
+          border: 2px solid rgba(110, 231, 183, 0.55);
+          color: #fff;
+          font-size: 21px;
+          font-weight: 800;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+        .cm-hub-ava img { width: 100%; height: 100%; object-fit: cover; }
+        .cm-hub-cam {
+          position: absolute;
+          bottom: -2px;
+          right: -2px;
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          background: #10b981;
+          color: #032217;
+          border: 2px solid #06150f;
+          font-size: 10px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+        }
+        .cm-hub-user-meta { min-width: 0; flex: 1; }
+        .cm-hub-name {
+          font-size: 16.5px;
+          font-weight: 800;
+          color: #f0fdf4;
+          line-height: 1.2;
+          margin-bottom: 2px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .cm-hub-email {
+          font-size: 11.5px;
+          color: #a7f3d0;
+          opacity: 0.85;
+          margin-bottom: 5px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .cm-hub-verified {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          background: rgba(16, 185, 129, 0.18);
+          border: 1px solid rgba(52, 211, 153, 0.38);
+          color: #4ade80;
+          font-size: 10.5px;
+          font-weight: 700;
+          padding: 2px 9px;
+          border-radius: 50px;
+        }
+        #profileModal.cm-theme-glass .cm-hub-name { color: #0f172a; }
+        #profileModal.cm-theme-glass .cm-hub-email { color: #475569; }
+        #profileModal.cm-theme-glass .cm-hub-verified { background: #dcfce7; color: #065f46; border-color: #86efac; }
+
+        .cm-hub-stats-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 9px;
+          margin-bottom: 14px;
+        }
+        .cm-hub-stat-card {
+          background: rgba(11, 30, 22, 0.9);
+          border: 1px solid rgba(52, 211, 153, 0.24);
+          border-radius: 14px;
+          padding: 11px 12px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          text-align: left;
+        }
+        .cm-hub-stat-card:active { transform: scale(0.98); border-color: #34d399; }
+        .cm-hub-stat-ico {
+          color: #22c55e;
+          font-size: 14px;
+          margin-bottom: 5px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 28px;
+          height: 28px;
+          border-radius: 8px;
+          background: rgba(16, 185, 129, 0.14);
+        }
+        .cm-hub-stat-lbl {
+          display: block;
+          font-size: 12px;
+          font-weight: 600;
+          color: #e2e8f0;
+          margin-bottom: 2px;
+        }
+        .cm-hub-stat-val {
+          display: block;
+          font-size: 16px;
+          font-weight: 800;
+          color: #22c55e;
+        }
+        #profileModal.cm-theme-glass .cm-hub-stat-card {
+          background: #f0fdf4;
+          border-color: #bbf7d0;
+        }
+        #profileModal.cm-theme-glass .cm-hub-stat-lbl { color: #334155; }
+        #profileModal.cm-theme-glass .cm-hub-stat-val { color: #0ea646; }
+
+        .cm-hub-menu-list {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+        .cm-hub-menu-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 11px 10px;
+          background: rgba(16, 185, 129, 0.04);
+          border: 1px solid rgba(52, 211, 153, 0.1);
+          border-radius: 12px;
+          color: #ecfdf5;
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.18s ease;
+          text-align: left;
+        }
+        .cm-hub-menu-btn:active, .cm-hub-menu-btn:hover {
+          background: rgba(16, 185, 129, 0.15);
+          border-color: rgba(52, 211, 153, 0.36);
+        }
+        .cm-hub-menu-left {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+        }
+        .cm-hub-menu-left i {
+          color: #22c55e;
+          font-size: 15px;
+          width: 20px;
+          text-align: center;
+        }
+        .cm-hub-menu-arrow {
+          color: #6ee7b7;
+          font-size: 12px;
+          opacity: 0.8;
+        }
+        .cm-hub-menu-btn.is-logout {
+          margin-top: 4px;
+          background: rgba(239, 68, 68, 0.07);
+          border-color: rgba(239, 68, 68, 0.18);
+          color: #fca5a5;
+        }
+        .cm-hub-menu-btn.is-logout .cm-hub-menu-left i,
+        .cm-hub-menu-btn.is-logout .cm-hub-menu-arrow { color: #f87171; }
+        #profileModal.cm-theme-glass .cm-hub-menu-btn {
+          background: #ffffff;
+          border-color: #e2e8f0;
+          color: #0f172a;
+        }
+        #profileModal.cm-theme-glass .cm-hub-menu-left i { color: #0ea646; }
+        #profileModal.cm-theme-glass .cm-hub-menu-arrow { color: #64748b; }
+        #profileModal.cm-theme-glass .cm-hub-menu-btn.is-logout {
+          background: #fef2f2;
+          border-color: #fecaca;
+          color: #dc2626;
+        }
       }
     </style>
 
@@ -348,44 +822,127 @@
         </div>
     </div>
 
-    <div class="modal cm-dash-modal cm-theme-dark" id="profileModal">
+    <div class="modal cm-dash-modal cm-theme-dark cm-hub-mode" id="profileModal">
         <input type="file" id="cmPhotoFileInput" accept="image/*" style="display:none" onchange="handleProfilePhotoUpload(event)">
         <div class="cm-dash-wrap">
             <aside class="cm-dash-side">
                 <div class="cm-side-profile"><div class="cm-side-avatar-box"><div class="cm-side-avatar" id="cmSideAvatar">U</div><button type="button" class="cm-cam-btn" onclick="document.getElementById('cmPhotoFileInput').click()"><i class="fa-solid fa-camera"></i></button></div><div><div class="cm-side-name"><span id="cmSideName">Customer</span> <i class="fa-solid fa-circle-check"></i></div><p class="cm-side-email" id="cmSideEmail">member@chitromartbd</p><span class="cm-tier-pill" id="cmTierPill"><i class="fa-solid fa-crown" style="color:#fbbf24"></i> Verified Member</span></div></div>
                 <nav class="cm-side-nav">
-                    <button type="button" class="cm-nav-item active" data-tab="cmTabOverview" onclick="switchDashTab('cmTabOverview',this)"><span class="cm-nav-left"><i class="fa-solid fa-user"></i> My Profile</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
-                    <button type="button" class="cm-nav-item" data-tab="cmTabOrders" onclick="switchDashTab('cmTabOrders',this)"><span class="cm-nav-left"><i class="fa-solid fa-bag-shopping"></i> My Orders</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
-                    <button type="button" class="cm-nav-item" data-tab="cmTabWishlist" onclick="switchDashTab('cmTabWishlist',this)"><span class="cm-nav-left"><i class="fa-solid fa-heart"></i> Wishlist</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
-                    <button type="button" class="cm-nav-item" data-tab="cmTabAddress" onclick="switchDashTab('cmTabAddress',this)"><span class="cm-nav-left"><i class="fa-solid fa-location-dot"></i> Addresses</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
-                    <button type="button" class="cm-nav-item" data-tab="cmTabTracking" onclick="switchDashTab('cmTabTracking',this)"><span class="cm-nav-left"><i class="fa-solid fa-truck-fast"></i> Tracking</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
-                    <button type="button" class="cm-nav-item" data-tab="cmTabEdit" onclick="switchDashTab('cmTabEdit',this)"><span class="cm-nav-left"><i class="fa-solid fa-pen"></i> Edit Profile</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
-                    <button type="button" class="cm-nav-item" data-tab="cmTabPassword" onclick="switchDashTab('cmTabPassword',this)"><span class="cm-nav-left"><i class="fa-solid fa-lock"></i> Password</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
-                    <button type="button" class="cm-nav-item logout-btn" onclick="logoutCustomer()"><span class="cm-nav-left"><i class="fa-solid fa-right-from-bracket"></i> Logout</span></button>
+                    <button type="button" class="cm-nav-item active" data-tab="cmTabOverview" onclick="cmOpenDashPane('cmTabOverview',this,'Personal Information')"><span class="cm-nav-left"><i class="fa-regular fa-user"></i> Personal Info</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
+                    <button type="button" class="cm-nav-item" data-tab="cmTabOrders" onclick="cmOpenDashPane('cmTabOrders',this,'My Orders')"><span class="cm-nav-left"><i class="fa-solid fa-bag-shopping"></i> My Orders</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
+                    <button type="button" class="cm-nav-item" data-tab="cmTabWishlist" onclick="cmOpenDashPane('cmTabWishlist',this,'My Wishlist')"><span class="cm-nav-left"><i class="fa-regular fa-heart"></i> Wishlist</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
+                    <button type="button" class="cm-nav-item" data-tab="cmTabAddress" onclick="cmOpenDashPane('cmTabAddress',this,'My Addresses')"><span class="cm-nav-left"><i class="fa-solid fa-location-dot"></i> My Addresses</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
+                    <button type="button" class="cm-nav-item" data-tab="cmTabTracking" onclick="cmOpenDashPane('cmTabTracking',this,'Order Tracking')"><span class="cm-nav-left"><i class="fa-solid fa-truck-fast"></i> Order Tracking</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
+                    <button type="button" class="cm-nav-item" data-tab="cmTabEdit" onclick="cmOpenDashPane('cmTabEdit',this,'Edit Profile')"><span class="cm-nav-left"><i class="fa-solid fa-sliders"></i> Account Settings</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
+                    <button type="button" class="cm-nav-item" data-tab="cmTabPassword" onclick="cmOpenDashPane('cmTabPassword',this,'Password & Security')"><span class="cm-nav-left"><i class="fa-solid fa-lock"></i> Password</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
+                    <button type="button" class="cm-nav-item logout-btn" onclick="logoutCustomer()"><span class="cm-nav-left"><i class="fa-solid fa-right-from-bracket"></i> Logout</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
                 </nav>
                 <div class="cm-help-card"><div class="cm-help-ico"><i class="fa-solid fa-headset"></i></div><h5>Need Help?</h5><p>Support team is here!</p><button type="button" class="cm-help-btn" onclick="openCustomerChat()">Contact Us <i class="fa-solid fa-arrow-right"></i></button></div>
             </aside>
-            <section class="cm-dash-main">
+            <section class="cm-dash-main" id="cmDashMainScroll">
                 <button type="button" id="cmThemeToggleBtn" class="cm-theme-toggle-btn" onclick="toggleDashTheme()"><i class="fa-solid fa-sun"></i> <span>Royal Glass</span></button>
                 <button type="button" class="cm-dash-close-btn" onclick="closeAllOverlays()" aria-label="Close">&times;</button>
 
+                <!-- MOBILE / COMPACT PROFILE HUB (Clean Demo Style + Soft Green Vibe + Real Customer Name) -->
+                <div class="cm-mob-hub-view" id="cmMobHubView">
+                    <div class="cm-hub-head">
+                        <div class="cm-hub-ava-box">
+                            <div class="cm-hub-ava" id="cmHubAvatar">U</div>
+                            <button type="button" class="cm-hub-cam" onclick="document.getElementById('cmPhotoFileInput').click()" aria-label="Change Photo"><i class="fa-solid fa-camera"></i></button>
+                        </div>
+                        <div class="cm-hub-user-meta">
+                            <div class="cm-hub-name" id="cmHubName">—</div>
+                            <div class="cm-hub-email" id="cmHubEmail">—</div>
+                            <span class="cm-hub-verified" id="cmHubTier"><i class="fa-solid fa-circle-check"></i> Verified Account</span>
+                        </div>
+                    </div>
+
+                    <div class="cm-hub-stats-grid">
+                        <button type="button" class="cm-hub-stat-card" onclick="cmOpenDashPane('cmTabOrders',null,'My Orders')">
+                            <span class="cm-hub-stat-ico"><i class="fa-solid fa-box"></i></span>
+                            <span class="cm-hub-stat-lbl">My Orders</span>
+                            <span class="cm-hub-stat-val" id="cmHubStatOrders">0</span>
+                        </button>
+                        <button type="button" class="cm-hub-stat-card" onclick="cmOpenDashPane('cmTabWishlist',null,'My Wishlist')">
+                            <span class="cm-hub-stat-ico"><i class="fa-regular fa-heart"></i></span>
+                            <span class="cm-hub-stat-lbl">Wishlist</span>
+                            <span class="cm-hub-stat-val" id="cmHubStatWish">0</span>
+                        </button>
+                        <button type="button" class="cm-hub-stat-card" onclick="cmOpenDashPane('cmTabOrders',null,'My Orders')">
+                            <span class="cm-hub-stat-ico"><i class="fa-solid fa-wallet"></i></span>
+                            <span class="cm-hub-stat-lbl">Total Spent</span>
+                            <span class="cm-hub-stat-val" id="cmHubStatSpent">৳ 0</span>
+                        </button>
+                        <button type="button" class="cm-hub-stat-card" onclick="cmOpenDashPane('cmTabEdit',null,'Account Settings')">
+                            <span class="cm-hub-stat-ico"><i class="fa-solid fa-award"></i></span>
+                            <span class="cm-hub-stat-lbl">Member Since</span>
+                            <span class="cm-hub-stat-val" id="cmHubStatSince" style="font-size:13.5px">—</span>
+                        </button>
+                    </div>
+
+                    <div class="cm-hub-menu-list">
+                        <button type="button" class="cm-hub-menu-btn" onclick="cmOpenDashPane('cmTabOverview',null,'Personal Information')">
+                            <span class="cm-hub-menu-left"><i class="fa-regular fa-user"></i> Personal Information</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                        <button type="button" class="cm-hub-menu-btn" onclick="cmOpenDashPane('cmTabOrders',null,'My Orders')">
+                            <span class="cm-hub-menu-left"><i class="fa-solid fa-bag-shopping"></i> My Orders</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                        <button type="button" class="cm-hub-menu-btn" onclick="cmOpenDashPane('cmTabAddress',null,'My Addresses')">
+                            <span class="cm-hub-menu-left"><i class="fa-solid fa-location-dot"></i> My Addresses</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                        <button type="button" class="cm-hub-menu-btn" onclick="cmOpenDashPane('cmTabWishlist',null,'My Wishlist')">
+                            <span class="cm-hub-menu-left"><i class="fa-regular fa-heart"></i> My Wishlist</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                        <button type="button" class="cm-hub-menu-btn" onclick="cmOpenDashPane('cmTabTracking',null,'Order Tracking')">
+                            <span class="cm-hub-menu-left"><i class="fa-solid fa-truck-fast"></i> Order Tracking</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                        <button type="button" class="cm-hub-menu-btn" onclick="cmOpenDashPane('cmTabEdit',null,'Account Settings')">
+                            <span class="cm-hub-menu-left"><i class="fa-solid fa-gear"></i> Account Settings &amp; Edit</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                        <button type="button" class="cm-hub-menu-btn" onclick="cmOpenDashPane('cmTabPassword',null,'Password & Security')">
+                            <span class="cm-hub-menu-left"><i class="fa-solid fa-shield-halved"></i> Password &amp; Security</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                        <button type="button" class="cm-hub-menu-btn" onclick="openCustomerChat()">
+                            <span class="cm-hub-menu-left"><i class="fa-regular fa-comments"></i> Live Support Chat</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                        <button type="button" class="cm-hub-menu-btn is-logout" onclick="logoutCustomer()">
+                            <span class="cm-hub-menu-left"><i class="fa-solid fa-right-from-bracket"></i> Logout</span>
+                            <i class="fa-solid fa-chevron-right cm-hub-menu-arrow"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- MOBILE BACK BAR (Shown when inside a sub-tab on Mobile) -->
+                <div class="cm-mob-back-bar" id="cmMobBackBar">
+                    <button type="button" class="cm-mob-back-btn" onclick="cmBackToProfileHub()"><i class="fa-solid fa-arrow-left"></i> Back</button>
+                    <span class="cm-mob-back-title" id="cmMobBackTitle">Profile</span>
+                </div>
+
                 <div id="cmTabOverview" class="cm-dash-pane active">
-                    <div class="cm-welcome-banner"><div class="cm-wb-text"><div class="cm-wb-sub">Welcome Back!</div><div class="cm-wb-name" id="cmWbName">Customer</div><div class="cm-wb-desc">Shop more with <span id="cmWbBrand">Chitro Mart bd</span></div><button type="button" class="cm-wb-btn" onclick="closeAllOverlays()">Continue Shopping</button></div><div class="cm-wb-bag"></div></div>
+                    <div class="cm-welcome-banner"><div class="cm-wb-text"><div class="cm-wb-sub">Verified Account</div><div class="cm-wb-name" id="cmWbName">—</div><div class="cm-wb-desc">Shop more with <span id="cmWbBrand">Chitro Mart bd</span></div><button type="button" class="cm-wb-btn" onclick="closeAllOverlays()">Continue Shopping</button></div><div class="cm-wb-bag"></div></div>
                     <div class="cm-stats-row">
-                        <div class="cm-stat-card" onclick="switchDashTab('cmTabOrders')"><div class="cm-stat-ico ico-blue"><i class="fa-solid fa-cart-shopping"></i></div><div class="cm-stat-info"><small>Orders</small><strong id="cmStatOrders">0</strong></div></div>
-                        <div class="cm-stat-card" onclick="switchDashTab('cmTabWishlist')"><div class="cm-stat-ico ico-pink"><i class="fa-solid fa-heart"></i></div><div class="cm-stat-info"><small>Wishlist</small><strong id="cmStatWish">0</strong></div></div>
-                        <div class="cm-stat-card" onclick="switchDashTab('cmTabOrders')"><div class="cm-stat-ico ico-orange"><i class="fa-solid fa-wallet"></i></div><div class="cm-stat-info"><small>Spent</small><strong id="cmStatSpent">৳ 0</strong></div></div>
-                        <div class="cm-stat-card" onclick="switchDashTab('cmTabEdit')"><div class="cm-stat-ico ico-purple"><i class="fa-solid fa-star"></i></div><div class="cm-stat-info"><small>Member</small><strong id="cmStatSince" style="font-size:13px">—</strong></div></div>
+                        <div class="cm-stat-card" onclick="cmOpenDashPane('cmTabOrders',null,'My Orders')"><div class="cm-stat-ico ico-blue"><i class="fa-solid fa-cart-shopping"></i></div><div class="cm-stat-info"><small>Orders</small><strong id="cmStatOrders">0</strong></div></div>
+                        <div class="cm-stat-card" onclick="cmOpenDashPane('cmTabWishlist',null,'My Wishlist')"><div class="cm-stat-ico ico-pink"><i class="fa-solid fa-heart"></i></div><div class="cm-stat-info"><small>Wishlist</small><strong id="cmStatWish">0</strong></div></div>
+                        <div class="cm-stat-card" onclick="cmOpenDashPane('cmTabOrders',null,'My Orders')"><div class="cm-stat-ico ico-orange"><i class="fa-solid fa-wallet"></i></div><div class="cm-stat-info"><small>Spent</small><strong id="cmStatSpent">৳ 0</strong></div></div>
+                        <div class="cm-stat-card" onclick="cmOpenDashPane('cmTabEdit',null,'Account Settings')"><div class="cm-stat-ico ico-purple"><i class="fa-solid fa-star"></i></div><div class="cm-stat-info"><small>Member</small><strong id="cmStatSince" style="font-size:13px">—</strong></div></div>
                     </div>
                     <div class="cm-mid-grid">
                         <div class="cm-white-card">
-                            <div class="cm-card-head"><h4>My Profile Details</h4><button type="button" class="cm-pill-link" onclick="switchDashTab('cmTabEdit')"><i class="fa-solid fa-pen"></i> Edit</button></div>
+                            <div class="cm-card-head"><h4>My Profile Details</h4><button type="button" class="cm-pill-link" onclick="cmOpenDashPane('cmTabEdit',null,'Edit Profile')"><i class="fa-solid fa-pen"></i> Edit</button></div>
                             <div class="cm-prof-detail-body"><div class="cm-det-photo-box"><div id="cmDetAvatar">U</div><button type="button" class="cm-cam-btn" onclick="document.getElementById('cmPhotoFileInput').click()"><i class="fa-solid fa-camera"></i></button></div><div class="cm-det-rows"><div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-user"></i> Name :</span><span class="cm-det-val" id="cmDetName">—</span></div><div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-envelope"></i> Email :</span><span class="cm-det-val" id="cmDetEmail">—</span></div><div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-phone"></i> Phone :</span><span class="cm-det-val" id="cmDetPhone">—</span></div><div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-location-dot"></i> Location :</span><span class="cm-det-val" id="cmDetLoc">সেট করা নেই</span></div><div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-calendar-days"></i> Joined :</span><span class="cm-det-val" id="cmDetSince">—</span></div><div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-venus-mars"></i> Gender :</span><span class="cm-det-val" id="cmDetGender">সেট করা নেই</span></div><div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-cake-candles"></i> DOB :</span><span class="cm-det-val" id="cmDetDob">সেট করা নেই</span></div></div></div>
                         </div>
-                        <div class="cm-white-card"><div class="cm-card-head"><h4>Recent Orders</h4><button type="button" class="cm-pill-link" onclick="switchDashTab('cmTabOrders')">View All →</button></div><div id="cmRecentOrdersBox"><p style="text-align:center;color:#64748b;font-size:12px;padding:18px 0">লোড হচ্ছে...</p></div></div>
+                        <div class="cm-white-card"><div class="cm-card-head"><h4>Recent Orders</h4><button type="button" class="cm-pill-link" onclick="cmOpenDashPane('cmTabOrders',null,'My Orders')">View All →</button></div><div id="cmRecentOrdersBox"><p style="text-align:center;color:#64748b;font-size:12px;padding:18px 0">লোড হচ্ছে...</p></div></div>
                     </div>
                     <div class="cm-bot-grid">
-                        <div class="cm-white-card"><div class="cm-card-head"><h4>Quick Actions</h4></div><div class="cm-qa-grid"><div class="cm-qa-tile" onclick="closeAllOverlays()"><div class="cm-qa-ico ico-blue"><i class="fa-solid fa-cart-shopping"></i></div><span>Shop</span></div><div class="cm-qa-tile" onclick="switchDashTab('cmTabWishlist')"><div class="cm-qa-ico ico-pink"><i class="fa-solid fa-heart"></i></div><span>Wishlist</span></div><div class="cm-qa-tile" onclick="switchDashTab('cmTabAddress')"><div class="cm-qa-ico ico-blue"><i class="fa-solid fa-location-dot"></i></div><span>Address</span></div><div class="cm-qa-tile" onclick="switchDashTab('cmTabPassword')"><div class="cm-qa-ico ico-purple"><i class="fa-solid fa-gear"></i></div><span>Password</span></div></div></div>
+                        <div class="cm-white-card"><div class="cm-card-head"><h4>Quick Actions</h4></div><div class="cm-qa-grid"><div class="cm-qa-tile" onclick="closeAllOverlays()"><div class="cm-qa-ico ico-blue"><i class="fa-solid fa-cart-shopping"></i></div><span>Shop</span></div><div class="cm-qa-tile" onclick="cmOpenDashPane('cmTabWishlist',null,'My Wishlist')"><div class="cm-qa-ico ico-pink"><i class="fa-solid fa-heart"></i></div><span>Wishlist</span></div><div class="cm-qa-tile" onclick="cmOpenDashPane('cmTabAddress',null,'My Addresses')"><div class="cm-qa-ico ico-blue"><i class="fa-solid fa-location-dot"></i></div><span>Address</span></div><div class="cm-qa-tile" onclick="cmOpenDashPane('cmTabPassword',null,'Password & Security')"><div class="cm-qa-ico ico-purple"><i class="fa-solid fa-gear"></i></div><span>Password</span></div></div></div>
                         <div class="cm-thanks-card"><div class="cm-gift-box"><i class="fa-solid fa-gift"></i></div><div class="cm-thanks-text"><h4>Special Thanks!</h4><p><span id="cmThanksBrand">Chitro Mart bd</span></p></div></div>
                     </div>
                 </div>
@@ -393,7 +950,7 @@
                 <div id="cmTabOrders" class="cm-dash-pane"><div class="cm-tab-panel"><div class="cm-tab-title-bar"><h3>আমার সকল অর্ডার</h3><button type="button" class="cm-pill-link" onclick="loadCustomerOrders(false)">Refresh</button></div><div class="cm-ord-filter-bar" id="cmOrderFilterBar"><button type="button" class="cm-flt-btn active" onclick="filterProfileOrders('ALL',this)">সব (<span id="cntAll">0</span>)</button><button type="button" class="cm-flt-btn" onclick="filterProfileOrders('Pending',this)">পেন্ডিং (<span id="cntPen">0</span>)</button><button type="button" class="cm-flt-btn" onclick="filterProfileOrders('Confirmed',this)">প্যাকিং (<span id="cntCon">0</span>)</button><button type="button" class="cm-flt-btn" onclick="filterProfileOrders('Shipped',this)">রাস্তায় (<span id="cntShp">0</span>)</button><button type="button" class="cm-flt-btn" onclick="filterProfileOrders('Delivered',this)">ডেলিভারড (<span id="cntDel">0</span>)</button><button type="button" class="cm-flt-btn" onclick="filterProfileOrders('Cancelled',this)">বাতিল (<span id="cntCan">0</span>)</button></div><div id="profOrdersList"></div></div></div>
                 <div id="cmTabWishlist" class="cm-dash-pane"><div class="cm-tab-panel"><div class="cm-tab-title-bar"><h3>Wishlist (<span id="cmWishTabCnt">0</span>)</h3></div><div id="cmDashWishlistBox"></div></div></div>
                 <div id="cmTabAddress" class="cm-dash-pane"><div class="cm-tab-panel"><div class="cm-tab-title-bar"><h3>ডেলিভারি লোকেশন</h3></div><form onsubmit="saveUserAddress(event)"><div class="form-row"><div class="form-group"><label>জেলা *</label><select id="addrDist" onchange="onProfileDistChange()" required><option value="">-- জেলা --</option></select></div><div class="form-group"><label>থানা *</label><select id="addrThana" required><option value="">-- থানা --</option></select></div></div><div class="form-row"><div class="form-group"><label>বিভাগ</label><select id="addrDiv" required><option value="Dhaka">Dhaka</option><option value="Chattogram">Chattogram</option><option value="Rajshahi">Rajshahi</option><option value="Khulna">Khulna</option><option value="Sylhet">Sylhet</option><option value="Barishal">Barishal</option><option value="Rangpur">Rangpur</option><option value="Mymensingh">Mymensingh</option></select></div><div class="form-group"><label>এরিয়া</label><select id="addrType" onchange="syncProfileAddrType()"><option value="dhaka">ঢাকার ভেতরে</option><option value="outside">ঢাকার বাইরে</option></select></div></div><div class="form-group"><label>এলাকা *</label><input type="text" id="addrArea" required></div><div class="form-group"><label>বিস্তারিত ঠিকানা *</label><textarea id="addrFull" rows="2" required></textarea></div><div id="cmAdOtpGate" class="cm-otp-gate-box" style="margin-bottom:10px"><div class="err-box" id="cmAdErr"></div><div class="ok-box" id="cmAdOk"></div><div class="cm-otp-row"><input type="email" id="cmAdVerifyEmail" placeholder="Gmail লিখুন" autocomplete="off"><button type="button" class="cm-otp-send-btn" id="cmAdSendBtn" onclick="sendUniversalProfileOtp('cmAdVerifyEmail','address_update','cmAdOtpWrap','cmAdErr','cmAdOk','cmAdSendBtn')">Send OTP</button></div><div id="cmAdOtpWrap" style="display:none;margin-top:8px"><input type="text" id="cmAdOtpInput" placeholder="OTP লিখুন *" maxlength="6"></div></div><button type="submit" class="cm-blue-submit">Verify OTP &amp; Save</button></form></div></div>
-                <div id="cmTabTracking" class="cm-dash-pane"><div class="cm-tab-panel"><div class="cm-tab-title-bar"><h3>অর্ডার ট্র্যাকিং</h3></div><div style="display:flex;gap:8px;margin-bottom:10px"><input type="text" id="cmDashTrackInp" placeholder="Order ID (CM-123456)" style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;text-transform:uppercase"><button type="button" onclick="searchDashOrderTracking()" style="background:#1d4ed8;color:#fff;border:none;padding:0 16px;border-radius:8px;font-weight:700">Track</button></div><div id="cmDashTrackQuick" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="cmDashTrackResult"></div></div></div>
+                <div id="cmTabTracking" class="cm-dash-pane"><div class="cm-tab-panel"><div class="cm-tab-title-bar"><h3>অর্ডার ট্র্যাকিং</h3></div><div style="display:flex;gap:8px;margin-bottom:10px"><input type="text" id="cmDashTrackInp" placeholder="Order ID (CM-123456)" style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;text-transform:uppercase"><button type="button" onclick="searchDashOrderTracking()" style="background:#0ea646;color:#fff;border:none;padding:0 16px;border-radius:8px;font-weight:700">Track</button></div><div id="cmDashTrackQuick" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div id="cmDashTrackResult"></div></div></div>
                 <div id="cmTabEdit" class="cm-dash-pane">
                     <div class="cm-edit-banner"><div><h3>Edit Profile</h3></div><div class="cm-comp-wrap"><div class="cm-comp-head"><span>Completion</span><span id="cmCompPct">0%</span></div><div class="cm-comp-bar"><div class="cm-comp-fill" id="cmCompFill" style="width:0%"></div></div><small id="cmCompHint"></small></div></div>
                     <div class="cm-edit-grid">
@@ -443,8 +1000,8 @@
 
     <div class="modal" id="receiptModal"><div class="modal-header"><h3><i class="fa-solid fa-receipt"></i> Order Confirmed</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div><div class="modal-body" id="receiptBody"></div></div>
     <div class="modal" id="infoModal"><div class="modal-header"><h3 id="infoModalTitle">Info</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div><div class="modal-body info-content" id="infoModalBody"></div></div>
-    <div class="modal" id="cmInvoiceModal"><div class="modal-header cm-no-print" style="background:linear-gradient(90deg,#0c3ea8,#07266f)"><h3><i class="fa-solid fa-file-invoice"></i> Invoice</h3><button class="close-btn" onclick="closeCmSubModal('cmInvoiceModal')">&times;</button></div><div class="modal-body" id="cmInvoiceBody"></div></div>
-    <div class="modal" id="cmReviewModal"><div class="modal-header" style="background:linear-gradient(90deg,#0c3ea8,#07266f)"><h3><i class="fa-solid fa-star"></i> পণ্যের রিভিউ</h3><button class="close-btn" onclick="closeCmSubModal('cmReviewModal')">&times;</button></div><div class="modal-body" id="cmReviewBody"></div></div>
+    <div class="modal" id="cmInvoiceModal"><div class="modal-header cm-no-print" style="background:linear-gradient(90deg,#065f46,#0ea646)"><h3><i class="fa-solid fa-file-invoice"></i> Invoice</h3><button class="close-btn" onclick="closeCmSubModal('cmInvoiceModal')">&times;</button></div><div class="modal-body" id="cmInvoiceBody"></div></div>
+    <div class="modal" id="cmReviewModal"><div class="modal-header" style="background:linear-gradient(90deg,#065f46,#0ea646)"><h3><i class="fa-solid fa-star"></i> পণ্যের রিভিউ</h3><button class="close-btn" onclick="closeCmSubModal('cmReviewModal')">&times;</button></div><div class="modal-body" id="cmReviewBody"></div></div>
 
     <div class="drawer" id="cartDrawer">
         <div class="drawer-header"><h3><i class="fa-solid fa-cart-shopping"></i> Shopping Cart</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
@@ -625,26 +1182,25 @@
           const specLines = rawSpec.includes('\n') ? rawSpec.split('\n').map(l => l.trim()).filter(Boolean) : [rawSpec];
           const specLiHtml = specLines.map(l => `<li><i class="fa-solid fa-check"></i> <span>${esc(l.replace(/^[•\-\*]\s*/, ''))}</span></li>`).join('');
 
-          // আসল রিভিউ থাকলে স্টার দেখাবে, কোনো ভুয়া সংখ্যা নয়
           const revs = p.reviews || [];
           const avgRev = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
-          const revHtml = avgRev ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:11.5px;font-weight:700;color:#d97706"><span>★ ${avgRev} <small style="color:#64748b">(${revs.length} Reviews)</small></span><span style="color:#059669"><i class="fa-solid fa-circle-check"></i> Verified</span></div>` : '';
+          const revHtml = avgRev ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:11px;font-weight:700;color:#d97706"><span>★ ${avgRev} <small style="color:#64748b">(${revs.length} Reviews)</small></span><span style="color:#059669"><i class="fa-solid fa-circle-check"></i> Verified</span></div>` : '';
 
           body.innerHTML = `
             <div class="cm-det-layout-box">
-              <div>
+              <div class="cm-det-media-col">
                 <div class="cm-det-img-wrap">
                   ${disc > 0 ? `<span class="cm-det-img-badge">🔥 ${disc}% OFF</span>` : ''}
                   <img id="detMainImg" src="${imgs[0] || ''}" alt="${esc(p.name)}" referrerpolicy="no-referrer" style="width:100%;height:175px;object-fit:contain;background:#fff;display:block;cursor:zoom-in" onerror="this.src='https://placehold.co/500x500/0f172a/f59e0b?text=CHITRO+MART'">
                 </div>
-                ${imgs.length > 1 ? `<div class="thumb-strip">${imgs.map((s, i) => `<img src="${s}" referrerpolicy="no-referrer" alt="Thumb ${i+1}" class="thumb-item ${i===0?'active':''}" onclick="switchDetailImg(this)">`).join('')}</div>` : ''}
+                ${imgs.length > 1 ? `<div class="thumb-strip">${imgs.slice(0,4).map((s, i) => `<img src="${s}" referrerpolicy="no-referrer" alt="Thumb ${i+1}" class="thumb-item ${i===0?'active':''}" onclick="switchDetailImg(this)">`).join('')}</div>` : ''}
               </div>
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:5px;flex-wrap:wrap">
+              <div class="cm-det-info-col">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:5px;flex-wrap:wrap">
                   <span class="details-cat-pill" style="background:#dcfce7;color:#065f46;margin:0"><i class="fa-solid fa-tag"></i> ${esc(p.category || 'General')}</span>
                   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-                    ${p.sku ? `<span style="font-size:10.5px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 8px;border-radius:6px;border:1px solid #bae6fd">SKU: ${esc(p.sku)}</span>` : ''}
-                    <span style="font-size:10.5px;font-weight:700;color:#475569;background:#f1f5f9;padding:2px 8px;border-radius:6px;border:1px solid #e2e8f0;display:inline-flex;align-items:center;gap:4px">ID: ${esc(p.id)} <i class="fa-regular fa-copy" style="cursor:pointer" onclick="navigator.clipboard?.writeText('${p.id}');showToast('ID কপি হয়েছে!')"></i></span>
+                    ${p.sku ? `<span style="font-size:10px;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 7px;border-radius:6px;border:1px solid #bae6fd">SKU: ${esc(p.sku)}</span>` : ''}
+                    <span style="font-size:10px;font-weight:700;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:6px;border:1px solid #e2e8f0;display:inline-flex;align-items:center;gap:4px">ID: ${esc(p.id)} <i class="fa-regular fa-copy" style="cursor:pointer" onclick="navigator.clipboard?.writeText('${p.id}');showToast('ID কপি হয়েছে!')"></i></span>
                   </div>
                 </div>
                 <h3 class="details-title" style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:4px">${esc(p.name)}</h3>
@@ -654,7 +1210,7 @@
                 </div>
                 ${revHtml}
                 <div class="cm-det-feature-box">
-                  <div style="font-weight:800;margin-bottom:3px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-box-open" style="color:#10b981"></i> পণ্যের বিবরণ</div>
+                  <div style="font-weight:800;margin-bottom:2px;display:flex;align-items:center;gap:5px"><i class="fa-solid fa-box-open" style="color:#10b981"></i> পণ্যের বিবরণ</div>
                   <ul>${specLiHtml}</ul>
                 </div>
                 ${sz.length ? `<span class="size-picker-label">সাইজ সিলেক্ট করুন:</span><div class="size-pills" id="detSizePills">${sz.map((s, i) => `<button type="button" class="size-pill-btn ${i===0?'active':''}" onclick="selectDetailsSize('${esc(s)}',this)">${esc(s)}</button>`).join('')}</div>` : ''}
@@ -681,37 +1237,112 @@
     </script>
 
     <script src="chatbot.js" defer></script>
-    // প্রোফাইল মেনু ক্লিকে ট্যাব বদলানোর ১০০% গ্যারান্টিযুক্ত ফাংশন
-window.switchDashTab = function(tabId, btnEl) {
-  // ১. সব কনটেন্ট প্যান লুকানো
-  document.querySelectorAll('.cm-dash-pane').forEach(function(pane) {
-    pane.classList.remove('active');
-    pane.style.display = 'none';
-  });
 
-  // ২. সিলেক্ট করা প্যান দেখানো
-  var targetPane = document.getElementById(tabId);
-  if (targetPane) {
-    targetPane.classList.add('active');
-    targetPane.style.display = 'block';
-  }
+    <!-- প্রোফাইল ড্যাশবোর্ড বাটন, মোবাইল হাব ও লাইভ সিংক (১০০% নির্ভরযোগ্য) -->
+    <script>
+    (function initProProfileHubBridge() {
+      const TAB_TITLES = {
+        cmTabOverview: 'Personal Information',
+        cmTabOrders: 'My Orders',
+        cmTabWishlist: 'My Wishlist',
+        cmTabAddress: 'My Addresses',
+        cmTabTracking: 'Order Tracking',
+        cmTabEdit: 'Account Settings',
+        cmTabPassword: 'Password & Security'
+      };
 
-  // ৩. সব বাটন আন-সিলেক্ট করে ক্লিক করা বাটন অ্যাক্টিভ করা
-  document.querySelectorAll('.cm-nav-item').forEach(function(btn) {
-    btn.classList.remove('active');
-  });
-  var activeBtn = btnEl || document.querySelector('.cm-nav-item[data-tab="' + tabId + '"]');
-  if (activeBtn) activeBtn.classList.add('active');
-};
+      function syncMobHubDisplay() {
+        const mapText = [
+          ['cmSideName', 'cmHubName'],
+          ['cmSideEmail', 'cmHubEmail'],
+          ['cmStatOrders', 'cmHubStatOrders'],
+          ['cmStatWish', 'cmHubStatWish'],
+          ['cmStatSpent', 'cmHubStatSpent'],
+          ['cmStatSince', 'cmHubStatSince']
+        ];
+        mapText.forEach(function(pair) {
+          var src = document.getElementById(pair[0]);
+          var dst = document.getElementById(pair[1]);
+          if (src && dst) dst.textContent = src.textContent;
+        });
 
-// বাটনগুলোতে সরাসরি ইভেন্ট লিসেনার বাইন্ড করা (যেন কখনোই ক্লিক মিস না হয়)
-document.addEventListener('DOMContentLoaded', function() {
-  document.querySelectorAll('.cm-nav-item').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      var tabId = this.getAttribute('data-tab');
-      if (tabId) window.switchDashTab(tabId, this);
-    });
-  });
-});
+        var srcAva = document.getElementById('cmSideAvatar');
+        var dstAva = document.getElementById('cmHubAvatar');
+        if (srcAva && dstAva) dstAva.innerHTML = srcAva.innerHTML;
+
+        var srcTier = document.getElementById('cmTierPill');
+        var dstTier = document.getElementById('cmHubTier');
+        if (srcTier && dstTier) {
+          var tierTxt = srcTier.textContent.trim() || 'Verified Account';
+          dstTier.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + tierTxt;
+        }
+      }
+
+      var origSwitchDashTab = window.switchDashTab;
+      window.switchDashTab = function(tabId, btnEl) {
+        if (typeof origSwitchDashTab === 'function') {
+          origSwitchDashTab(tabId, btnEl);
+        } else {
+          document.querySelectorAll('.cm-dash-pane').forEach(function(p) { p.classList.remove('active'); });
+          var target = document.getElementById(tabId);
+          if (target) target.classList.add('active');
+          document.querySelectorAll('.cm-nav-item').forEach(function(n) { n.classList.remove('active'); });
+          var tb = btnEl || document.querySelector('.cm-nav-item[data-tab="' + tabId + '"]');
+          if (tb) tb.classList.add('active');
+        }
+        var titleEl = document.getElementById('cmMobBackTitle');
+        if (titleEl && TAB_TITLES[tabId]) titleEl.textContent = TAB_TITLES[tabId];
+        var scroller = document.getElementById('cmDashMainScroll');
+        if (scroller) scroller.scrollTop = 0;
+        syncMobHubDisplay();
+      };
+
+      window.cmOpenDashPane = function(tabId, btnEl, titleLabel) {
+        var pm = document.getElementById('profileModal');
+        if (pm) pm.classList.remove('cm-hub-mode');
+        window.switchDashTab(tabId, btnEl);
+        var titleEl = document.getElementById('cmMobBackTitle');
+        if (titleEl) titleEl.textContent = titleLabel || TAB_TITLES[tabId] || 'Profile';
+      };
+
+      window.cmBackToProfileHub = function() {
+        var pm = document.getElementById('profileModal');
+        if (pm) pm.classList.add('cm-hub-mode');
+        var scroller = document.getElementById('cmDashMainScroll');
+        if (scroller) scroller.scrollTop = 0;
+        syncMobHubDisplay();
+      };
+
+      var pm = document.getElementById('profileModal');
+      if (pm) {
+        var wasActive = pm.classList.contains('active');
+        new MutationObserver(function() {
+          var isNowActive = pm.classList.contains('active');
+          if (isNowActive && !wasActive) {
+            pm.classList.add('cm-hub-mode');
+            var scroller = document.getElementById('cmDashMainScroll');
+            if (scroller) scroller.scrollTop = 0;
+            syncMobHubDisplay();
+          }
+          wasActive = isNowActive;
+        }).observe(pm, { attributes: true, attributeFilter: ['class'] });
+      }
+
+      ['cmSideName', 'cmSideEmail', 'cmSideAvatar', 'cmTierPill', 'cmStatOrders', 'cmStatWish', 'cmStatSpent', 'cmStatSince'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) new MutationObserver(syncMobHubDisplay).observe(el, { childList: true, characterData: true, subtree: true });
+      });
+
+      document.addEventListener('DOMContentLoaded', function() {
+        syncMobHubDisplay();
+        document.querySelectorAll('.cm-nav-item[data-tab]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var tabId = this.getAttribute('data-tab');
+            if (tabId) window.cmOpenDashPane(tabId, this, TAB_TITLES[tabId]);
+          });
+        });
+      });
+    })();
+    </script>
 </body>
 </html>
