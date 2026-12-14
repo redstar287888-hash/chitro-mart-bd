@@ -1,129 +1,148 @@
-/* =========================================================
-   CHITRO MART BD — Mobile & Responsive Styles (css/mobile.css)
-   ========================================================= */
+/* ========================================================
+   CHITRO MART BD — MOBILE & CROSS-BROWSER STYLES (mobile.css)
+   ======================================================== */
 
-/* Desktop-এ মোবাইল বটম বার লুকানো থাকবে */
-.cm-mobile-nav { display: none; }
-
-/* Tablet & Small Laptop (max 1150px) */
-@media (max-width: 1150px) {
-    .category-grid { grid-template-columns: repeat(4, 1fr); }
-    .product-grid { grid-template-columns: repeat(3, 1fr); }
-    .trust-grid { grid-template-columns: repeat(2, 1fr); }
-    .hero-right { display: none; }
-    .footer-grid { grid-template-columns: repeat(2, 1fr); }
+/* ১. Facebook Lite ও অন্যান্য ব্রাউজারে কালো দাগ/বর্ডার রিমুভ */
+#authModal button, 
+#authModal .tab-btn, 
+#authModal .link-btn, 
+#authModal .cm-auth-close-x, 
+#authModal .cm-remember-lbl,
+.btn-reset, .tab-btn, .link-btn, .close-btn {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none;
+}
+#authModal input, #authModal select {
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-radius: 9px !important;
+}
+#authModal .google-auth-btn {
+  border: 1.5px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+}
+#authModal .cm-browse-card {
+  border: 1px solid #bbf7d0 !important;
+  background: #f0fdf4 !important;
+}
+#authModal .cm-auth-tabs-clean {
+  border: 1px solid #e2e8f0 !important;
+  background: #f1f5f9 !important;
 }
 
-/* Pro Dashboard Tablet & Mobile Layout (max 960px) */
-@media (max-width: 960px) {
-    .cm-dash-wrap { grid-template-columns: 1fr !important; height: auto !important; max-height: 80vh !important; }
-    .cm-dash-side { padding: 14px 12px !important; overflow: visible !important; }
-    .cm-side-profile { display: flex !important; align-items: center !important; text-align: left !important; gap: 12px !important; padding-bottom: 10px !important; margin-bottom: 10px !important; }
-    .cm-side-avatar-box { margin: 0 !important; width: 56px !important; height: 56px !important; }
-    .cm-side-avatar { width: 56px !important; height: 56px !important; font-size: 22px !important; }
-    .cm-cam-btn { width: 22px !important; height: 22px !important; font-size: 10px !important; }
-    .cm-side-name { justify-content: flex-start !important; font-size: 14.5px !important; }
-    .cm-tier-pill { margin-top: 4px !important; padding: 2px 9px !important; font-size: 10px !important; }
-    .cm-side-nav { flex-direction: row !important; overflow-x: auto !important; gap: 6px !important; padding-bottom: 4px !important; }
-    .cm-nav-item { width: auto !important; white-space: nowrap !important; padding: 7px 11px !important; font-size: 12px !important; background: rgba(255, 255, 255, 0.08) !important; }
-    .cm-nav-item .cm-chev, .cm-help-card { display: none !important; }
-    .cm-stats-row { grid-template-columns: repeat(2, 1fr) !important; }
-    .cm-mid-grid, .cm-bot-grid, .cm-edit-grid { grid-template-columns: 1fr !important; }
-    .cm-wb-bag { display: none !important; }
-    .cm-wb-text { padding-left: 0 !important; }
+/* ২. প্রোডাক্ট ও অটো-লোডার স্পেসিং */
+#productContainer { min-height: 520px; }
+.product-img { background: #f1f5f9; min-height: 175px; }
+.product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cm-auto-loader-wrap {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 18px 0 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
+.cm-auto-spin { color: var(--primary); font-size: 22px; }
+.cm-auto-txt { font-size: 12px; font-weight: 700; color: var(--muted); }
 
-/* Split Auth Modal on Mobile (max 860px) */
-@media (max-width: 860px) {
-    .modal.auth-split-wide { max-width: 460px; }
-    .cm-auth-split { grid-template-columns: 1fr; min-height: auto; }
-    .cm-auth-left { display: none; }
-    .cm-auth-right { padding: 22px 18px 16px; }
-}
-
-/* Main Mobile View & App Bottom Bar (max 768px) */
+/* ৩. মোবাইল রেসপন্সিভ হেডার ও বটম ওভারল্যাপ ফিক্স */
 @media (max-width: 768px) {
-    body { padding-bottom: 68px; }
-    .top-bar-flex, .header-flex, .nav-flex, .bottom-flex, .partners-bar { flex-direction: column; text-align: center; gap: 10px; }
-    .nav-left, .nav-links, .partner-group { flex-wrap: wrap; justify-content: center; }
-    .search-box { width: 100%; }
-    .hero-slider-wrap { min-height: 250px; }
-    .hero-slide { padding: 26px 18px; text-align: center; min-height: 250px; }
-    .hero-content h2 { font-size: 26px; }
-    .hero-features { justify-content: center; }
-    .category-grid, .product-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .promo-grid, .footer-grid, .form-row, .details-layout, .trust-grid { grid-template-columns: 1fr; }
-    .card-btn-row button { font-size: 11px; padding: 8px 4px; }
+  /* হেডারের জ্যাম কমিয়ে ছিমছাম ২ লাইনে আনা */
+  .top-bar { display: none !important; }
+  .navbar { display: none !important; }
+  .main-header { padding: 8px 0 !important; }
+  .header-flex {
+    display: grid !important;
+    grid-template-columns: 1fr auto !important;
+    gap: 6px 12px !important;
+    align-items: center !important;
+  }
+  .main-header .logo { grid-column: 1 !important; }
+  .main-header .header-actions {
+    grid-column: 2 !important;
+    gap: 14px !important;
+  }
+  .main-header .action-item.btn-reset:first-child { display: none !important; }
+  .main-header .search-box {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-top: 2px !important;
+  }
 
-    /* Floating Buttons Above Mobile Bottom Nav */
-    .float-wa { bottom: 78px !important; }
-    .float-chat { bottom: 142px !important; padding: 13px; border-radius: 50%; }
-    .float-chat span { display: none; }
-    #cmScrollTopBtn { bottom: 202px; right: 20px; }
+  /* মোবাইলে নিচের বাটনগুলোর ওভারল্যাপ সমাধান */
+  body { padding-bottom: 74px !important; }
+  .cm-mobile-nav { height: 60px !important; z-index: 9990 !important; }
+  
+  .float-wa {
+    bottom: 74px !important;
+    right: 12px !important;
+    width: 46px !important;
+    height: 46px !important;
+    font-size: 24px !important;
+    z-index: 9980 !important;
+  }
+  .float-chat {
+    bottom: 128px !important;
+    right: 12px !important;
+    padding: 10px !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    justify-content: center !important;
+    z-index: 9980 !important;
+  }
+  .float-chat span { display: none !important; }
 
-    /* Social Proof Position on Mobile */
-    #cmSocialProof { top: 70px; right: 10px; max-width: calc(100vw - 20px); }
+  /* চিত্রা এআই লাঞ্চার মোবাইলে বাম পাশে নিখুঁত অবস্থানে */
+  .cm-go-launcher, .cm-sa-launcher, .cm-anime-widget {
+    bottom: 74px !important;
+    left: 10px !important;
+    z-index: 9980 !important;
+  }
+  .cm-go-ava-btn, .cm-sa-ava-btn, .cm-anime-avatar-wrap {
+    width: 56px !important;
+    height: 56px !important;
+  }
+  .cm-go-bubble, .cm-sa-bubble, .cm-anime-bubble {
+    max-width: 175px !important;
+    font-size: 11px !important;
+    padding: 6px 20px 6px 10px !important;
+  }
 
-    /* Recently Viewed & Share Modal */
-    #cmRecentlyViewed { margin: 14px 10px; }
-    .cm-rv-strip { grid-template-columns: repeat(2, 1fr); }
-    .cm-share-grid { grid-template-columns: 1fr; }
-
-    /* পেছনের সাইট যেন পুরোপুরি কালো/অন্ধকার না হয় */
-    .overlay.active {
-        background: rgba(7, 19, 31, 0.45) !important;
-        backdrop-filter: blur(2px) !important;
-    }
-
-    /* মোবাইলে প্রোফাইল: উপরের ওয়েবসাইট দেখা যাবে, নিচের বটম বারও থাকবে */
-    #profileModal.cm-dash-modal {
-        position: fixed !important;
-        top: auto !important;
-        bottom: 66px !important;
-        left: 50% !important;
-        right: auto !important;
-        transform: translateX(-50%) !important;
-        width: 95% !important;
-        max-width: 480px !important;
-        max-height: 80vh !important;
-        border-radius: 20px !important;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
-        overflow: hidden !important;
-    }
-
-    /* Profile Dashboard Mobile Fixes */
-    .cm-prof-detail-body { flex-direction: column; align-items: flex-start; }
-    .cm-det-row { grid-template-columns: 102px 1fr !important; }
-    .cm-qa-grid { grid-template-columns: repeat(2, 1fr) !important; }
-    .cm-otp-row { flex-direction: column; align-items: stretch; }
-    .cm-theme-toggle-btn { padding: 0 9px; font-size: 10.5px; right: 48px; }
-
-    /* Mobile App Bottom Navigation Bar */
-    .cm-mobile-nav {
-        display: grid; grid-template-columns: repeat(5, 1fr);
-        position: fixed; bottom: 0; left: 0; right: 0; height: 62px;
-        background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(8px);
-        border-top: 1px solid #e2e8f0; box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
-        z-index: 98; align-items: center;
-    }
-    .cm-mob-item {
-        border: none; background: transparent; color: #475569;
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 3px; font-size: 10.5px; font-weight: 600; cursor: pointer; position: relative;
-    }
-    .cm-mob-item i { font-size: 18px; }
-    .cm-mob-item.active { color: #0ea646; }
-    .cm-mob-badge {
-        position: absolute; top: -4px; right: calc(50% - 18px);
-        background: #0ea646; color: #fff; font-size: 9px; font-weight: 700;
-        min-width: 16px; height: 16px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center; padding: 0 4px;
-    }
+  /* মোবাইলে মডাল যেন সুন্দরভাবে ফিট হয় */
+  .modal.active {
+    width: 95% !important;
+    max-width: 95% !important;
+    max-height: 86vh !important;
+    border-radius: 16px !important;
+  }
+  #profileModal.cm-dash-modal.active {
+    width: 96% !important;
+    max-width: 96% !important;
+    height: 88vh !important;
+    max-height: 88vh !important;
+  }
 }
 
-/* Extra Small Phones (max 480px) */
-@media (max-width: 480px) {
-    .addr-grid-2 { grid-template-columns: 1fr; }
-    .details-actions { grid-template-columns: 1fr 1fr; }
-    .cm-wish-modal-btn { grid-column: 1 / -1; }
+/* ৪. কোনো পপআপ বা মডাল খুললে ব্যাকগ্রাউন্ডের সব ফ্লোটিং বাটন অটোমেটিক লুকিয়ে যাবে */
+body.cm-has-overlay .float-wa,
+body.cm-has-overlay .float-chat,
+body.cm-has-overlay .cm-go-launcher,
+body.cm-has-overlay .cm-sa-launcher,
+body.cm-has-overlay .cm-anime-widget,
+body.cm-has-overlay #cmSocialProof {
+  display: none !important;
+}
+
+#cmSocialProof {
+  top: 82px !important;
+  right: 16px !important;
+  left: auto !important;
+  bottom: auto !important;
 }
