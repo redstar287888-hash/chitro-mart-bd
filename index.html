@@ -7,7 +7,6 @@
     <meta name="referrer" content="no-referrer-when-downgrade">
     <link rel="canonical" href="https://chitro-mart-bd.pages.dev/">
 
-    <!-- Preconnects for Ultra-Fast Loading -->
     <link rel="preconnect" href="https://chitro-mart-bd-default-rtdb.firebaseio.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,7 +22,6 @@
     <meta name="robots" content="index, follow, max-image-preview:large">
     <meta name="keywords" content="chitro mart bd, Chitro Mart BD, Chitro Mart, অনলাইন শপিং বাংলাদেশ, chitro-mart-bd, online shop bd">
 
-    <!-- Open Graph Social Meta -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://chitro-mart-bd.pages.dev/">
     <meta property="og:site_name" content="Chitro Mart bd">
@@ -31,7 +29,6 @@
     <meta property="og:description" content="Chitro Mart bd - বাংলাদেশের বিশ্বস্ত অনলাইন শপিং মার্কেট। প্রিমিয়াম ফ্যাশন, গ্যাজেট ও দ্রুত হোম ডেলিভারি (৬৪ জেলা)।">
     <meta property="og:image" content="https://images.unsplash.com/photo-1490578474895-699cd4e2cf59?auto=format&fit=crop&w=1200&q=80">
 
-    <!-- Structured Data Schema -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -65,25 +62,58 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Chitro Mart bd" id="metaAppTitle">
 
-    <!-- Favicon & PWA Manifest -->
     <link id="favIconPng" rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png">
     <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="/favicon.png">
-     <link id="pwaManifest" rel="manifest">
+    <link id="pwaManifest" rel="manifest">
 
-    <!-- External Fonts & FontAwesome -->
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-    <!-- Clean External Stylesheets -->
     <link rel="stylesheet" href="css/main.css">
     <link rel="stylesheet" href="css/dashboard.css">
     <link rel="stylesheet" href="css/mobile.css">
     <style id="dynamicCustomCss"></style>
 
-    <!-- 0-Flicker Instant Boot Script -->
+    <!-- Critical Mobile Fit, Zoom Lock, Details Modal & Mobile Auth Wave CSS -->
+    <style id="cmCriticalMobileFix">
+      html, body { max-width: 100% !important; overflow-x: hidden !important; touch-action: pan-x pan-y !important; -webkit-text-size-adjust: 100% !important; }
+      button, a, select { touch-action: manipulation !important; }
+      .cm-mob-auth-wave { display: none; }
+      .cm-auto-loader-wrap { grid-column: 1 / -1; text-align: center; padding: 18px 0 26px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+      .cm-auto-spin { color: var(--primary); font-size: 22px; }
+      .cm-auto-txt { font-size: 12px; font-weight: 700; color: var(--muted); }
+      @media (max-width: 860px) {
+        .cm-auth-left { display: none !important; }
+        .cm-auth-right { padding: 0 18px 18px !important; max-height: 86vh !important; overflow-y: auto !important; }
+        .cm-mob-auth-wave { display: flex !important; align-items: center; justify-content: space-between; margin: 0 -18px 14px !important; padding: 18px 18px 22px !important; background: linear-gradient(135deg, #065f46 0%, #0ea646 70%, #22c55e 100%) !important; color: #fff !important; border-radius: 0 0 28px 28px !important; }
+        .cm-browse-card { display: none !important; }
+      }
+      @media (max-width: 768px) {
+        input, select, textarea { font-size: 16px !important; }
+        .product-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+        .category-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+        .product-card { padding: 9px !important; border-radius: 14px !important; }
+        .product-img { height: 150px !important; min-height: 150px !important; }
+        .card-btn-row { grid-template-columns: 1fr 1fr !important; gap: 5px !important; }
+        .card-btn-row button { font-size: 11px !important; padding: 7px 4px !important; }
+        .cm-det-layout-box { grid-template-columns: 1fr !important; gap: 14px !important; }
+        .cm-det-trust-grid { grid-template-columns: repeat(2, 1fr) !important; }
+        .hdr-track-pill, .cm-hdr-home, .top-right-social, .cm-discount-float, .cmp-callout, .cm-ai-callout { display: none !important; }
+        body.cm-has-overlay .float-wa, body.cm-has-overlay .float-chat, body.cm-has-overlay .cmp-launcher, body.cm-has-overlay .cm-ai-launcher { opacity: 0 !important; pointer-events: none !important; }
+      }
+    </style>
+
+    <!-- 0-Flicker Instant Boot + iPhone Safari Storage & Zoom Protection -->
     <script>
     (function(){
+        try {
+            var _oSet = localStorage.setItem.bind(localStorage);
+            localStorage.setItem = function(k, v) { try { _oSet(k, v); } catch(err){} };
+        } catch(e){}
+        document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive: false });
+        document.addEventListener('gesturechange', function(e){ e.preventDefault(); }, { passive: false });
+
         var docEl = document.documentElement;
         window.__CM_STORE_RAW__ = null;
         window.__CM_HAS_CACHE__ = false;
@@ -112,7 +142,7 @@
                     var dc = document.getElementById('dynamicCustomCss');
                     if (dc) dc.textContent = s.customCss || '';
                     var _t = s.pageTitle || s.brand || 'Chitro Mart bd';
-                  document.title = /trusted shop/i.test(_t) ? _t : (_t + ' — Trusted Shop Bangladesh');
+                    document.title = /trusted shop/i.test(_t) ? _t : (_t + ' — Trusted Shop Bangladesh');
                     if (s.maintOn === '1') docEl.classList.add('cm-maint');
                     if (s.topOn === '0') docEl.classList.add('cm-no-top');
                     if (s.showSlider === '0') docEl.classList.add('cm-no-slider');
@@ -128,7 +158,6 @@
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
-    <!-- Maintenance Overlay -->
     <div id="maintOverlay">
         <div class="maint-icon-box"><i class="fa-solid fa-screwdriver-wrench"></i></div>
         <h2 style="font-size:26px;margin-bottom:10px" id="maintBrandTitle">Chitro Mart bd</h2>
@@ -136,10 +165,8 @@
         <a href="https://wa.me/8801767068529" target="_blank" id="maintWaBtn" class="help-wa-pill"><i class="fa-brands fa-whatsapp"></i> জরুরি সাহায্যের জন্য WhatsApp করুন</a>
     </div>
 
-    <!-- Custom Announcement Banner -->
     <div class="custom-notice-banner" id="customNoticeBanner"></div>
 
-    <!-- Top Bar -->
     <div class="top-bar" id="topBarBox">
         <div class="container top-bar-flex">
             <div class="top-left">
@@ -158,7 +185,6 @@
         </div>
     </div>
 
-    <!-- Main Header -->
     <header class="main-header">
         <div class="container header-flex">
             <a href="#" class="logo" onclick="resetFilter()">
@@ -193,7 +219,6 @@
         </div>
     </header>
 
-    <!-- Navbar (All Categories + Live Category Capsule Bar) -->
     <nav class="navbar">
         <div class="container nav-flex">
             <div class="nav-left" style="flex:1;min-width:0">
@@ -212,7 +237,6 @@
         </div>
     </nav>
 
-    <!-- Main Storefront Sections -->
     <main class="container">
         <section class="hero-slider-wrap" id="heroSliderSection"></section>
 
@@ -227,10 +251,7 @@
 
             <section class="section-block" id="products-section">
                 <div class="section-header">
-                    <div class="cm-feat-pill">
-                        <i class="fa-solid fa-fire" style="color:#facc15"></i>
-                        <h3 id="productSectionTitle">Featured Products</h3>
-                    </div>
+                    <div class="cm-feat-pill"><i class="fa-solid fa-fire" style="color:#facc15"></i><h3 id="productSectionTitle">Featured Products</h3></div>
                     <div class="header-tools">
                         <div class="cm-tab-pills" id="quickFilterTabs">
                             <button type="button" class="cm-qtab active" onclick="setQuickProductTab('trending',this)">Trending</button>
@@ -253,9 +274,9 @@
             </div>
 
             <section class="promo-grid" id="promo-section">
-                <div class="promo-card promo-dark"><img id="pr1Img" src="https://images.unsplash.com/photo-1605236453806-6ff36851218e?auto=format&fit=crop&w=400&q=80" alt="Up to 50% OFF on Selected Products - Chitro Mart bd" class="promo-img-left" loading="lazy" decoding="async"><div class="promo-text"><small>Up to</small><h4 id="pr1Title">50% OFF</h4><p id="pr1Sub">on Selected Products</p><a href="#products-section" class="promo-btn btn-white">Shop Now →</a></div></div>
-                <div class="promo-card promo-pink"><div class="promo-text"><h4 id="pr2Title">Trendy Fashion <br>For Every You</h4><a href="#products-section" class="promo-btn btn-pink">Shop Now →</a></div><img id="pr2Img" src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80" alt="Trendy Fashion Collection - Chitro Mart bd" class="promo-img-right" loading="lazy" decoding="async"></div>
-                <div class="promo-card promo-blue"><div class="promo-text"><h4 id="pr3Title">Premium Quality <br>Accessories</h4><a href="#products-section" class="promo-btn btn-white">Shop Now →</a></div><img id="pr3Img" src="https://images.unsplash.com/photo-1613040809024-b4ef7ba99bc3?auto=format&fit=crop&w=400&q=80" alt="Premium Quality Accessories - Chitro Mart bd" class="promo-img-right" loading="lazy" decoding="async"></div>
+                <div class="promo-card promo-dark"><img id="pr1Img" src="https://images.unsplash.com/photo-1605236453806-6ff36851218e?auto=format&fit=crop&w=400&q=80" alt="50% OFF - Chitro Mart bd" class="promo-img-left" loading="lazy"><div class="promo-text"><small>Up to</small><h4 id="pr1Title">50% OFF</h4><p id="pr1Sub">on Selected Products</p><a href="#products-section" class="promo-btn btn-white">Shop Now →</a></div></div>
+                <div class="promo-card promo-pink"><div class="promo-text"><h4 id="pr2Title">Trendy Fashion <br>For Every You</h4><a href="#products-section" class="promo-btn btn-pink">Shop Now →</a></div><img id="pr2Img" src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=400&q=80" alt="Trendy Fashion - Chitro Mart bd" class="promo-img-right" loading="lazy"></div>
+                <div class="promo-card promo-blue"><div class="promo-text"><h4 id="pr3Title">Premium Quality <br>Accessories</h4><a href="#products-section" class="promo-btn btn-white">Shop Now →</a></div><img id="pr3Img" src="https://images.unsplash.com/photo-1613040809024-b4ef7ba99bc3?auto=format&fit=crop&w=400&q=80" alt="Accessories - Chitro Mart bd" class="promo-img-right" loading="lazy"></div>
             </section>
 
             <section class="trust-strip-wrap" id="trustSection">
@@ -269,22 +290,15 @@
         </div>
     </main>
 
-    <!-- Get Extra Discount Floating Badge -->
-    <button type="button" class="cm-discount-float" onclick="openExtraDiscount()" title="Special Discount Offers">
-        <i class="fa-solid fa-gift"></i>
-        <span>Get Extra<br>Discount</span>
-    </button>
-
-    <!-- Floating Tools & Overlay -->
+    <button type="button" class="cm-discount-float" onclick="openExtraDiscount()" title="Special Discount Offers"><i class="fa-solid fa-gift"></i><span>Get Extra<br>Discount</span></button>
     <button class="float-chat" onclick="openCustomerChat()"><i class="fa-solid fa-comments"></i><span>Live Chat</span></button>
     <a href="https://wa.me/8801767068529" target="_blank" rel="noopener" id="floatWaBtn" class="float-wa" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
     <div class="overlay" id="overlay" onclick="closeAllOverlays()"></div>
 
-    <!-- Special Offer Popup Modal -->
     <div class="modal" id="offerPopupModal">
         <div class="modal-header"><h3><i class="fa-solid fa-gift"></i> Special Offer!</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
         <div class="modal-body" style="text-align:center">
-            <img id="offerPopImg" src="" alt="Special Offer Banner - Chitro Mart bd" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:none">
+            <img id="offerPopImg" src="" alt="Special Offer" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px;margin-bottom:12px;display:none">
             <h3 id="offerPopTitle" style="color:var(--navy);margin-bottom:6px"></h3>
             <p id="offerPopSub" style="font-size:13px;color:var(--muted);margin-bottom:12px"></p>
             <div id="offerPopCouponBox" style="display:none;background:#fef3c7;border:1.5px dashed #f59e0b;padding:8px;border-radius:8px;margin-bottom:12px;font-weight:700;color:#92400e">কুপন কোড: <span id="offerPopCode"></span></div>
@@ -292,7 +306,6 @@
         </div>
     </div>
 
-    <!-- Split Auth Modal -->
     <div class="modal auth-split-wide" id="authModal">
         <div class="cm-auth-split">
             <div class="cm-auth-left">
@@ -312,10 +325,7 @@
                         <div class="cm-sc-card">
                             <div class="cm-sc-float"><div class="cm-sc-float-ico"><i class="fa-solid fa-shield-check"></i></div><div><small>Verified Buyers</small><strong>4.9 ★ (1,240+ Reviews)</strong></div></div>
                             <div class="cm-sc-head"><div><small style="color:var(--muted);font-size:11px">Customer Feedback</small><h4 style="font-size:15px;font-weight:800">অরিজিনাল কোয়ালিটি</h4></div><span class="cm-sc-pill">Top Rated</span></div>
-                            <div class="cm-sc-inner">
-                                <div style="color:#f59e0b;font-size:12px;margin-bottom:4px">★★★★★ <span style="color:var(--navy);font-weight:700">তানভীর আহমেদ • ঢাকা</span></div>
-                                <p style="font-size:11.5px;color:#475569;line-height:1.5">“ছবির সাথে পণ্যের হুবহু মিল পেয়েছি! ডেলিভারি ও প্যাকেজিং সত্যিই দারুণ ছিল।”</p>
-                            </div>
+                            <div class="cm-sc-inner"><div style="color:#f59e0b;font-size:12px;margin-bottom:4px">★★★★★ <span style="color:var(--navy);font-weight:700">তানভীর আহমেদ • ঢাকা</span></div><p style="font-size:11.5px;color:#475569;line-height:1.5">“ছবির সাথে পণ্যের হুবহু মিল পেয়েছি! ডেলিভারি ও প্যাকেজিং সত্যিই দারুণ ছিল।”</p></div>
                             <div class="cm-sc-foot"><span>১০০% যাচাইকৃত রিভিউ</span><b>Chitro Mart bd</b></div>
                         </div>
                     </div>
@@ -323,10 +333,7 @@
                         <div class="cm-sc-card">
                             <div class="cm-sc-float"><div class="cm-sc-float-ico"><i class="fa-brands fa-whatsapp"></i></div><div><small>Instant Updates</small><strong>Live &amp; WhatsApp</strong></div></div>
                             <div class="cm-sc-head"><div><small style="color:var(--muted);font-size:11px">Order Tracking</small><h4 style="font-size:16px;font-weight:800">#CM-95410</h4></div><span class="cm-sc-pill">Out for Delivery</span></div>
-                            <div class="cm-sc-inner">
-                                <strong style="font-size:13px;display:block;color:var(--navy)">Smart Watch &amp; Fashion Combo</strong>
-                                <small style="color:var(--muted);font-size:11px">Steadfast Courier • কুরিয়ার হাবে পৌঁছেছে</small>
-                            </div>
+                            <div class="cm-sc-inner"><strong style="font-size:13px;display:block;color:var(--navy)">Smart Watch &amp; Fashion Combo</strong><small style="color:var(--muted);font-size:11px">Steadfast Courier • কুরিয়ার হাবে পৌঁছেছে</small></div>
                             <div class="cm-sc-foot"><span>রিয়েল-টাইম ডেলিভারি পোর্টাল</span><b>লাইভ স্ট্যাটাস</b></div>
                         </div>
                     </div>
@@ -334,10 +341,7 @@
                         <div class="cm-sc-card">
                             <div class="cm-sc-float"><div class="cm-sc-float-ico"><i class="fa-solid fa-truck-fast"></i></div><div><small>Nationwide COD</small><strong>All 64 Districts</strong></div></div>
                             <div class="cm-sc-head"><div><small style="color:var(--muted);font-size:11px">Fast Shipping</small><h4 style="font-size:15px;font-weight:800">সারাদেশে ক্যাশ অন ডেলিভারি</h4></div><span class="cm-sc-pill">24–72 Hours</span></div>
-                            <div class="cm-sc-inner">
-                                <strong style="font-size:12.5px;display:block;color:var(--navy)">ঢাকার ভেতরে ৳70 • সারাদেশে ৳130</strong>
-                                <small style="color:var(--muted);font-size:11px">পণ্য হাতে পেয়ে চেক করে পেমেন্ট করার সুবিধা</small>
-                            </div>
+                            <div class="cm-sc-inner"><strong style="font-size:12.5px;display:block;color:var(--navy)">ঢাকার ভেতরে ৳70 • সারাদেশে ৳130</strong><small style="color:var(--muted);font-size:11px">পণ্য হাতে পেয়ে চেক করে পেমেন্ট করার সুবিধা</small></div>
                             <div class="cm-sc-foot"><span>bKash • Nagad • COD</span><b>নিরাপদ শপিং</b></div>
                         </div>
                     </div>
@@ -354,52 +358,41 @@
             </div>
 
             <div class="cm-auth-right">
+                <div class="cm-mob-auth-wave">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <div style="width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:20px"><i class="fa-solid fa-bag-shopping"></i></div>
+                        <div><h4 style="font-size:17px;font-weight:800;margin:0">Chitro Mart bd</h4><p style="font-size:11px;opacity:.92;margin:0">Shop Smart, Live Better</p></div>
+                    </div>
+                </div>
                 <button type="button" class="cm-auth-close-x" onclick="closeAllOverlays()" aria-label="Close">&times;</button>
                 <div>
                     <div class="cm-auth-badge"><span></span> <b id="authBrandBadge">Chitro Mart bd Account</b></div>
                     <h3 class="cm-auth-title" id="authMainTitle">Sign in to your account</h3>
                     <p class="cm-auth-sub" id="authMainSub">Welcome back! Enter your details below to continue.</p>
                     <div class="cm-browse-card" id="cmBrowseBox">
-                        <div class="cm-browse-left">
-                            <div class="cm-browse-ico"><i class="fa-solid fa-bag-shopping"></i></div>
-                            <div><h5>আগে পণ্যগুলো দেখতে চান?</h5><p>লগইন ছাড়াই সব প্রোডাক্ট ভিজিট করুন, অর্ডারের সময় লগইন হবে</p></div>
-                        </div>
+                        <div class="cm-browse-left"><div class="cm-browse-ico"><i class="fa-solid fa-bag-shopping"></i></div><div><h5>আগে পণ্যগুলো দেখতে চান?</h5><p>লগইন ছাড়াই সব প্রোডাক্ট ভিজিট করুন, অর্ডারের সময় লগইন হবে</p></div></div>
                         <button type="button" class="cm-browse-go" onclick="browseStoreWithoutLogin()">স্টোরে যান →</button>
                     </div>
-
                     <div id="cmAuthFormsHost">
                         <div class="modal-tabs cm-auth-tabs-clean" id="authTabBar">
                             <button class="tab-btn active" id="tabBtnLogin" onclick="switchAuthTab('loginPane',this)">Login</button>
                             <button class="tab-btn" id="tabBtnSignup" onclick="switchAuthTab('signupPane',this)">Sign Up</button>
                             <button class="tab-btn" id="tabBtnForgot" onclick="switchAuthTab('forgotPane',this)">Reset Pass</button>
                         </div>
-
                         <div id="googleAuthTopBox">
                             <button type="button" class="google-auth-btn" id="btnGoogleAuth" onclick="startGoogleSignIn()">
-                                <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true">
-                                    <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
-                                    <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
-                                    <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
-                                    <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
-                                </svg>
+                                <svg width="19" height="19" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg>
                                 <span>Continue with Google</span>
                             </button>
                             <div class="auth-divider">অথবা মোবাইল / ইমেইল দিয়ে</div>
                         </div>
-
-                        <!-- Login Form -->
                         <form id="loginPane" class="tab-pane active" onsubmit="handleSignIn(event)">
                             <div class="err-box" id="loginErr"></div>
                             <div class="form-group"><label>Mobile Number বা Email Address *</label><div class="cm-icon-field"><i class="fa-solid fa-phone cm-field-ico"></i><input type="text" id="loginIdentifier" placeholder="017XXXXXXXX অথবা your@email.com" required></div></div>
                             <div class="form-group"><label>Password *</label><div class="cm-icon-field"><i class="fa-solid fa-lock cm-field-ico"></i><input type="password" id="loginPass" placeholder="পাসওয়ার্ড দিন" required></div></div>
-                            <div class="cm-remember-row">
-                                <label class="cm-remember-lbl"><input type="checkbox" id="rememberMeChk" checked> Remember me</label>
-                                <button type="button" class="link-btn" onclick="switchAuthTab('forgotPane',document.getElementById('tabBtnForgot'))">Forgot password?</button>
-                            </div>
+                            <div class="cm-remember-row"><label class="cm-remember-lbl"><input type="checkbox" id="rememberMeChk" checked> Remember me</label><button type="button" class="link-btn" onclick="switchAuthTab('forgotPane',document.getElementById('tabBtnForgot'))">Forgot password?</button></div>
                             <button type="submit" class="submit-primary-btn">Sign In <i class="fa-solid fa-arrow-right"></i></button>
                         </form>
-
-                        <!-- Signup Form (Email OTP + 7 SIM) -->
                         <form id="signupPane" class="tab-pane" onsubmit="handleSignUp(event)">
                             <div class="err-box" id="signupErr"></div>
                             <div class="form-group"><label>Full Name *</label><div class="cm-icon-field"><i class="fa-regular fa-user cm-field-ico"></i><input type="text" id="regName" placeholder="আপনার পূর্ণ নাম" required></div></div>
@@ -414,15 +407,10 @@
                             <div id="cmRegOtpBox" class="cm-otp-signup-box">
                                 <p id="cmRegOtpNotice" style="font-size:12px;color:#065f46;font-weight:700;margin-bottom:8px"></p>
                                 <div class="form-group" style="margin-bottom:4px"><label>Email-এ যাওয়া ৬-ডিজিটের OTP কোড লিখুন *</label><input type="text" id="regOtpInput" placeholder="যেমন: 482910" maxlength="6" inputmode="numeric" autocomplete="one-time-code"></div>
-                                <div class="cm-otp-actions-row">
-                                    <button type="button" class="link-btn" id="cmRegResendBtn" onclick="resendSignupEmailOtp()">আবার কোড পাঠান</button>
-                                    <button type="button" class="link-btn" style="color:#64748b" onclick="resetSignupOtpFlow()">নম্বর/ইমেইল পরিবর্তন করুন</button>
-                                </div>
+                                <div class="cm-otp-actions-row"><button type="button" class="link-btn" id="cmRegResendBtn" onclick="resendSignupEmailOtp()">আবার কোড পাঠান</button><button type="button" class="link-btn" style="color:#64748b" onclick="resetSignupOtpFlow()">নম্বর/ইমেইল পরিবর্তন করুন</button></div>
                             </div>
                             <button type="submit" id="regSubmitBtn" class="submit-primary-btn"><i class="fa-solid fa-envelope-circle-check"></i> Email-এ OTP পাঠিয়ে অ্যাকাউন্ট খুলুন</button>
                         </form>
-
-                        <!-- Forgot Password Form -->
                         <div id="forgotPane" class="tab-pane">
                             <div class="err-box" id="forgotErr"></div><div class="ok-box" id="forgotOk"></div>
                             <form id="forgotStep1" onsubmit="requestEmailOtp(event)">
@@ -437,13 +425,8 @@
                                 <div style="text-align:center;margin-top:8px"><button type="button" class="link-btn" onclick="resetForgotUI()">আবার কোড পাঠান</button></div>
                             </form>
                         </div>
-
-                        <!-- Google Signup Phone Pane -->
                         <form id="googlePhonePane" class="tab-pane" onsubmit="completeGoogleSignup(event)">
-                            <div class="g-profile-preview">
-                                <img id="gUserAvatar" src="" alt="Google Profile">
-                                <div><h4 id="gUserName" style="font-size:14px;color:var(--navy)">Google User</h4><p id="gUserEmail" style="font-size:12px;color:var(--muted)"></p></div>
-                            </div>
+                            <div class="g-profile-preview"><img id="gUserAvatar" src="" alt="Google Profile"><div><h4 id="gUserName" style="font-size:14px;color:var(--navy)">Google User</h4><p id="gUserEmail" style="font-size:12px;color:var(--muted)"></p></div></div>
                             <div class="err-box" id="gPhoneErr"></div>
                             <p style="font-size:12px;color:var(--muted);margin-bottom:10px">অর্ডার কনফার্মেশন ও কুরিয়ার ডেলিভারির জন্য আপনার <b>১১ ডিজিটের মোবাইল নম্বরটি</b> দিন:</p>
                             <div class="form-group"><label>Mobile Number (11 Digits) *</label><div class="cm-icon-field"><i class="fa-solid fa-phone cm-field-ico"></i><input type="tel" id="gUserPhoneInput" maxlength="11" placeholder="017XXXXXXXX" required></div></div>
@@ -451,34 +434,22 @@
                             <div style="text-align:center;margin-top:8px"><button type="button" class="link-btn" onclick="cancelGooglePhoneStep()">ফিরে যান</button></div>
                         </form>
                     </div>
-
                     <div class="cm-auth-switch-row" id="cmSwitchToSignupRow">Don't have an account? <button type="button" onclick="switchAuthTab('signupPane',document.getElementById('tabBtnSignup'))">Register now</button></div>
                     <div class="cm-auth-switch-row" id="cmSwitchToLoginRow" style="display:none">Already have an account? <button type="button" onclick="switchAuthTab('loginPane',document.getElementById('tabBtnLogin'))">Sign In</button></div>
-                    <button type="button" class="cm-back-store-btn" onclick="browseStoreWithoutLogin()"><i class="fa-solid fa-arrow-left"></i> স্টোরে ফিরে যান (Browse Store)</button>
+                    <button type="button" class="cm-back-store-btn" onclick="browseStoreWithoutLogin()"><i class="fa-solid fa-arrow-left"></i> Browse Store</button>
                 </div>
-                <div class="cm-auth-foot">
-                    <button type="button" onclick="openInfoModal('privacy')">Privacy Policy</button>
-                    <span>Copyright &copy; 2026 <b id="authFootBrand">Chitro Mart bd</b></span>
-                </div>
+                <div class="cm-auth-foot"><button type="button" onclick="openInfoModal('privacy')">Privacy Policy</button><span>Copyright &copy; 2026 <b id="authFootBrand">Chitro Mart bd</b></span></div>
             </div>
         </div>
     </div>
 
-    <!-- Pro Customer Profile Dashboard Modal -->
     <div class="modal cm-dash-modal cm-theme-dark" id="profileModal">
         <input type="file" id="cmPhotoFileInput" accept="image/*" style="display:none" onchange="handleProfilePhotoUpload(event)">
         <div class="cm-dash-wrap">
             <aside class="cm-dash-side">
                 <div class="cm-side-profile">
-                    <div class="cm-side-avatar-box">
-                        <div class="cm-side-avatar" id="cmSideAvatar">U</div>
-                        <button type="button" class="cm-cam-btn" title="প্রোফাইল ছবি পরিবর্তন করুন" onclick="document.getElementById('cmPhotoFileInput').click()"><i class="fa-solid fa-camera"></i></button>
-                    </div>
-                    <div>
-                        <div class="cm-side-name"><span id="cmSideName">Customer</span> <i class="fa-solid fa-circle-check" title="Verified Account"></i></div>
-                        <p class="cm-side-email" id="cmSideEmail">member@chitromartbd</p>
-                        <span class="cm-tier-pill" id="cmTierPill"><i class="fa-solid fa-crown" style="color:#fbbf24"></i> Verified Member</span>
-                    </div>
+                    <div class="cm-side-avatar-box"><div class="cm-side-avatar" id="cmSideAvatar">U</div><button type="button" class="cm-cam-btn" title="ছবি পরিবর্তন" onclick="document.getElementById('cmPhotoFileInput').click()"><i class="fa-solid fa-camera"></i></button></div>
+                    <div><div class="cm-side-name"><span id="cmSideName">Customer</span> <i class="fa-solid fa-circle-check"></i></div><p class="cm-side-email" id="cmSideEmail">member@chitromartbd</p><span class="cm-tier-pill" id="cmTierPill"><i class="fa-solid fa-crown" style="color:#fbbf24"></i> Verified Member</span></div>
                 </div>
                 <nav class="cm-side-nav">
                     <button type="button" class="cm-nav-item active" data-tab="cmTabOverview" onclick="switchDashTab('cmTabOverview',this)"><span class="cm-nav-left"><i class="fa-solid fa-user"></i> My Profile</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
@@ -490,51 +461,26 @@
                     <button type="button" class="cm-nav-item" data-tab="cmTabPassword" onclick="switchDashTab('cmTabPassword',this)"><span class="cm-nav-left"><i class="fa-solid fa-lock"></i> Change Password</span><i class="fa-solid fa-chevron-right cm-chev"></i></button>
                     <button type="button" class="cm-nav-item logout-btn" onclick="logoutCustomer()"><span class="cm-nav-left"><i class="fa-solid fa-right-from-bracket"></i> Logout</span></button>
                 </nav>
-                <div class="cm-help-card">
-                    <div class="cm-help-ico"><i class="fa-solid fa-headset"></i></div>
-                    <h5>Need Help?</h5>
-                    <p>Our support team is here!</p>
-                    <button type="button" class="cm-help-btn" onclick="openCustomerChat()">Contact Us <i class="fa-solid fa-arrow-right"></i></button>
-                </div>
+                <div class="cm-help-card"><div class="cm-help-ico"><i class="fa-solid fa-headset"></i></div><h5>Need Help?</h5><p>Our support team is here!</p><button type="button" class="cm-help-btn" onclick="openCustomerChat()">Contact Us <i class="fa-solid fa-arrow-right"></i></button></div>
             </aside>
 
             <section class="cm-dash-main">
                 <button type="button" id="cmThemeToggleBtn" class="cm-theme-toggle-btn" onclick="toggleDashTheme()"><i class="fa-solid fa-sun"></i> <span>Royal Glass</span></button>
                 <button type="button" class="cm-dash-close-btn" onclick="closeAllOverlays()" aria-label="Close">&times;</button>
 
-                <!-- Overview Tab -->
                 <div id="cmTabOverview" class="cm-dash-pane active">
-                    <div class="cm-welcome-banner">
-                        <div class="cm-wb-text">
-                            <div class="cm-wb-sub">Welcome Back! 👋</div>
-                            <div class="cm-wb-name" id="cmWbName">Customer</div>
-                            <div class="cm-wb-desc">Shop more, save more with <span id="cmWbBrand">Chitro Mart bd</span></div>
-                            <button type="button" class="cm-wb-btn" onclick="closeAllOverlays();document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Continue Shopping <i class="fa-solid fa-arrow-right"></i></button>
-                        </div>
-                        <div class="cm-wb-bag" aria-hidden="true">
-                            <svg width="108" height="104" viewBox="0 0 128 128">
-                                <path d="M40 42v-8a24 24 0 0 1 48 0v8h15a6 6 0 0 1 6 6.8l-8 56A11 11 0 0 1 90 114H38a11 11 0 0 1-11-9.2l-8-56A6 6 0 0 1 25 42h15zm10 0h28v-8a14 14 0 0 0-28 0v8z" fill="#ffffff"/>
-                                <text x="64" y="79" text-anchor="middle" font-family="Poppins,Arial,sans-serif" font-weight="800" font-size="14" fill="#0b3d9c">CHITRO</text>
-                                <text x="64" y="95" text-anchor="middle" font-family="Poppins,Arial,sans-serif" font-weight="800" font-size="11.5" fill="#f97316">MART BD</text>
-                            </svg>
-                        </div>
-                    </div>
-
+                    <div class="cm-welcome-banner"><div class="cm-wb-text"><div class="cm-wb-sub">Welcome Back! 👋</div><div class="cm-wb-name" id="cmWbName">Customer</div><div class="cm-wb-desc">Shop more, save more with <span id="cmWbBrand">Chitro Mart bd</span></div><button type="button" class="cm-wb-btn" onclick="closeAllOverlays();document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Continue Shopping <i class="fa-solid fa-arrow-right"></i></button></div><div class="cm-wb-bag" aria-hidden="true"></div></div>
                     <div class="cm-stats-row">
                         <div class="cm-stat-card" onclick="switchDashTab('cmTabOrders')"><div class="cm-stat-ico ico-blue"><i class="fa-solid fa-cart-shopping"></i></div><div class="cm-stat-info"><small>Total Orders</small><strong id="cmStatOrders">0</strong></div></div>
                         <div class="cm-stat-card" onclick="switchDashTab('cmTabWishlist')"><div class="cm-stat-ico ico-pink"><i class="fa-solid fa-heart"></i></div><div class="cm-stat-info"><small>Wishlist Items</small><strong id="cmStatWish">0</strong></div></div>
                         <div class="cm-stat-card" onclick="switchDashTab('cmTabOrders')"><div class="cm-stat-ico ico-orange"><i class="fa-solid fa-wallet"></i></div><div class="cm-stat-info"><small>Total Spent</small><strong id="cmStatSpent">৳ 0</strong></div></div>
                         <div class="cm-stat-card" onclick="switchDashTab('cmTabEdit')"><div class="cm-stat-ico ico-purple"><i class="fa-solid fa-star"></i></div><div class="cm-stat-info"><small>Member Since</small><strong id="cmStatSince" style="font-size:15px">—</strong></div></div>
                     </div>
-
                     <div class="cm-mid-grid">
                         <div class="cm-white-card">
                             <div class="cm-card-head"><h4>My Profile Details</h4><button type="button" class="cm-pill-link" onclick="switchDashTab('cmTabEdit')"><i class="fa-solid fa-pen"></i> Edit Profile</button></div>
                             <div class="cm-prof-detail-body">
-                                <div class="cm-det-photo-box">
-                                    <div id="cmDetAvatar" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">U</div>
-                                    <button type="button" class="cm-cam-btn" title="ছবি পরিবর্তন করুন" onclick="document.getElementById('cmPhotoFileInput').click()"><i class="fa-solid fa-camera"></i></button>
-                                </div>
+                                <div class="cm-det-photo-box"><div id="cmDetAvatar" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">U</div><button type="button" class="cm-cam-btn" onclick="document.getElementById('cmPhotoFileInput').click()"><i class="fa-solid fa-camera"></i></button></div>
                                 <div class="cm-det-rows">
                                     <div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-user"></i> Name :</span><span class="cm-det-val" id="cmDetName">—</span></div>
                                     <div class="cm-det-row"><span class="cm-det-lbl"><i class="fa-solid fa-envelope"></i> Email :</span><span class="cm-det-val" id="cmDetEmail">—</span></div>
@@ -546,13 +492,11 @@
                                 </div>
                             </div>
                         </div>
-
                         <div class="cm-white-card">
                             <div class="cm-card-head"><h4>Recent Orders</h4><button type="button" class="cm-pill-link" onclick="switchDashTab('cmTabOrders')">View All <i class="fa-solid fa-arrow-right"></i></button></div>
                             <div id="cmRecentOrdersBox"><p style="text-align:center;color:#64748b;font-size:12.5px;padding:24px 0">লোড হচ্ছে...</p></div>
                         </div>
                     </div>
-
                     <div class="cm-bot-grid">
                         <div class="cm-white-card">
                             <div class="cm-card-head" style="margin-bottom:10px"><h4>Quick Actions</h4></div>
@@ -563,19 +507,10 @@
                                 <div class="cm-qa-tile" onclick="switchDashTab('cmTabPassword')"><div class="cm-qa-ico ico-purple"><i class="fa-solid fa-gear"></i></div><span>Password</span></div>
                             </div>
                         </div>
-
-                        <div class="cm-thanks-card">
-                            <div class="cm-gift-box"><i class="fa-solid fa-gift"></i></div>
-                            <div class="cm-thanks-text">
-                                <h4>Special Thanks!</h4>
-                                <p>For being with <span id="cmThanksBrand">Chitro Mart bd</span></p>
-                                <button type="button" class="cm-thanks-btn" onclick="closeAllOverlays();document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Shop More <i class="fa-solid fa-arrow-right"></i></button>
-                            </div>
-                        </div>
+                        <div class="cm-thanks-card"><div class="cm-gift-box"><i class="fa-solid fa-gift"></i></div><div class="cm-thanks-text"><h4>Special Thanks!</h4><p>For being with <span id="cmThanksBrand">Chitro Mart bd</span></p><button type="button" class="cm-thanks-btn" onclick="closeAllOverlays();document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Shop More <i class="fa-solid fa-arrow-right"></i></button></div></div>
                     </div>
                 </div>
 
-                <!-- Orders Tab -->
                 <div id="cmTabOrders" class="cm-dash-pane">
                     <div class="cm-tab-panel">
                         <div class="cm-tab-title-bar"><h3><i class="fa-solid fa-bag-shopping" style="color:#1d4ed8"></i> আমার সকল অর্ডার</h3><button type="button" class="cm-pill-link" onclick="loadCustomerOrders(false)"><i class="fa-solid fa-rotate"></i> Refresh</button></div>
@@ -591,36 +526,22 @@
                     </div>
                 </div>
 
-                <!-- Wishlist Tab -->
                 <div id="cmTabWishlist" class="cm-dash-pane">
-                    <div class="cm-tab-panel">
-                        <div class="cm-tab-title-bar"><h3><i class="fa-solid fa-heart" style="color:#e11d48"></i> আমার Wishlist (<span id="cmWishTabCnt">0</span>)</h3><button type="button" class="cm-pill-link" onclick="closeAllOverlays();document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">আরও পণ্য দেখুন</button></div>
-                        <div id="cmDashWishlistBox"></div>
-                    </div>
+                    <div class="cm-tab-panel"><div class="cm-tab-title-bar"><h3><i class="fa-solid fa-heart" style="color:#e11d48"></i> আমার Wishlist (<span id="cmWishTabCnt">0</span>)</h3><button type="button" class="cm-pill-link" onclick="closeAllOverlays();document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">আরও পণ্য দেখুন</button></div><div id="cmDashWishlistBox"></div></div>
                 </div>
 
-                <!-- Addresses Tab -->
                 <div id="cmTabAddress" class="cm-dash-pane">
                     <div class="cm-tab-panel">
                         <div class="cm-tab-title-bar"><h3><i class="fa-solid fa-location-dot" style="color:#1d4ed8"></i> ডেলিভারি লোকেশন (৬৪ জেলা)</h3></div>
                         <form onsubmit="saveUserAddress(event)">
-                            <div class="form-row">
-                                <div class="form-group"><label>জেলা (৬৪ জেলা) *</label><select id="addrDist" onchange="onProfileDistChange()" required><option value="">-- জেলা সিলেক্ট করুন --</option></select></div>
-                                <div class="form-group"><label>থানা / উপজেলা *</label><select id="addrThana" required><option value="">-- আগে জেলা দিন --</option></select></div>
-                            </div>
-                            <div class="form-row">
-                                <div class="form-group"><label>বিভাগ</label><select id="addrDiv" required><option value="Dhaka">Dhaka</option><option value="Chattogram">Chattogram</option><option value="Rajshahi">Rajshahi</option><option value="Khulna">Khulna</option><option value="Sylhet">Sylhet</option><option value="Barishal">Barishal</option><option value="Rangpur">Rangpur</option><option value="Mymensingh">Mymensingh</option></select></div>
-                                <div class="form-group"><label>ডেলিভারি এরিয়া (অটো-সেট)</label><select id="addrType" onchange="syncProfileAddrType()"><option value="dhaka">ঢাকার ভেতরে</option><option value="outside">ঢাকার বাইরে</option></select></div>
-                            </div>
+                            <div class="form-row"><div class="form-group"><label>জেলা (৬৪ জেলা) *</label><select id="addrDist" onchange="onProfileDistChange()" required><option value="">-- জেলা সিলেক্ট করুন --</option></select></div><div class="form-group"><label>থানা / উপজেলা *</label><select id="addrThana" required><option value="">-- আগে জেলা দিন --</option></select></div></div>
+                            <div class="form-row"><div class="form-group"><label>বিভাগ</label><select id="addrDiv" required><option value="Dhaka">Dhaka</option><option value="Chattogram">Chattogram</option><option value="Rajshahi">Rajshahi</option><option value="Khulna">Khulna</option><option value="Sylhet">Sylhet</option><option value="Barishal">Barishal</option><option value="Rangpur">Rangpur</option><option value="Mymensingh">Mymensingh</option></select></div><div class="form-group"><label>ডেলিভারি এরিয়া</label><select id="addrType" onchange="syncProfileAddrType()"><option value="dhaka">ঢাকার ভেতরে</option><option value="outside">ঢাকার বাইরে</option></select></div></div>
                             <div class="form-group"><label>এলাকা / বাজার / মহল্লা *</label><input type="text" id="addrArea" placeholder="যেমন: মিরপুর-১০ / আগ্রাবাদ" required></div>
                             <div class="form-group"><label>বিস্তারিত বাসা / রোড নম্বর *</label><textarea id="addrFull" rows="2" placeholder="বাড়ি নং, রোড নং, ফ্ল্যাট..." required></textarea></div>
                             <div id="cmAdOtpGate" class="cm-otp-gate-box" style="margin-bottom:12px">
                                 <div class="err-box" id="cmAdErr"></div><div class="ok-box" id="cmAdOk"></div>
                                 <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:6px"><i class="fa-solid fa-shield-halved" style="color:#fb923c"></i> ঠিকানা পরিবর্তনের জন্য Gmail OTP ভেরিফাই করুন *</label>
-                                <div class="cm-otp-row">
-                                    <input type="email" id="cmAdVerifyEmail" placeholder="আপনার অ্যাকাউন্টের Gmail লিখুন" autocomplete="off">
-                                    <button type="button" class="cm-otp-send-btn" id="cmAdSendBtn" onclick="sendUniversalProfileOtp('cmAdVerifyEmail','address_update','cmAdOtpWrap','cmAdErr','cmAdOk','cmAdSendBtn')"><i class="fa-solid fa-paper-plane"></i> Send OTP</button>
-                                </div>
+                                <div class="cm-otp-row"><input type="email" id="cmAdVerifyEmail" placeholder="আপনার অ্যাকাউন্টের Gmail লিখুন" autocomplete="off"><button type="button" class="cm-otp-send-btn" id="cmAdSendBtn" onclick="sendUniversalProfileOtp('cmAdVerifyEmail','address_update','cmAdOtpWrap','cmAdErr','cmAdOk','cmAdSendBtn')"><i class="fa-solid fa-paper-plane"></i> Send OTP</button></div>
                                 <div id="cmAdOtpWrap" style="display:none;margin-top:9px"><input type="text" id="cmAdOtpInput" placeholder="Gmail-এ পাওয়া ৬-ডিজিটের OTP লিখুন *" maxlength="6" autocomplete="off"></div>
                             </div>
                             <button type="submit" class="cm-blue-submit"><i class="fa-solid fa-floppy-disk"></i> Verify OTP &amp; Save Location</button>
@@ -628,88 +549,46 @@
                     </div>
                 </div>
 
-                <!-- Order Tracking Tab -->
                 <div id="cmTabTracking" class="cm-dash-pane">
                     <div class="cm-tab-panel">
                         <div class="cm-tab-title-bar"><h3><i class="fa-solid fa-truck-fast" style="color:#1d4ed8"></i> লাইভ অর্ডার ট্র্যাকিং</h3></div>
-                        <div style="display:flex;gap:8px;margin-bottom:12px">
-                            <input type="text" id="cmDashTrackInp" placeholder="Order ID লিখুন (যেমন: CM-123456)" style="flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;text-transform:uppercase">
-                            <button type="button" onclick="searchDashOrderTracking()" style="background:#1d4ed8;color:#fff;border:none;padding:0 20px;border-radius:10px;font-weight:700;cursor:pointer">Track</button>
-                        </div>
+                        <div style="display:flex;gap:8px;margin-bottom:12px"><input type="text" id="cmDashTrackInp" placeholder="Order ID লিখুন (যেমন: CM-123456)" style="flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;text-transform:uppercase"><button type="button" onclick="searchDashOrderTracking()" style="background:#1d4ed8;color:#fff;border:none;padding:0 20px;border-radius:10px;font-weight:700;cursor:pointer">Track</button></div>
                         <div id="cmDashTrackQuick" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
                         <div id="cmDashTrackResult"><p style="text-align:center;color:#64748b;padding:24px;font-size:13px">উপরে Order ID লিখুন অথবা আপনার কোনো অর্ডার সিলেক্ট করুন।</p></div>
                     </div>
                 </div>
 
-                <!-- Edit Profile Tab -->
                 <div id="cmTabEdit" class="cm-dash-pane">
                     <div class="cm-edit-banner">
-                        <div>
-                            <h3 style="font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px"><i class="fa-solid fa-user-shield" style="color:#fbbf24"></i> Edit Profile &amp; Account Security</h3>
-                            <p style="font-size:12px;color:#cbd5e1;margin-top:2px">সুরক্ষার জন্য যেকোনো তথ্য পরিবর্তনে আপনার Gmail-এ OTP কোড পাঠানো হবে</p>
-                        </div>
-                        <div class="cm-comp-wrap">
-                            <div class="cm-comp-head"><span>Profile Completion</span><span id="cmCompPct">0%</span></div>
-                            <div class="cm-comp-bar"><div class="cm-comp-fill" id="cmCompFill" style="width:0%"></div></div>
-                            <small id="cmCompHint" style="display:block;font-size:10.5px;color:#fde68a;margin-top:4px"></small>
-                        </div>
+                        <div><h3 style="font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px"><i class="fa-solid fa-user-shield" style="color:#fbbf24"></i> Edit Profile &amp; Account Security</h3><p style="font-size:12px;color:#cbd5e1;margin-top:2px">তথ্য পরিবর্তনে আপনার Gmail-এ OTP কোড পাঠানো হবে</p></div>
+                        <div class="cm-comp-wrap"><div class="cm-comp-head"><span>Profile Completion</span><span id="cmCompPct">0%</span></div><div class="cm-comp-bar"><div class="cm-comp-fill" id="cmCompFill" style="width:0%"></div></div><small id="cmCompHint" style="display:block;font-size:10.5px;color:#fde68a;margin-top:4px"></small></div>
                     </div>
-
                     <div class="cm-edit-grid">
                         <div>
                             <div class="cm-sub-card">
                                 <div class="cm-sub-card-head"><h4><i class="fa-solid fa-camera-retro" style="color:#38bdf8"></i> প্রোফাইল ছবি</h4><span class="cm-sec-badge">Instant Sync</span></div>
-                                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-                                    <div class="cm-side-avatar" id="cmEditAvatar" style="width:66px;height:66px;font-size:24px;border-width:2px">U</div>
-                                    <div style="flex:1;min-width:170px">
-                                        <p style="font-size:12px;opacity:0.85;margin-bottom:8px">পরিষ্কার ও সুন্দর একটি প্রোফাইল ছবি আপলোড করুন</p>
-                                        <div style="display:flex;gap:8px;flex-wrap:wrap">
-                                            <button type="button" class="cm-pill-link" onclick="document.getElementById('cmPhotoFileInput').click()"><i class="fa-solid fa-upload"></i> ছবি আপলোড</button>
-                                            <button type="button" class="cm-btn-cancel" id="cmRemovePhotoBtn" onclick="removeProfilePhoto()" style="display:none"><i class="fa-solid fa-trash-can"></i> Remove</button>
-                                        </div>
-                                    </div>
-                                </div>
+                                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="cm-side-avatar" id="cmEditAvatar" style="width:66px;height:66px;font-size:24px;border-width:2px">U</div><div style="flex:1;min-width:170px"><p style="font-size:12px;opacity:0.85;margin-bottom:8px">পরিষ্কার ও সুন্দর প্রোফাইল ছবি আপলোড করুন</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="cm-pill-link" onclick="document.getElementById('cmPhotoFileInput').click()"><i class="fa-solid fa-upload"></i> ছবি আপলোড</button><button type="button" class="cm-btn-cancel" id="cmRemovePhotoBtn" onclick="removeProfilePhoto()" style="display:none"><i class="fa-solid fa-trash-can"></i> Remove</button></div></div></div>
                             </div>
-
                             <div class="cm-sub-card">
-                                <div class="cm-sub-card-head"><h4><i class="fa-solid fa-id-card" style="color:#fb923c"></i> ব্যক্তিগত তথ্য (Personal Info)</h4><span class="cm-sec-badge"><i class="fa-solid fa-lock"></i> OTP Protected</span></div>
+                                <div class="cm-sub-card-head"><h4><i class="fa-solid fa-id-card" style="color:#fb923c"></i> ব্যক্তিগত তথ্য</h4><span class="cm-sec-badge"><i class="fa-solid fa-lock"></i> OTP Protected</span></div>
                                 <div class="err-box" id="cmEdErr"></div><div class="ok-box" id="cmEdOk"></div>
                                 <form onsubmit="submitPersonalInfoWithOtp(event)" autocomplete="off">
-                                    <div class="form-row"><div class="form-group"><label>আপনার পূর্ণ নাম *</label><input type="text" id="editProfName" required></div><div class="form-group"><label>বিকল্প ফোন নম্বর (ঐচ্ছিক)</label><input type="tel" id="cmEditAltPhone" placeholder="018XXXXXXXX"></div></div>
-                                    <div class="form-group">
-                                        <label>Gender (লিঙ্গ) *</label>
-                                        <div class="cm-pill-group" id="cmGenderPills">
-                                            <button type="button" class="cm-opt-pill" data-val="Male" onclick="selectCmGender('Male',this)"><i class="fa-solid fa-mars"></i> Male</button>
-                                            <button type="button" class="cm-opt-pill" data-val="Female" onclick="selectCmGender('Female',this)"><i class="fa-solid fa-venus"></i> Female</button>
-                                            <button type="button" class="cm-opt-pill" data-val="Other" onclick="selectCmGender('Other',this)"><i class="fa-solid fa-genderless"></i> Other</button>
-                                        </div>
-                                    </div>
-                                    <div class="form-row">
-                                        <div class="form-group"><label>Date of Birth (জন্ম তারিখ) <small id="cmAgePreview" style="color:#fbbf24"></small></label><input type="date" id="cmEditDob" onchange="updateAgePreview()"></div>
-                                        <div class="form-group">
-                                            <label>পছন্দের সাইজ (Preferred Size)</label>
-                                            <select id="cmEditPrefSize">
-                                                <option value="">সিলেক্ট করুন</option><option value="S">S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option><option value="XXL">XXL</option><option value="Free Size">Free Size</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="form-group"><label>ডিফল্ট ডেলিভারি নোট (ঐচ্ছিক)</label><input type="text" id="cmEditDelNote" placeholder="যেমন: বাসায় না থাকলে কল দেবেন / অফিস টাইমে ডেলিভারি"></div>
+                                    <div class="form-row"><div class="form-group"><label>আপনার পূর্ণ নাম *</label><input type="text" id="editProfName" required></div><div class="form-group"><label>বিকল্প ফোন নম্বর</label><input type="tel" id="cmEditAltPhone" placeholder="018XXXXXXXX"></div></div>
+                                    <div class="form-group"><label>Gender (লিঙ্গ) *</label><div class="cm-pill-group" id="cmGenderPills"><button type="button" class="cm-opt-pill" data-val="Male" onclick="selectCmGender('Male',this)"><i class="fa-solid fa-mars"></i> Male</button><button type="button" class="cm-opt-pill" data-val="Female" onclick="selectCmGender('Female',this)"><i class="fa-solid fa-venus"></i> Female</button><button type="button" class="cm-opt-pill" data-val="Other" onclick="selectCmGender('Other',this)"><i class="fa-solid fa-genderless"></i> Other</button></div></div>
+                                    <div class="form-row"><div class="form-group"><label>Date of Birth <small id="cmAgePreview" style="color:#fbbf24"></small></label><input type="date" id="cmEditDob" onchange="updateAgePreview()"></div><div class="form-group"><label>পছন্দের সাইজ</label><select id="cmEditPrefSize"><option value="">সিলেক্ট করুন</option><option value="S">S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option><option value="XXL">XXL</option><option value="Free Size">Free Size</option></select></div></div>
+                                    <div class="form-group"><label>ডিফল্ট ডেলিভারি নোট</label><input type="text" id="cmEditDelNote" placeholder="যেমন: বাসায় না থাকলে কল দেবেন"></div>
                                     <div class="cm-otp-gate-box">
-                                        <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:6px"><i class="fa-solid fa-shield-halved" style="color:#fb923c"></i> সেভ করতে আপনার অ্যাকাউন্টের Gmail লিখে OTP ভেরিফাই করুন *</label>
-                                        <div class="cm-otp-row">
-                                            <input type="email" id="cmEdVerifyEmail" placeholder="আপনার বর্তমান Gmail লিখুন" autocomplete="off">
-                                            <button type="button" class="cm-otp-send-btn" id="cmEdSendBtn" onclick="sendUniversalProfileOtp('cmEdVerifyEmail','profile_info','cmEdOtpWrap','cmEdErr','cmEdOk','cmEdSendBtn')"><i class="fa-solid fa-paper-plane"></i> Send OTP</button>
-                                        </div>
-                                        <div id="cmEdOtpWrap" style="display:none;margin-top:9px"><input type="text" id="cmEdOtpInput" placeholder="Gmail-এ পাওয়া ৬-ডিজিটের OTP কোড লিখুন *" maxlength="6" autocomplete="off"></div>
+                                        <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:6px"><i class="fa-solid fa-shield-halved" style="color:#fb923c"></i> সেভ করতে Gmail লিখে OTP ভেরিফাই করুন *</label>
+                                        <div class="cm-otp-row"><input type="email" id="cmEdVerifyEmail" placeholder="আপনার বর্তমান Gmail লিখুন" autocomplete="off"><button type="button" class="cm-otp-send-btn" id="cmEdSendBtn" onclick="sendUniversalProfileOtp('cmEdVerifyEmail','profile_info','cmEdOtpWrap','cmEdErr','cmEdOk','cmEdSendBtn')"><i class="fa-solid fa-paper-plane"></i> Send OTP</button></div>
+                                        <div id="cmEdOtpWrap" style="display:none;margin-top:9px"><input type="text" id="cmEdOtpInput" placeholder="Gmail-এ পাওয়া ৬-ডিজিটের OTP লিখুন *" maxlength="6" autocomplete="off"></div>
                                     </div>
                                     <button type="submit" class="cm-blue-submit" id="cmEdSaveBtn" style="margin-top:11px"><i class="fa-solid fa-check-circle"></i> Verify OTP &amp; Save Profile</button>
                                 </form>
                             </div>
                         </div>
-
                         <div>
                             <div class="cm-sub-card">
-                                <div class="cm-sub-card-head"><h4><i class="fa-solid fa-envelope-circle-check" style="color:#38bdf8"></i> Gmail / Email পরিবর্তন</h4><span class="cm-sec-badge"><i class="fa-solid fa-lock"></i> OTP Protected</span></div>
+                                <div class="cm-sub-card-head"><h4><i class="fa-solid fa-envelope-circle-check" style="color:#38bdf8"></i> Gmail পরিবর্তন</h4><span class="cm-sec-badge"><i class="fa-solid fa-lock"></i> OTP Protected</span></div>
                                 <div class="err-box" id="cmEmErr"></div><div class="ok-box" id="cmEmOk"></div>
                                 <form onsubmit="submitEmailChangeWithOtp(event)" autocomplete="off">
                                     <div class="form-group" id="cmEmOldWrap"><label>বর্তমান Gmail লিখুন *</label><input type="email" id="cmEmOld" placeholder="বর্তমান Gmail লিখুন" autocomplete="off"></div>
@@ -718,55 +597,41 @@
                                     <button type="submit" class="cm-orange-submit" id="cmEmSaveBtn"><i class="fa-solid fa-envelope"></i> Verify OTP &amp; Update Gmail</button>
                                 </form>
                             </div>
-
                             <div class="cm-sub-card">
                                 <div class="cm-sub-card-head"><h4><i class="fa-solid fa-mobile-screen-button" style="color:#34d399"></i> মোবাইল নম্বর পরিবর্তন</h4><span class="cm-sec-badge"><i class="fa-solid fa-lock"></i> OTP Protected</span></div>
-                                <p style="font-size:11px;opacity:0.8;margin-bottom:9px">বর্তমান নম্বর: <b id="cmCurPhoneBadge">—</b> (নম্বর পরিবর্তন করলে পুরোনো সব অর্ডারও নতুন নম্বরে ট্রান্সফার হবে)</p>
+                                <p style="font-size:11px;opacity:0.8;margin-bottom:9px">বর্তমান নম্বর: <b id="cmCurPhoneBadge">—</b></p>
                                 <div class="err-box" id="cmPhErr"></div><div class="ok-box" id="cmPhOk"></div>
                                 <form onsubmit="submitPhoneChangeWithOtp(event)" autocomplete="off">
                                     <div class="form-group"><label>আপনার অ্যাকাউন্টের Gmail লিখুন *</label><input type="email" id="cmPhEmail" placeholder="example@gmail.com" autocomplete="off" required></div>
                                     <div class="form-group"><label>নতুন ১১ ডিজিটের মোবাইল নম্বর *</label><div class="cm-otp-row"><input type="tel" id="cmPhNew" placeholder="017XXXXXXXX" autocomplete="off" required><button type="button" class="cm-otp-send-btn" id="cmPhSendBtn" onclick="triggerPhoneChangeOtp()"><i class="fa-solid fa-paper-plane"></i> Send OTP</button></div></div>
-                                    <div id="cmPhOtpWrap" style="display:none;margin-bottom:10px"><div class="form-group" style="margin:0"><label>Gmail-এ পাওয়া ৬-ডিজিটের OTP *</label><input type="text" id="cmPhOtpInput" placeholder="OTP কোড দিন" maxlength="6" autocomplete="off"></div></div>
+                                    <div id="cmPhOtpWrap" style="display:none;margin-bottom:10px"><div class="form-group" style="margin:0"><label>৬-ডিজিটের OTP *</label><input type="text" id="cmPhOtpInput" placeholder="OTP কোড দিন" maxlength="6" autocomplete="off"></div></div>
                                     <button type="submit" class="cm-blue-submit" id="cmPhSaveBtn"><i class="fa-solid fa-rotate"></i> Verify OTP &amp; Change Number</button>
                                 </form>
                             </div>
-
                             <div class="cm-sub-card">
-                                <div class="cm-sub-card-head"><h4><i class="fa-solid fa-sliders" style="color:#a78bfa"></i> শপিং প্রিফারেন্স ও সিকিউরিটি</h4></div>
-                                <div class="form-group"><label>ডিফল্ট পেমেন্ট মেথড</label><select id="cmPrefPaySelect" onchange="saveInstantPreferences()"><option value="COD">Cash On Delivery (COD)</option><option value="bKash">bKash (বিকাশ)</option><option value="Nagad">Nagad (নগদ)</option></select></div>
+                                <div class="cm-sub-card-head"><h4><i class="fa-solid fa-sliders" style="color:#a78bfa"></i> শপিং প্রিফারেন্স</h4></div>
+                                <div class="form-group"><label>ডিফল্ট পেমেন্ট মেথড</label><select id="cmPrefPaySelect" onchange="saveInstantPreferences()"><option value="COD">Cash On Delivery (COD)</option><option value="bKash">bKash</option><option value="Nagad">Nagad</option></select></div>
                                 <div class="cm-pref-row"><span>অর্ডার স্ট্যাটাস আপডেট অ্যালার্ট</span><label class="cm-switch"><input type="checkbox" id="cmPrefNotifOrd" checked onchange="saveInstantPreferences()"><span class="cm-slider"></span></label></div>
-                                <div class="cm-pref-row"><span>স্পেশাল অফার ও ফ্ল্যাশ সেল অ্যালার্ট</span><label class="cm-switch"><input type="checkbox" id="cmPrefNotifOff" checked onchange="saveInstantPreferences()"><span class="cm-slider"></span></label></div>
-                                <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2);font-size:11.5px;display:flex;flex-direction:column;gap:4px;opacity:0.9">
-                                    <div><i class="fa-solid fa-key" style="color:#38bdf8;width:16px"></i> Login Method: <b id="cmSecProvider">Mobile &amp; Password</b></div>
-                                    <div><i class="fa-solid fa-clock-rotate-left" style="color:#fbbf24;width:16px"></i> Last Updated: <b id="cmSecUpdated">—</b></div>
-                                </div>
+                                <div class="cm-pref-row"><span>স্পেশাল অফার অ্যালার্ট</span><label class="cm-switch"><input type="checkbox" id="cmPrefNotifOff" checked onchange="saveInstantPreferences()"><span class="cm-slider"></span></label></div>
+                                <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2);font-size:11.5px"><div>Login: <b id="cmSecProvider">Mobile &amp; Password</b></div><div>Last Updated: <b id="cmSecUpdated">—</b></div></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Password Tab -->
                 <div id="cmTabPassword" class="cm-dash-pane">
                     <div class="cm-tab-panel">
-                        <div class="cm-tab-title-bar"><h3><i class="fa-solid fa-shield-halved" style="color:#ea580c"></i> Change Password (Gmail OTP ভেরিফিকেশন)</h3></div>
-                        <p style="font-size:12.5px;color:#475569;margin-bottom:12px;background:#fff7ed;border:1px solid #fed7aa;padding:10px 12px;border-radius:10px">
-                            <i class="fa-solid fa-circle-info" style="color:#ea580c"></i> নিরাপত্তার জন্য আপনার অ্যাকাউন্টে যুক্ত <b>Gmail</b> লিখে <b>Send OTP</b>-তে ক্লিক করুন। ইমেইলে পাওয়া ৬-ডিজিটের কোড দিয়ে নতুন পাসওয়ার্ড সেট করতে পারবেন।
-                        </p>
+                        <div class="cm-tab-title-bar"><h3><i class="fa-solid fa-shield-halved" style="color:#ea580c"></i> Change Password (Gmail OTP)</h3></div>
                         <div class="err-box" id="cmCpErr"></div><div class="ok-box" id="cmCpOk"></div>
-
                         <form id="cmCpStep1" onsubmit="requestProfilePassOtp(event)" autocomplete="off">
                             <div class="form-group"><label>আপনার অ্যাকাউন্টের Gmail Address লিখুন *</label><input type="email" id="cmCpEmail" placeholder="example@gmail.com" autocomplete="off" required></div>
                             <button type="submit" class="cm-orange-submit" id="cmCpSendBtn"><i class="fa-solid fa-paper-plane"></i> Send OTP</button>
                         </form>
-
                         <form id="cmCpStep2" style="display:none;margin-top:12px" onsubmit="verifyProfileOtpChangePass(event)" autocomplete="off">
                             <div class="form-group"><label>Gmail-এ পাওয়া ৬-ডিজিটের OTP কোড *</label><input type="text" id="cmCpOtp" placeholder="৬-ডিজিটের কোড দিন" maxlength="6" autocomplete="off" required></div>
-                            <div class="form-row">
-                                <div class="form-group"><label>নতুন পাসওয়ার্ড (৪+ অক্ষর) *</label><input type="password" id="cmCpNewPass" placeholder="নতুন পাসওয়ার্ড লিখুন" autocomplete="new-password" required></div>
-                                <div class="form-group"><label>কনফার্ম নতুন পাসওয়ার্ড *</label><input type="password" id="cmCpConfPass" placeholder="আবার লিখুন" autocomplete="new-password" required></div>
-                            </div>
+                            <div class="form-row"><div class="form-group"><label>নতুন পাসওয়ার্ড *</label><input type="password" id="cmCpNewPass" autocomplete="new-password" required></div><div class="form-group"><label>কনফার্ম পাসওয়ার্ড *</label><input type="password" id="cmCpConfPass" autocomplete="new-password" required></div></div>
                             <button type="submit" class="cm-blue-submit" id="cmCpSaveBtn"><i class="fa-solid fa-key"></i> Verify OTP &amp; Change Password</button>
-                            <div style="text-align:center;margin-top:10px"><button type="button" class="link-btn" onclick="resetProfilePassForm()">আবার Gmail দিন / নতুন কোড পাঠান</button></div>
+                            <div style="text-align:center;margin-top:10px"><button type="button" class="link-btn" onclick="resetProfilePassForm()">আবার কোড পাঠান</button></div>
                         </form>
                     </div>
                 </div>
@@ -774,134 +639,85 @@
         </div>
     </div>
 
-    <!-- Standalone Live Order Tracking Modal -->
     <div class="modal details-wide" id="trackModal">
         <div class="modal-header"><h3><i class="fa-solid fa-route" style="color:var(--bright)"></i> Live Order Tracking — Chitro Mart bd</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
         <div class="modal-body">
-            <div style="display:flex;gap:8px;margin-bottom:14px">
-                <input type="text" id="trackSearchInput" placeholder="Order ID লিখুন (যেমন: CM-123456)" style="flex:1;padding:9px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;text-transform:uppercase">
-                <button onclick="searchOrderTracking()" style="background:var(--primary);color:#fff;border:none;padding:0 20px;border-radius:9px;font-weight:700;cursor:pointer">Track</button>
-            </div>
-            <div id="trackResultBody"><p style="text-align:center;color:var(--muted);padding:20px;font-size:13px">আপনার Order ID দিয়ে ট্র্যাক করুন অথবা অ্যাকাউন্ট থেকে অর্ডার সিলেক্ট করুন।</p></div>
+            <div style="display:flex;gap:8px;margin-bottom:14px"><input type="text" id="trackSearchInput" placeholder="Order ID লিখুন (যেমন: CM-123456)" style="flex:1;padding:9px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px;text-transform:uppercase"><button onclick="searchOrderTracking()" style="background:var(--primary);color:#fff;border:none;padding:0 20px;border-radius:9px;font-weight:700;cursor:pointer">Track</button></div>
+            <div id="trackResultBody"><p style="text-align:center;color:var(--muted);padding:20px;font-size:13px">আপনার Order ID দিয়ে ট্র্যাক করুন।</p></div>
         </div>
     </div>
 
-    <!-- Live Chat Modal -->
     <div class="modal" id="liveChatModal">
         <div class="modal-header"><h3><i class="fa-solid fa-headset"></i> Live Chat Support</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
         <div class="modal-body">
-            <div id="chatGuestInit" style="display:none;margin-bottom:10px">
-                <div class="form-row">
-                    <div class="form-group" style="margin:0"><input type="text" id="chatGuestName" placeholder="আপনার নাম *"></div>
-                    <div class="form-group" style="margin:0"><input type="tel" id="chatGuestPhone" placeholder="মোবাইল নম্বর *"></div>
-                </div>
-            </div>
+            <div id="chatGuestInit" style="display:none;margin-bottom:10px"><div class="form-row"><div class="form-group" style="margin:0"><input type="text" id="chatGuestName" placeholder="আপনার নাম *"></div><div class="form-group" style="margin:0"><input type="tel" id="chatGuestPhone" placeholder="মোবাইল নম্বর *"></div></div></div>
             <div class="chat-box-area" id="custChatMessages"></div>
-            <form class="chat-send-row" onsubmit="sendCustomerChat(event)">
-                <input type="text" id="custChatInput" placeholder="এখানে আপনার মেসেজ লিখুন..." required>
-                <button type="submit"><i class="fa-solid fa-paper-plane"></i></button>
-            </form>
+            <form class="chat-send-row" onsubmit="sendCustomerChat(event)"><input type="text" id="custChatInput" placeholder="এখানে মেসেজ লিখুন..." required><button type="submit"><i class="fa-solid fa-paper-plane"></i></button></form>
         </div>
     </div>
 
-    <!-- Product Details Modal -->
     <div class="modal details-wide" id="detailsModal">
         <div class="modal-header"><h3><i class="fa-solid fa-circle-info"></i> Product Details</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
         <div class="modal-body" id="detailsModalBody"></div>
     </div>
 
-    <!-- Direct Checkout & Payment Modal -->
     <div class="modal" id="orderModal">
         <div class="modal-header"><h3><i class="fa-solid fa-bag-shopping"></i> Checkout &amp; Payment</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
         <div class="modal-body">
-            <div class="order-summary-card"><img id="ordImg" src="" alt="Selected Product Image"><div><h4 id="ordTitle" style="font-size:14px"></h4><p id="ordUnitPrice" style="font-size:13px;color:var(--primary);font-weight:700"></p></div></div>
+            <div class="order-summary-card"><img id="ordImg" src="" alt="Product"><div><h4 id="ordTitle" style="font-size:14px"></h4><p id="ordUnitPrice" style="font-size:13px;color:var(--primary);font-weight:700"></p></div></div>
             <div class="order-qty-row"><span style="font-size:12.5px;font-weight:600">পরিমাণ:</span><div class="qty-box"><button type="button" onclick="changeDirectQty(-1)">-</button><strong id="ordQty">1</strong><button type="button" onclick="changeDirectQty(1)">+</button></div></div>
             <form onsubmit="submitDirectOrder(event)">
                 <div id="ordSizeSection"></div>
                 <div class="form-group"><label>আপনার নাম *</label><input type="text" id="directName" placeholder="পূর্ণ নাম লিখুন" required></div>
                 <div class="form-group"><label>মোবাইল নম্বর *</label><input type="tel" id="directPhone" placeholder="017XXXXXXXX" required></div>
-
-                <span class="size-picker-label">ডেলিভারি ঠিকানা (সারা বাংলাদেশের ৬৪ জেলা — জেলা → থানা → এলাকা → বাসা) *</span>
-                <div class="addr-grid-2">
-                    <div class="form-group" style="margin:0"><select id="directDist" onchange="onGeoDistChange('direct')" required><option value="">-- জেলা সিলেক্ট করুন (৬৪ জেলা) * --</option></select></div>
-                    <div class="form-group" style="margin:0"><select id="directThana" onchange="onGeoThanaChange('direct')" required><option value="">-- আগে জেলা দিন * --</option></select></div>
-                </div>
-                <div class="form-group"><input type="text" id="directArea" placeholder="এলাকা / বাজার / গ্রামের নাম (যেমন: মিরপুর-১০ / জিইসি মোড়) *" oninput="smartDetectAddress('direct')" required></div>
-                <div class="form-group"><textarea id="directAddress" rows="2" placeholder="বাসা / হোল্ডিং নং, রোড নং, ফ্ল্যাট *" oninput="smartDetectAddress('direct')" required></textarea></div>
-
-                <span class="size-picker-label">ডেলিভারি এরিয়া (অটো-ডিটেক্ট):</span>
+                <span class="size-picker-label">ডেলিভারি ঠিকানা (৬৪ জেলা) *</span>
+                <div class="addr-grid-2"><div class="form-group" style="margin:0"><select id="directDist" onchange="onGeoDistChange('direct')" required><option value="">-- জেলা সিলেক্ট করুন * --</option></select></div><div class="form-group" style="margin:0"><select id="directThana" onchange="onGeoThanaChange('direct')" required><option value="">-- আগে জেলা দিন * --</option></select></div></div>
+                <div class="form-group"><input type="text" id="directArea" placeholder="এলাকা / বাজার *" oninput="smartDetectAddress('direct')" required></div>
+                <div class="form-group"><textarea id="directAddress" rows="2" placeholder="বাসা / রোড নং *" oninput="smartDetectAddress('direct')" required></textarea></div>
+                <span class="size-picker-label">ডেলিভারি এরিয়া:</span>
                 <div class="delivery-grid"><button type="button" class="del-opt" id="delDhakaBtn" onclick="setDirectDelivery('dhaka')">ঢাকার ভেতরে (৳<span class="lblDhaka">70</span>)</button><button type="button" class="del-opt" id="delOutBtn" onclick="setDirectDelivery('outside')">ঢাকার বাইরে (৳<span class="lblOutside">130</span>)</button></div>
-                <div class="del-auto-note pending" id="directDelNote"><i class="fa-solid fa-wand-magic-sparkles"></i> আপনার জেলা সিলেক্ট করলে ডেলিভারি চার্জ অটোমেটিক সেট হবে</div>
-
-                <div class="coupon-row"><input type="text" id="directCouponInput" placeholder="কুপন কোড (যদি থাকে)"><button type="button" onclick="applyDirectCoupon()">Apply</button></div>
+                <div class="del-auto-note pending" id="directDelNote"><i class="fa-solid fa-wand-magic-sparkles"></i> জেলা সিলেক্ট করলে চার্জ অটো সেট হবে</div>
+                <div class="coupon-row"><input type="text" id="directCouponInput" placeholder="কুপন কোড"><button type="button" onclick="applyDirectCoupon()">Apply</button></div>
                 <span class="size-picker-label">Select Payment Method:</span>
                 <div class="cm-pay-list" id="directPayCardsWrap">
                     <div class="cm-pay-card selected" id="dCardCOD" onclick="setDirectPay('COD')"><div class="cm-pay-left"><span class="cm-radio"></span> Cash On Delivery</div><span class="cm-pay-badge b-cod">COD</span></div>
-                    <div class="cm-pay-card" id="dCardBkash" onclick="setDirectPay('bKash')"><div class="cm-pay-left"><span class="cm-radio"></span> bKash (বিকাশ)</div><span class="cm-pay-badge b-bkash">bKash</span></div>
-                    <div class="cm-pay-card" id="dCardNagad" onclick="setDirectPay('Nagad')"><div class="cm-pay-left"><span class="cm-radio"></span> Nagad (নগদ)</div><span class="cm-pay-badge b-nagad">Nagad</span></div>
+                    <div class="cm-pay-card" id="dCardBkash" onclick="setDirectPay('bKash')"><div class="cm-pay-left"><span class="cm-radio"></span> bKash</div><span class="cm-pay-badge b-bkash">bKash</span></div>
+                    <div class="cm-pay-card" id="dCardNagad" onclick="setDirectPay('Nagad')"><div class="cm-pay-left"><span class="cm-radio"></span> Nagad</div><span class="cm-pay-badge b-nagad">Nagad</span></div>
                 </div>
-                <div class="pay-instruction-box" id="directPayBox"><strong id="directPayTitle"></strong><div class="pay-num-row"><strong id="directMerchantNum">01999928788</strong><button type="button" class="copy-num-btn" onclick="copyPayNumber(directPayMethod)">Copy নম্বর</button></div><div class="form-row"><div class="form-group" style="margin:0"><input type="tel" id="directPayPhone" placeholder="আপনার পেমেন্ট নম্বর *"></div><div class="form-group" style="margin:0"><input type="text" id="directTrxId" placeholder="TrxID *"></div></div></div>
+                <div class="pay-instruction-box" id="directPayBox"><strong id="directPayTitle"></strong><div class="pay-num-row"><strong id="directMerchantNum">01999928788</strong><button type="button" class="copy-num-btn" onclick="copyPayNumber(directPayMethod)">Copy নম্বর</button></div><div class="form-row"><div class="form-group" style="margin:0"><input type="tel" id="directPayPhone" placeholder="পেমেন্ট নম্বর *"></div><div class="form-group" style="margin:0"><input type="text" id="directTrxId" placeholder="TrxID *"></div></div></div>
                 <div class="bill-summary"><div class="bill-row"><span>পণ্যের দাম:</span><span id="ordSubTotal">৳ 0</span></div><div class="bill-row" id="ordDiscRow" style="display:none;color:#16a34a"><span>কুপন ছাড়:</span><span id="ordDiscVal">- ৳ 0</span></div><div class="bill-row"><span>ডেলিভারি চার্জ:</span><span id="ordDelCharge">জেলা সিলেক্ট করুন</span></div><div class="bill-row bill-total"><span>সর্বমোট বিল:</span><span id="ordTotalPrice">৳ 0</span></div></div>
                 <button type="submit" class="submit-primary-btn"><i class="fa-solid fa-check-circle"></i> Place Order</button>
             </form>
         </div>
     </div>
 
-    <!-- Order Receipt & Info Modals -->
     <div class="modal" id="receiptModal"><div class="modal-header"><h3><i class="fa-solid fa-receipt"></i> Order Confirmed</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div><div class="modal-body" id="receiptBody"></div></div>
     <div class="modal" id="infoModal"><div class="modal-header"><h3 id="infoModalTitle">Info</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div><div class="modal-body info-content" id="infoModalBody"></div></div>
+    <div class="modal" id="cmInvoiceModal"><div class="modal-header cm-no-print" style="background:linear-gradient(90deg,#0c3ea8,#07266f)"><h3><i class="fa-solid fa-file-invoice"></i> Order Details &amp; Invoice</h3><button class="close-btn" onclick="closeCmSubModal('cmInvoiceModal')">&times;</button></div><div class="modal-body" id="cmInvoiceBody"></div></div>
+    <div class="modal" id="cmReviewModal"><div class="modal-header" style="background:linear-gradient(90deg,#0c3ea8,#07266f)"><h3><i class="fa-solid fa-star"></i> পণ্যের রিভিউ দিন</h3><button class="close-btn" onclick="closeCmSubModal('cmReviewModal')">&times;</button></div><div class="modal-body" id="cmReviewBody"></div></div>
 
-    <!-- Invoice Modal -->
-    <div class="modal" id="cmInvoiceModal">
-        <div class="modal-header cm-no-print" style="background:linear-gradient(90deg,#0c3ea8,#07266f)">
-            <h3><i class="fa-solid fa-file-invoice"></i> Order Details &amp; Invoice</h3>
-            <button class="close-btn" onclick="closeCmSubModal('cmInvoiceModal')">&times;</button>
-        </div>
-        <div class="modal-body" id="cmInvoiceBody"></div>
-    </div>
-
-    <!-- Review Modal -->
-    <div class="modal" id="cmReviewModal">
-        <div class="modal-header" style="background:linear-gradient(90deg,#0c3ea8,#07266f)">
-            <h3><i class="fa-solid fa-star"></i> পণ্যের রিভিউ দিন</h3>
-            <button class="close-btn" onclick="closeCmSubModal('cmReviewModal')">&times;</button>
-        </div>
-        <div class="modal-body" id="cmReviewBody"></div>
-    </div>
-
-    <!-- Cart Drawer -->
     <div class="drawer" id="cartDrawer">
         <div class="drawer-header"><h3><i class="fa-solid fa-cart-shopping"></i> Shopping Cart</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
         <div class="drawer-body" id="cartItemsContainer"></div>
         <div class="drawer-footer">
-            <div class="cart-login-hint" id="cartLoginHint"><i class="fa-solid fa-lock"></i> অর্ডার কনফার্ম করতে Place Order-এ ক্লিক করে Login বা Google দিয়ে Sign In করুন।</div>
+            <div class="cart-login-hint" id="cartLoginHint"><i class="fa-solid fa-lock"></i> অর্ডার কনফার্ম করতে Login বা Google দিয়ে Sign In করুন।</div>
             <div class="checkout-fields" id="checkoutFields" style="display:none;">
-                <input type="text" id="orderName" placeholder="আপনার নাম *">
-                <input type="tel" id="orderPhone" placeholder="মোবাইল নম্বর *">
-                <div class="cart-geo-grid">
-                    <select id="cartDist" class="cart-geo-select" onchange="onGeoDistChange('cart')"><option value="">-- জেলা (৬৪ জেলা) * --</option></select>
-                    <select id="cartThana" class="cart-geo-select" onchange="onGeoThanaChange('cart')"><option value="">-- থানা * --</option></select>
-                </div>
-                <input type="text" id="cartArea" placeholder="এলাকা / বাজার (যেমন: মিরপুর-১০ / আগ্রাবাদ) *" oninput="smartDetectAddress('cart')">
-                <input type="text" id="orderAddress" placeholder="বাসা / রোড নম্বর (বিস্তারিত ঠিকানা) *" oninput="smartDetectAddress('cart')">
+                <input type="text" id="orderName" placeholder="আপনার নাম *"><input type="tel" id="orderPhone" placeholder="মোবাইল নম্বর *">
+                <div class="cart-geo-grid"><select id="cartDist" class="cart-geo-select" onchange="onGeoDistChange('cart')"><option value="">-- জেলা * --</option></select><select id="cartThana" class="cart-geo-select" onchange="onGeoThanaChange('cart')"><option value="">-- থানা * --</option></select></div>
+                <input type="text" id="cartArea" placeholder="এলাকা / বাজার *" oninput="smartDetectAddress('cart')"><input type="text" id="orderAddress" placeholder="বাসা / রোড নম্বর *" oninput="smartDetectAddress('cart')">
             </div>
             <div class="delivery-grid" id="cartDelGrid" style="display:none;margin-bottom:6px;"><button type="button" class="del-opt" id="cartDhakaBtn" onclick="setCartDelivery('dhaka')">ঢাকার ভেতরে (৳<span class="lblDhaka">70</span>)</button><button type="button" class="del-opt" id="cartOutBtn" onclick="setCartDelivery('outside')">ঢাকার বাইরে (৳<span class="lblOutside">130</span>)</button></div>
             <div class="del-auto-note pending" id="cartDelNote" style="display:none;margin-bottom:7px;"><i class="fa-solid fa-wand-magic-sparkles"></i> জেলা সিলেক্ট করলে চার্জ অটো সেট হবে</div>
             <div class="coupon-row" id="cartCouponRow" style="display:none"><input type="text" id="cartCouponInput" placeholder="কুপন কোড"><button type="button" onclick="applyCartCoupon()">Apply</button></div>
             <div class="cm-pay-list" id="cartPayList" style="display:none;margin-bottom:7px;"><div class="cm-pay-card selected" id="cCardCOD" onclick="setCartPay('COD')"><div class="cm-pay-left"><span class="cm-radio"></span> Cash On Delivery</div><span class="cm-pay-badge b-cod">COD</span></div><div class="cm-pay-card" id="cCardBkash" onclick="setCartPay('bKash')"><div class="cm-pay-left"><span class="cm-radio"></span> bKash</div><span class="cm-pay-badge b-bkash">bKash</span></div><div class="cm-pay-card" id="cCardNagad" onclick="setCartPay('Nagad')"><div class="cm-pay-left"><span class="cm-radio"></span> Nagad</div><span class="cm-pay-badge b-nagad">Nagad</span></div></div>
-            <div class="pay-instruction-box" id="cartPayBox"><strong id="cartPayTitle"></strong><div class="pay-num-row"><strong id="cartMerchantNum">01999928788</strong><button type="button" class="copy-num-btn" onclick="copyPayNumber(cartPayMethod)">Copy নম্বর</button></div><div class="checkout-fields" style="display:flex;margin:0"><input type="tel" id="cartPayPhone" placeholder="আপনার পেমেন্ট নম্বর *"><input type="text" id="cartTrxId" placeholder="TrxID *"></div></div>
+            <div class="pay-instruction-box" id="cartPayBox"><strong id="cartPayTitle"></strong><div class="pay-num-row"><strong id="cartMerchantNum">01999928788</strong><button type="button" class="copy-num-btn" onclick="copyPayNumber(cartPayMethod)">Copy নম্বর</button></div><div class="checkout-fields" style="display:flex;margin:0"><input type="tel" id="cartPayPhone" placeholder="পেমেন্ট নম্বর *"><input type="text" id="cartTrxId" placeholder="TrxID *"></div></div>
             <div class="bill-summary" id="cartBillBox" style="display:none;"><div class="bill-row"><span>পণ্যের মূল্য:</span><span id="cartSubTotal">৳ 0</span></div><div class="bill-row" id="cartDiscRow" style="display:none;color:#16a34a"><span>কুপন ছাড়:</span><span id="cartDiscVal">- ৳ 0</span></div><div class="bill-row"><span>ডেলিভারি চার্জ:</span><span id="cartDelFee">জেলা সিলেক্ট করুন</span></div><div class="bill-row bill-total"><span>সর্বমোট বিল:</span><span id="cartTotal">৳ 0</span></div></div>
             <button class="submit-primary-btn" onclick="checkoutWhatsApp()"><i class="fa-solid fa-check-circle"></i> Place Order</button>
         </div>
     </div>
 
-    <!-- Wishlist Drawer -->
-    <div class="drawer" id="wishlistDrawer">
-        <div class="drawer-header"><h3><i class="fa-regular fa-heart"></i> My Wishlist</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div>
-        <div class="drawer-body" id="wishlistItemsContainer"></div>
-    </div>
+    <div class="drawer" id="wishlistDrawer"><div class="drawer-header"><h3><i class="fa-regular fa-heart"></i> My Wishlist</h3><button class="close-btn" onclick="closeAllOverlays()">&times;</button></div><div class="drawer-body" id="wishlistItemsContainer"></div></div>
 
-    <!-- Mobile Bottom App Bar -->
     <nav class="cm-mobile-nav" aria-label="Mobile Quick Navigation">
         <button type="button" class="cm-mob-item active" onclick="resetFilter();window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-house"></i><span>Home</span></button>
         <button type="button" class="cm-mob-item" onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-store"></i><span>Shop</span></button>
@@ -910,360 +726,260 @@
         <button type="button" class="cm-mob-item" id="cmMobProfileBtn" onclick="openAccountHub()"><i class="fa-regular fa-user" id="cmMobProfIco"></i><span id="cmMobProfTxt">Profile</span></button>
     </nav>
 
-    <!-- Global Toast Alert -->
     <div id="toast" class="toast"></div>
 
-    <!-- External Modular Scripts -->
-    <script src="js/config.js" defer></script>
-    <script src="js/store.js" defer></script>
-    <script src="js/auth.js" defer></script>
-    <script src="js/cart-order.js" defer></script>
-    <script src="js/profile.js" defer></script>
-    <script src="js/ui-extras.js" defer></script>
-    <script src="chatbot.js" defer></script>
-    <!-- ================= CHITRO MART BD: IPHONE SAFARI STORAGE & SPEED CONTROLLER ================= -->
-<link rel="preconnect" href="https://mohasagor.com" crossorigin>
-<link rel="dns-prefetch" href="https://mohasagor.com">
-<meta name="referrer" content="no-referrer-when-downgrade">
-<link rel="stylesheet" href="mobile.css">
+    <!-- External Modular Scripts (সঠিক অর্ডারে লোড, কোনো defer কনফ্লিক্ট নেই) -->
+    <script src="js/config.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/cart-order.js"></script>
+    <script src="js/profile.js"></script>
+    <script src="js/ui-extras.js"></script>
 
-<script>
-(function initChitroCrossBrowserAndMobileRepair() {
-  const IDB_NAME = "cm_progressive_db_v5";
-  const IDB_STORE = "store_cache";
-  const PAGE_SIZE = 20;
-  let renderedCount = PAGE_SIZE;
-  let autoScrollObserver = null;
-  let isLoadingNext = false;
+    <!-- iPhone Safari Speed & Product Loader + Target Details Modal -->
+    <script>
+    (function initChitroCrossBrowserAndMobileRepair() {
+      const IDB_NAME = "cm_progressive_db_v5";
+      const IDB_STORE = "store_cache";
+      const PAGE_SIZE = 20;
+      let renderedCount = PAGE_SIZE;
+      let autoScrollObserver = null;
+      let isLoadingNext = false;
 
-  // ১. আইফোন (iOS Safari) QuotaExceededError ক্র্যাশ সম্পূর্ণ বন্ধ
-  const _origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function(key, val) {
-    try {
-      _origSetItem(key, val);
-    } catch (e) {}
-  };
-
-  // ২. পপআপ খুললে ফ্লোটিং বাটনগুলো লুকানোর জন্য বডি ক্লাস হ্যান্ডলার
-  const overlayEl = $('overlay');
-  if (overlayEl) {
-    const checkOverlay = () => {
-      const isOpen = overlayEl.classList.contains('active') || !!document.querySelector('.modal.active, .drawer.active');
-      document.body.classList.toggle('cm-has-overlay', isOpen);
-    };
-    new MutationObserver(checkOverlay).observe(overlayEl, { attributes: true, attributeFilter: ['class'] });
-    document.addEventListener('click', () => setTimeout(checkOverlay, 150));
-  }
-
-  // ৩. IndexedDB হেল্পার
-  function openIdb() {
-    return new Promise((resolve) => {
-      try {
-        if (!window.indexedDB) return resolve(null);
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      const overlayEl = $('overlay');
+      if (overlayEl) {
+        const checkOverlay = () => {
+          const isOpen = overlayEl.classList.contains('active') || !!document.querySelector('.modal.active, .drawer.active');
+          document.body.classList.toggle('cm-has-overlay', isOpen);
         };
-        req.onsuccess = (e) => resolve(e.target.result);
-        req.onerror = () => resolve(null);
-      } catch (err) {
-        resolve(null);
+        new MutationObserver(checkOverlay).observe(overlayEl, { attributes: true, attributeFilter: ['class'] });
+        document.addEventListener('click', () => setTimeout(checkOverlay, 120));
       }
-    });
-  }
 
-  async function idbGet(key) {
-    const db = await openIdb();
-    if (!db) return null;
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(IDB_STORE, "readonly");
-        const req = tx.objectStore(IDB_STORE).get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => resolve(null);
-      } catch (e) { resolve(null); }
-    });
-  }
-
-  async function idbSet(key, val) {
-    const db = await openIdb();
-    if (!db) return;
-    try {
-      const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).put(val, key);
-    } catch (e) {}
-  }
-
-  // ৪. ২০টি করে ফাস্ট প্রোডাক্ট রেন্ডারার
-  window.renderProducts = function() {
-    const c = $('productContainer');
-    if (!c) return;
-
-    if (!storeData.products.length) {
-      if (!hasCloudLoaded) return;
-      c.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size:34px;margin-bottom:8px"></i><p>এখনো কোনো প্রোডাক্ট নেই</p></div>`;
-      return;
-    }
-
-    const q = ($('searchInput')?.value || '').trim().toLowerCase();
-    let list = storeData.products.filter(p =>
-      (activeCategory === 'ALL' || p.category === activeCategory) &&
-      ((p.name || '').toLowerCase().includes(q) || (p.spec || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || (p.id || '').toLowerCase().includes(q))
-    );
-
-    const sv = $('sortSelect')?.value || 'newest';
-    if (sv === 'low') list = [...list].sort((a, b) => a.price - b.price);
-    else if (sv === 'high') list = [...list].sort((a, b) => b.price - a.price);
-
-    if (!list.length) {
-      c.innerHTML = `<div class="empty-state"><p>কোনো পণ্য পাওয়া যায়নি।</p><button class="empty-action-btn" onclick="resetFilter()">সব দেখুন</button></div>`;
-      return;
-    }
-
-    const displayList = list.slice(0, renderedCount);
-
-    c.innerHTML = displayList.map((p, idx) => {
-      const isW = wishlist.includes(p.id);
-      const sz = extractSizes(p);
-      const imgs = getProductImages(p);
-      const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
-      const revs = p.reviews || [];
-      const avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
-      const autoAlt = esc(`${p.name || 'Product'} - CHITRO MART BD`);
-
-      return `<div class="product-card cm-fade-in">${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}
-        <button class="wish-heart-btn ${isW ? 'active' : ''}" onclick="toggleWishlist('${p.id}')" aria-label="Add to Wishlist"><i class="fa-${isW ? 'solid' : 'regular'} fa-heart"></i></button>
-        <div class="product-img" onclick="openDetailsModal('${p.id}')">
-          <img src="${imgs[0] || ''}"
-               alt="${autoAlt}"
-               referrerpolicy="no-referrer"
-               loading="${idx < 6 ? 'eager' : 'lazy'}"
-               ${idx < 4 ? 'fetchpriority="high"' : ''}
-               decoding="async"
-               onerror="this.src='https://placehold.co/500x500/0f172a/f59e0b?text=CHITRO+MART'">
-          ${imgs.length > 1 ? `<span class="multi-img-badge">${imgs.length} ছবি</span>` : ''}
-        </div>
-        <h4 class="product-title" onclick="openDetailsModal('${p.id}')">${esc(p.name)}</h4>
-        <p class="product-short">${esc(getShortHighlight(p))}</p>
-        ${avg ? `<div class="card-rating">★ ${avg} <span>(${revs.length})</span></div>` : ''}
-        ${sz.length ? `<div class="card-size-tags">${sz.map(s => `<span class="size-mini-tag">${esc(s)}</span>`).join('')}</div>` : ''}
-        <div class="product-price"><span class="current-price">৳ ${formatPrice(p.price)}</span>${p.oldPrice ? `<span class="old-price">৳ ${formatPrice(p.oldPrice)}</span>` : ''}</div>
-        <div class="card-btn-row"><button class="btn-details" onclick="openDetailsModal('${p.id}')"><i class="fa-solid fa-circle-info"></i> Details</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')"><i class="fa-solid fa-bolt"></i> Order Now</button></div></div>`;
-    }).join('');
-
-    if (list.length > renderedCount) {
-      c.innerHTML += `
-        <div class="cm-auto-loader-wrap" id="cmAutoSentinel">
-          <i class="fa-solid fa-circle-notch fa-spin cm-auto-spin"></i>
-          <span class="cm-auto-txt">আরও পণ্য লোড হচ্ছে... (${displayList.length} / ${list.length})</span>
-        </div>`;
-      setupAutoScrollObserver();
-    }
-  };
-
-  function setupAutoScrollObserver() {
-    if (autoScrollObserver) autoScrollObserver.disconnect();
-    const target = document.getElementById("cmAutoSentinel");
-    if (!target) return;
-
-    autoScrollObserver = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && !isLoadingNext) {
-        isLoadingNext = true;
-        setTimeout(() => {
-          renderedCount += PAGE_SIZE;
-          renderProducts();
-          isLoadingNext = false;
-        }, 60);
+      function openIdb() {
+        return new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const tOut = setTimeout(() => resolve(null), 1200);
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+            };
+            req.onsuccess = (e) => { clearTimeout(tOut); resolve(e.target.result); };
+            req.onerror = () => { clearTimeout(tOut); resolve(null); };
+          } catch (err) { resolve(null); }
+        });
       }
-    }, { rootMargin: "450px" });
 
-    autoScrollObserver.observe(target);
-  }
-
-  const _origFilterByCat = window.filterByCategory;
-  window.filterByCategory = function(c) { renderedCount = PAGE_SIZE; _origFilterByCat(c); };
-  const _origResetFilter = window.resetFilter;
-  window.resetFilter = function() { renderedCount = PAGE_SIZE; _origResetFilter(); };
-  const _origHandleSearch = window.handleSearchInput;
-  window.handleSearchInput = function() { renderedCount = PAGE_SIZE; _origHandleSearch(); };
-
-  // ৫. আইফোন ও অ্যান্ড্রয়েডের জন্য বুলেটপ্রুফ ক্লাউড লোডার
-  window.loadStoreFromCloud = async function() {
-    let shownInitial = false;
-    try {
-      const cachedIdb = await idbGet("store_data");
-      if (cachedIdb && cachedIdb.products?.length) {
-        storeData = cachedIdb;
-        hasCloudLoaded = true;
-        hasCachedStore = true;
-        shownInitial = true;
-        applySettings(true);
-        renderAll();
+      async function idbGet(key) {
+        const db = await openIdb();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(IDB_STORE, "readonly");
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
       }
-    } catch (e) {}
 
-    if (!shownInitial) {
-      try {
-        const fastRes = await fetch(`/api/store?fast=1&t=${Date.now()}`);
-        if (fastRes.ok) {
-          const fastData = await fastRes.json();
-          if (fastData && fastData.products?.length) {
-            storeData = normalizeStore(fastData);
-            hasCloudLoaded = true;
-            shownInitial = true;
-            applySettings(true);
-            renderAll();
-          }
+      async function idbSet(key, val) {
+        const db = await openIdb();
+        if (!db) return;
+        try { db.transaction(IDB_STORE, "readwrite").objectStore(IDB_STORE).put(val, key); } catch (e) {}
+      }
+
+      window.renderProducts = function() {
+        const c = $('productContainer');
+        if (!c || typeof storeData === 'undefined') return;
+        if (!storeData.products.length) {
+          if (!hasCloudLoaded) return;
+          c.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size:34px;margin-bottom:8px"></i><p>এখনো কোনো প্রোডাক্ট নেই</p></div>`;
+          return;
         }
-      } catch (e) {}
-    }
+        const q = ($('searchInput')?.value || '').trim().toLowerCase();
+        let list = storeData.products.filter(p =>
+          (activeCategory === 'ALL' || p.category === activeCategory) &&
+          ((p.name || '').toLowerCase().includes(q) || (p.spec || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || (p.id || '').toLowerCase().includes(q))
+        );
+        const sv = $('sortSelect')?.value || 'newest';
+        if (sv === 'low') list = [...list].sort((a, b) => a.price - b.price);
+        else if (sv === 'high') list = [...list].sort((a, b) => b.price - a.price);
+        if (!list.length) {
+          c.innerHTML = `<div class="empty-state"><p>কোনো পণ্য পাওয়া যায়নি।</p><button class="empty-action-btn" onclick="resetFilter()">সব দেখুন</button></div>`;
+          return;
+        }
+        const displayList = list.slice(0, renderedCount);
+        c.innerHTML = displayList.map((p, idx) => {
+          const isW = wishlist.includes(p.id), sz = extractSizes(p), imgs = getProductImages(p);
+          const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
+          const revs = p.reviews || [], avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
+          return `<div class="product-card cm-fade-in">${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}
+            <button class="wish-heart-btn ${isW ? 'active' : ''}" onclick="toggleWishlist('${p.id}')" aria-label="Wishlist"><i class="fa-${isW ? 'solid' : 'regular'} fa-heart"></i></button>
+            <div class="product-img" onclick="openDetailsModal('${p.id}')">
+              <img src="${imgs[0] || ''}" alt="${esc(p.name)}" referrerpolicy="no-referrer" loading="${idx < 6 ? 'eager' : 'lazy'}" onerror="this.src='https://placehold.co/500x500/0f172a/f59e0b?text=CHITRO+MART'">
+              ${imgs.length > 1 ? `<span class="multi-img-badge">${imgs.length} ছবি</span>` : ''}
+            </div>
+            <h4 class="product-title" onclick="openDetailsModal('${p.id}')">${esc(p.name)}</h4>
+            <p class="product-short">${esc(getShortHighlight(p))}</p>
+            ${avg ? `<div class="card-rating">★ ${avg} <span>(${revs.length})</span></div>` : ''}
+            ${sz.length ? `<div class="card-size-tags">${sz.map(s => `<span class="size-mini-tag">${esc(s)}</span>`).join('')}</div>` : ''}
+            <div class="product-price"><span class="current-price">৳ ${formatPrice(p.price)}</span>${p.oldPrice ? `<span class="old-price">৳ ${formatPrice(p.oldPrice)}</span>` : ''}</div>
+            <div class="card-btn-row"><button class="btn-details" onclick="openDetailsModal('${p.id}')"><i class="fa-solid fa-circle-info"></i> Details</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')"><i class="fa-solid fa-bolt"></i> Order Now</button></div></div>`;
+        }).join('');
 
-    setTimeout(async () => {
-      try {
-        let fullRes = await fetch(`/api/store?t=${Date.now()}`);
-        if (!fullRes.ok) fullRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
-        if (fullRes.ok) {
-          const fullData = await fullRes.json();
-          if (fullData && typeof fullData === "object") {
-            const nextStore = normalizeStore(fullData);
-            const changed = nextStore.updatedAt !== storeData.updatedAt || nextStore.products.length !== storeData.products.length;
-            storeData = nextStore;
-            hasCloudLoaded = true;
-            await idbSet("store_data", storeData);
-            if (!shownInitial || changed) {
-              applySettings(true);
-              renderAll();
+        if (list.length > renderedCount) {
+          c.innerHTML += `<div class="cm-auto-loader-wrap" id="cmAutoSentinel"><i class="fa-solid fa-circle-notch fa-spin cm-auto-spin"></i><span class="cm-auto-txt">আরও পণ্য লোড হচ্ছে... (${displayList.length} / ${list.length})</span></div>`;
+          setupAutoScrollObserver();
+        }
+      };
+
+      function loadMoreIfNearBottom() {
+        const target = document.getElementById("cmAutoSentinel");
+        if (!target || isLoadingNext) return;
+        if (target.getBoundingClientRect().top <= window.innerHeight + 450) {
+          isLoadingNext = true;
+          setTimeout(() => { renderedCount += PAGE_SIZE; renderProducts(); isLoadingNext = false; }, 60);
+        }
+      }
+
+      function setupAutoScrollObserver() {
+        if (autoScrollObserver) autoScrollObserver.disconnect();
+        const target = document.getElementById("cmAutoSentinel");
+        if (!target || !('IntersectionObserver' in window)) return;
+        autoScrollObserver = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) loadMoreIfNearBottom(); }, { rootMargin: "450px" });
+        autoScrollObserver.observe(target);
+      }
+      window.addEventListener('scroll', loadMoreIfNearBottom, { passive: true });
+
+      const _origF = window.filterByCategory; window.filterByCategory = function(c) { renderedCount = PAGE_SIZE; _origF(c); };
+      const _origR = window.resetFilter; window.resetFilter = function() { renderedCount = PAGE_SIZE; _origR(); };
+      const _origS = window.handleSearchInput; window.handleSearchInput = function() { renderedCount = PAGE_SIZE; _origS(); };
+
+      window.loadStoreFromCloud = async function() {
+        let shownInitial = storeData && storeData.products && storeData.products.length > 0;
+        if (shownInitial) { hasCloudLoaded = true; renderProducts(); }
+
+        if (!shownInitial) {
+          try {
+            const cachedIdb = await idbGet("store_data");
+            if (cachedIdb && cachedIdb.products?.length) {
+              storeData = normalizeStore(cachedIdb); hasCloudLoaded = true; shownInitial = true;
+              applySettings(true); renderAll();
+            }
+          } catch (e) {}
+        }
+
+        if (!shownInitial) {
+          try {
+            const fastRes = await fetch(`/api/store?fast=1&t=${Date.now()}`);
+            if (fastRes.ok) {
+              const fastData = await fastRes.json();
+              if (fastData && fastData.products?.length) {
+                storeData = normalizeStore(fastData); hasCloudLoaded = true; shownInitial = true;
+                applySettings(true); renderAll();
+              }
+            }
+          } catch (e) {}
+        }
+
+        try {
+          let fullRes = await fetch(`/api/store?t=${Date.now()}`);
+          if (!fullRes.ok) fullRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
+          if (fullRes.ok) {
+            const fullData = await fullRes.json();
+            if (fullData && typeof fullData === "object") {
+              const nextStore = normalizeStore(fullData);
+              const changed = !shownInitial || nextStore.updatedAt !== storeData.updatedAt || nextStore.products.length !== storeData.products.length;
+              storeData = nextStore; hasCloudLoaded = true;
+              idbSet("store_data", storeData);
+              if (changed) { applySettings(true); renderAll(); }
             }
           }
-        }
-      } catch (e) {}
-    }, shownInitial ? 500 : 10);
-  };
+        } catch (e) {}
+        if (!hasCloudLoaded) { hasCloudLoaded = true; renderProducts(); }
+      };
 
-  loadStoreFromCloud();
-})();
-</script>
+      loadStoreFromCloud();
 
-<script src="chatbot.js"></script>
-    <script>
-(function enhanceProductDetailsModalToTargetLook() {
-  const _baseOpenDet = window.openDetailsModal;
-  if (typeof _baseOpenDet !== 'function') return;
+      const _baseOpenDet = window.openDetailsModal;
+      let modalQty = 1;
+      window.changeModalQty = function(d) { modalQty = Math.max(1, modalQty + d); const el = document.getElementById('modalQtyVal'); if (el) el.textContent = modalQty; };
+      window.addToCartModalDirect = function(pid) {
+        const q = Number(document.getElementById('modalQtyVal')?.textContent || 1);
+        for (let i = 0; i < q; i++) addToCart(pid, activeDetailsSize);
+        closeAllOverlays(); showToast(`${q}টি পণ্য কার্টে যোগ হয়েছে!`); openDrawer('cartDrawer');
+      };
+      window.openModalWhatsApp = function(pid) {
+        const p = storeData.products.find(x => x.id === pid); if (!p) return;
+        const s = getSettings(); let wa = String(s.whatsapp || '01767068529').replace(/[^0-9]/g, ''); if (wa.startsWith('01')) wa = '88' + wa;
+        const q = Number(document.getElementById('modalQtyVal')?.textContent || 1);
+        const url = `${location.origin}${location.pathname}?product=${encodeURIComponent(p.id)}`;
+        window.open(`https://wa.me/${wa}?text=${encodeURIComponent(`আসসালামু আলাইকুম! আমি এই পণ্যটি অর্ডার করতে চাই:\n📦 পণ্য: ${p.name} x${q}${activeDetailsSize ? `\n📏 সাইজ: ${activeDetailsSize}` : ''}\n🏷️ দাম: ৳ ${formatPrice(p.price * q)}\n🔗 লিংক: ${url}`)}`, '_blank', 'noopener');
+      };
 
-  window.openDetailsModal = function(id) {
-    _baseOpenDet(id);
-    setTimeout(() => {
-      const body = $('detailsModalBody');
-      if (!body) return;
-      const p = storeData.products.find(x => x.id === id);
-      if (!p) return;
+      if (typeof _baseOpenDet === 'function') {
+        window.openDetailsModal = function(id) {
+          modalQty = 1;
+          _baseOpenDet(id);
+          const body = $('detailsModalBody'), p = storeData.products.find(x => x.id === id);
+          if (!body || !p) return;
+          const imgs = getProductImages(p), isSaved = wishlist.includes(p.id), sz = extractSizes(p);
+          const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
+          const rawSpec = p.spec || p.shortSpec || 'উচ্চমানের ১০০% প্রিমিয়াম কোয়ালিটি পণ্য';
+          const specLines = rawSpec.includes('\n') ? rawSpec.split('\n').map(l => l.trim()).filter(Boolean) : [rawSpec];
+          const specLiHtml = specLines.map(l => `<li><i class="fa-solid fa-check"></i> <span>${esc(l.replace(/^[•\-\*]\s*/, ''))}</span></li>`).join('');
 
-      const imgs = getProductImages(p); // যতগুলো ছবি আছে (১ থেকে ১০+) সব নেবে!
-      const isSaved = wishlist.includes(p.id);
-      const sz = extractSizes(p);
-      const rawSpec = p.spec || p.shortSpec || 'উচ্চমানের ১০০% প্রিমিয়াম কোয়ালিটি পণ্য।';
-      
-      const specLines = rawSpec.includes('\n') ? rawSpec.split('\n').map(l => l.trim()).filter(Boolean) : [rawSpec];
-      const specLiHtml = specLines.map(l => `<li><i class="fa-solid fa-check"></i> <span>${esc(l.replace(/^[•\-\*]\s*/, ''))}</span></li>`).join('');
-
-      body.innerHTML = `
-        <div class="cm-det-layout-box">
-          <div>
-            <div class="details-img-box" style="border-radius:14px;overflow:hidden">
-              <img id="detMainImg" src="${imgs[0] || ''}" alt="${esc(p.name)}" style="width:100%;height:260px;object-fit:cover;cursor:zoom-in">
-            </div>
-            ${imgs.length > 1 ? `<div class="thumb-strip">${imgs.map((s, i) => `<img src="${s}" alt="Thumb ${i+1}" class="thumb-item ${i===0?'active':''}" onclick="switchDetailImg(this)">`).join('')}</div>` : ''}
-          </div>
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-              <span class="details-cat-pill" style="background:#dcfce7;color:#065f46">${esc(p.category || 'General')}</span>
-              <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;padding:3px 9px;border-radius:6px;border:1px solid #e2e8f0;display:inline-flex;align-items:center;gap:5px">ID: ${esc(p.id)} <i class="fa-regular fa-copy" style="cursor:pointer" onclick="navigator.clipboard?.writeText('${p.id}');showToast('ID কপি হয়েছে!')" title="কপি করুন"></i></span>
-            </div>
-            
-            <h3 class="details-title" style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:6px">${esc(p.name)}</h3>
-            
-            <div class="details-price-row" style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-              <span class="current-price" style="font-size:21px;font-weight:800;color:var(--primary)">৳ ${formatPrice(p.price)}</span>
-              ${p.oldPrice && p.oldPrice > p.price ? `<span class="old-price" style="font-size:13px;color:#94a3b8;text-decoration:line-through">৳ ${formatPrice(p.oldPrice)}</span>` : ''}
-              ${p.oldPrice && p.oldPrice > p.price ? `<span class="cm-save-badge" style="background:#fff1f2;color:#e11d48;border:1px solid #fecdd3;padding:2px 8px;border-radius:50px;font-size:11px;font-weight:700">🔥 ${Math.round(((p.oldPrice-p.price)/p.oldPrice)*100)}% ছাড়</span>` : ''}
-            </div>
-
-            <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:12px;font-weight:700;color:#d97706">
-              <span>★ 4.8 <small style="color:#64748b;font-weight:500">(124 Reviews)</small></span>
-              <span style="color:#059669"><i class="fa-solid fa-circle-check"></i> Trusted Seller</span>
-            </div>
-
-            <div class="cm-det-feature-box">
-              <div style="font-weight:800;margin-bottom:5px;display:flex;align-items:center;gap:6px"><i class="fa-solid fa-box-open" style="color:#10b981"></i> পণ্যের বিবরণ ও সাইজ চার্ট:</div>
-              <ul>${specLiHtml}</ul>
-            </div>
-
-            ${sz.length ? `<span class="size-picker-label">সাইজ সিলেক্ট করুন:</span><div class="size-pills" id="detSizePills">${sz.map((s, i) => `<button type="button" class="size-pill-btn ${i===0?'active':''}" onclick="selectDetailsSize('${esc(s)}',this)">${esc(s)}</button>`).join('')}</div>` : ''}
-
-            <div class="cm-det-action-row">
-              <div class="cm-det-qty-box">
-                <button type="button" onclick="changeModalQty(-1)">-</button>
-                <strong id="modalQtyVal" style="font-size:14px">1</strong>
-                <button type="button" onclick="changeModalQty(1)">+</button>
+          body.innerHTML = `
+            <div class="cm-det-layout-box">
+              <div>
+                <div class="cm-det-img-wrap">
+                  ${disc > 0 ? `<span class="cm-det-img-badge">🔥 ${disc}% OFF</span>` : ''}
+                  <img id="detMainImg" src="${imgs[0] || ''}" alt="${esc(p.name)}" referrerpolicy="no-referrer" style="width:100%;height:260px;object-fit:cover;display:block;cursor:zoom-in">
+                </div>
+                ${imgs.length > 1 ? `<div class="thumb-strip">${imgs.map((s, i) => `<img src="${s}" referrerpolicy="no-referrer" alt="Thumb ${i+1}" class="thumb-item ${i===0?'active':''}" onclick="switchDetailImg(this)">`).join('')}</div>` : ''}
               </div>
-              <button type="button" class="cm-det-wish-btn ${isSaved?'saved':''}" id="modalWishBtn" onclick="toggleWishlist('${p.id}');const s=wishlist.includes('${p.id}');this.className='cm-det-wish-btn'+(s?' saved':'');this.innerHTML=s?'<i class=\\'fa-solid fa-heart\\'></i> Saved':'<i class=\\'fa-regular fa-heart\\'></i> Wishlist';">
-                <i class="fa-${isSaved?'solid':'regular'} fa-heart"></i> ${isSaved?'Saved':'Wishlist'}
-              </button>
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px;flex-wrap:wrap">
+                  <span class="details-cat-pill" style="background:#dcfce7;color:#065f46;margin:0"><i class="fa-solid fa-tag"></i> ${esc(p.category || 'General')}</span>
+                  <span style="font-size:11px;font-weight:700;color:#475569;background:#f1f5f9;padding:3px 9px;border-radius:6px;border:1px solid #e2e8f0;display:inline-flex;align-items:center;gap:5px">ID: ${esc(p.id)} <i class="fa-regular fa-copy" style="cursor:pointer" onclick="navigator.clipboard?.writeText('${p.id}');showToast('ID কপি হয়েছে!')"></i></span>
+                </div>
+                <h3 class="details-title" style="font-size:18px;font-weight:800;color:#0f172a;margin-bottom:6px">${esc(p.name)}</h3>
+                <div class="details-price-row" style="display:flex;align-items:center;gap:9px;margin-bottom:8px;flex-wrap:wrap">
+                  <span class="current-price" style="font-size:21px;font-weight:800;color:#0ea646">৳ ${formatPrice(p.price)}</span>
+                  ${p.oldPrice && p.oldPrice > p.price ? `<span class="old-price" style="font-size:13px;color:#94a3b8;text-decoration:line-through">৳ ${formatPrice(p.oldPrice)}</span><span style="background:#dcfce7;color:#065f46;padding:2px 8px;border-radius:50px;font-size:11px;font-weight:700">${disc}% OFF</span>` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:12px;font-weight:700;color:#d97706">
+                  <span>★ 4.8 <small style="color:#64748b;font-weight:500">(124 Reviews)</small></span>
+                  <span style="color:#059669"><i class="fa-solid fa-circle-check"></i> Trusted Seller</span>
+                </div>
+                <div class="cm-det-feature-box">
+                  <div style="font-weight:800;margin-bottom:5px;display:flex;align-items:center;gap:6px"><i class="fa-solid fa-box-open" style="color:#10b981"></i> পণ্যের বিবরণ</div>
+                  <ul>${specLiHtml}</ul>
+                </div>
+                ${sz.length ? `<span class="size-picker-label">সাইজ সিলেক্ট করুন:</span><div class="size-pills" id="detSizePills">${sz.map((s, i) => `<button type="button" class="size-pill-btn ${i===0?'active':''}" onclick="selectDetailsSize('${esc(s)}',this)">${esc(s)}</button>`).join('')}</div>` : ''}
+                <div class="cm-det-action-row">
+                  <div class="cm-det-qty-box"><button type="button" onclick="changeModalQty(-1)">-</button><strong id="modalQtyVal" style="font-size:14px">1</strong><button type="button" onclick="changeModalQty(1)">+</button></div>
+                  <button type="button" class="cm-det-wish-btn ${isSaved?'saved':''}" onclick="toggleWishlist('${p.id}');const s=wishlist.includes('${p.id}');this.className='cm-det-wish-btn'+(s?' saved':'');this.innerHTML=s?'<i class=\\'fa-solid fa-heart\\'></i> Saved':'<i class=\\'fa-regular fa-heart\\'></i> Add to Wishlist';"><i class="fa-${isSaved?'solid':'regular'} fa-heart"></i> ${isSaved?'Saved':'Add to Wishlist'}</button>
+                </div>
+                <button type="button" class="cm-det-buy-btn" onclick="addToCartModalDirect('${p.id}')"><i class="fa-solid fa-cart-shopping"></i> Add to Cart</button>
+                <button type="button" class="cm-det-buy-btn" style="background:linear-gradient(135deg,#065f46,#047857)" onclick="openOrderModal('${p.id}', activeDetailsSize);let q=Number(document.getElementById('modalQtyVal')?.textContent||1);if(q>1){activeOrderQty=q;updateDirectOrderTotal();}"><i class="fa-solid fa-bolt"></i> Buy Now</button>
+                <button type="button" class="cm-det-wa-btn" onclick="openModalWhatsApp('${p.id}')"><i class="fa-brands fa-whatsapp" style="font-size:16px;color:#16a34a"></i> WhatsApp-এ অর্ডার করুন</button>
+              </div>
             </div>
-
-            <button type="button" class="cm-det-buy-btn" onclick="addToCartModalDirect('${p.id}')">
-              <i class="fa-solid fa-cart-shopping"></i> Add to Cart
-            </button>
-            
-            <button type="button" class="cm-det-buy-btn" style="background:linear-gradient(135deg,#10b981,#047857)" onclick="openOrderModal('${p.id}', activeDetailsSize);let q=Number(document.getElementById('modalQtyVal')?.textContent||1);if(q>1){activeOrderQty=q;updateDirectOrderTotal();}">
-              <i class="fa-solid fa-bolt"></i> Buy Now (অর্ডার করুন)
-            </button>
-
-            <button type="button" class="cm-det-wa-btn" onclick="openModalWhatsApp('${p.id}')">
-              <i class="fa-brands fa-whatsapp" style="font-size:16px;color:#22c55e"></i> WhatsApp-এ সরাসরি অর্ডার করুন
-            </button>
-
             <div class="cm-det-trust-grid">
               <div class="cm-det-trust-badge"><i class="fa-solid fa-shield-halved"></i> 100% Secure Payment</div>
               <div class="cm-det-trust-badge"><i class="fa-solid fa-truck-fast"></i> Fast Delivery Across BD</div>
               <div class="cm-det-trust-badge"><i class="fa-solid fa-rotate-left"></i> Easy Return Policy</div>
               <div class="cm-det-trust-badge"><i class="fa-solid fa-headset"></i> 24/7 Support</div>
-            </div>
-          </div>
-        `;
-    }, 40);
-  };
+            </div>`;
+        };
+      }
+    })();
+    </script>
 
-  let modalQty = 1;
-  window.changeModalQty = function(d) {
-    modalQty = Math.max(1, modalQty + d);
-    const el = document.getElementById('modalQtyVal');
-    if (el) el.textContent = modalQty;
-  };
-
-  window.addToCartModalDirect = function(pid) {
-    const p = storeData.products.find(x => x.id === pid);
-    if (!p) return;
-    const q = Number(document.getElementById('modalQtyVal')?.textContent || 1);
-    for (let i = 0; i < q; i++) addToCart(pid, activeDetailsSize);
-    closeAllOverlays();
-    showToast(`${q}টি পণ্য কার্টে যোগ হয়েছে!`);
-    openDrawer('cartDrawer');
-  };
-
-  window.openModalWhatsApp = function(pid) {
-    const p = storeData.products.find(x => x.id === pid);
-    if (!p) return;
-    const s = getSettings();
-    let wa = String(s.whatsapp || '01767068529').replace(/[^0-9]/g, '');
-    if (wa.startsWith('01')) wa = '88' + wa;
-    const q = Number(document.getElementById('modalQtyVal')?.textContent || 1);
-    const shareUrl = `${location.origin}${location.pathname}?product=${encodeURIComponent(p.id)}`;
-    const msg = `আসসালামু আলাইকুম! আমি এই পণ্যটি অর্ডার করতে চাই:\n📦 পণ্য: ${p.name} x${q}${activeDetailsSize ? `\n📏 সাইজ: ${activeDetailsSize}` : ''}\n🏷️ দাম: ৳ ${formatPrice(p.price * q)}\n🔗 লিংক: ${shareUrl}`;
-    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-  };
-})();
-</script>
+    <script src="chatbot.js" defer></script>
 </body>
 </html>
