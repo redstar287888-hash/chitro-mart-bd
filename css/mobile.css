@@ -201,3 +201,10 @@ button, a, select { touch-action: manipulation !important; }
   .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .addr-grid-2 { grid-template-columns: 1fr; }
 }
+/* প্রোফাইল বা কোনো পপআপ খুললে পেছনের সাইট ব্লার হওয়া সম্পূর্ণ বন্ধ */
+.overlay,
+.overlay.active {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(0, 0, 0, 0.28) !important; /* হালকা শ্যাডো থাকবে, কিন্তু সাইট ১% ও ঘোলা/ব্লার হবে না */
+}
