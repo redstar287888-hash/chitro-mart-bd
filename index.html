@@ -921,5 +921,230 @@
     <script src="js/profile.js" defer></script>
     <script src="js/ui-extras.js" defer></script>
     <script src="chatbot.js" defer></script>
+    <!-- ================= CHITRO MART BD: IPHONE SAFARI STORAGE & SPEED CONTROLLER ================= -->
+<link rel="preconnect" href="https://mohasagor.com" crossorigin>
+<link rel="dns-prefetch" href="https://mohasagor.com">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<link rel="stylesheet" href="mobile.css">
+
+<script>
+(function initChitroCrossBrowserAndMobileRepair() {
+  const IDB_NAME = "cm_progressive_db_v5";
+  const IDB_STORE = "store_cache";
+  const PAGE_SIZE = 20;
+  let renderedCount = PAGE_SIZE;
+  let autoScrollObserver = null;
+  let isLoadingNext = false;
+
+  // ১. আইফোন (iOS Safari) QuotaExceededError ক্র্যাশ সম্পূর্ণ বন্ধ
+  const _origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(key, val) {
+    try {
+      _origSetItem(key, val);
+    } catch (e) {}
+  };
+
+  // ২. পপআপ খুললে ফ্লোটিং বাটনগুলো লুকানোর জন্য বডি ক্লাস হ্যান্ডলার
+  const overlayEl = $('overlay');
+  if (overlayEl) {
+    const checkOverlay = () => {
+      const isOpen = overlayEl.classList.contains('active') || !!document.querySelector('.modal.active, .drawer.active');
+      document.body.classList.toggle('cm-has-overlay', isOpen);
+    };
+    new MutationObserver(checkOverlay).observe(overlayEl, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('click', () => setTimeout(checkOverlay, 150));
+  }
+
+  // ৩. IndexedDB হেল্পার
+  function openIdb() {
+    return new Promise((resolve) => {
+      try {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = () => resolve(null);
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbGet(key) {
+    const db = await openIdb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  async function idbSet(key, val) {
+    const db = await openIdb();
+    if (!db) return;
+    try {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(val, key);
+    } catch (e) {}
+  }
+
+  // ৪. ২০টি করে ফাস্ট প্রোডাক্ট রেন্ডারার
+  window.renderProducts = function() {
+    const c = $('productContainer');
+    if (!c) return;
+
+    if (!storeData.products.length) {
+      if (!hasCloudLoaded) return;
+      c.innerHTML = `<div class="empty-state"><i class="fa-solid fa-box-open" style="font-size:34px;margin-bottom:8px"></i><p>এখনো কোনো প্রোডাক্ট নেই</p></div>`;
+      return;
+    }
+
+    const q = ($('searchInput')?.value || '').trim().toLowerCase();
+    let list = storeData.products.filter(p =>
+      (activeCategory === 'ALL' || p.category === activeCategory) &&
+      ((p.name || '').toLowerCase().includes(q) || (p.spec || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q) || (p.id || '').toLowerCase().includes(q))
+    );
+
+    const sv = $('sortSelect')?.value || 'newest';
+    if (sv === 'low') list = [...list].sort((a, b) => a.price - b.price);
+    else if (sv === 'high') list = [...list].sort((a, b) => b.price - a.price);
+
+    if (!list.length) {
+      c.innerHTML = `<div class="empty-state"><p>কোনো পণ্য পাওয়া যায়নি।</p><button class="empty-action-btn" onclick="resetFilter()">সব দেখুন</button></div>`;
+      return;
+    }
+
+    const displayList = list.slice(0, renderedCount);
+
+    c.innerHTML = displayList.map((p, idx) => {
+      const isW = wishlist.includes(p.id);
+      const sz = extractSizes(p);
+      const imgs = getProductImages(p);
+      const disc = (p.oldPrice && p.oldPrice > p.price) ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
+      const revs = p.reviews || [];
+      const avg = revs.length ? (revs.reduce((s, r) => s + Number(r.stars), 0) / revs.length).toFixed(1) : null;
+      const autoAlt = esc(`${p.name || 'Product'} - CHITRO MART BD`);
+
+      return `<div class="product-card cm-fade-in">${p.isHot ? '<span class="badge-hot">Hot</span>' : ''}${disc > 0 ? `<span class="badge-disc">-${disc}%</span>` : ''}
+        <button class="wish-heart-btn ${isW ? 'active' : ''}" onclick="toggleWishlist('${p.id}')" aria-label="Add to Wishlist"><i class="fa-${isW ? 'solid' : 'regular'} fa-heart"></i></button>
+        <div class="product-img" onclick="openDetailsModal('${p.id}')">
+          <img src="${imgs[0] || ''}"
+               alt="${autoAlt}"
+               referrerpolicy="no-referrer"
+               loading="${idx < 6 ? 'eager' : 'lazy'}"
+               ${idx < 4 ? 'fetchpriority="high"' : ''}
+               decoding="async"
+               onerror="this.src='https://placehold.co/500x500/0f172a/f59e0b?text=CHITRO+MART'">
+          ${imgs.length > 1 ? `<span class="multi-img-badge">${imgs.length} ছবি</span>` : ''}
+        </div>
+        <h4 class="product-title" onclick="openDetailsModal('${p.id}')">${esc(p.name)}</h4>
+        <p class="product-short">${esc(getShortHighlight(p))}</p>
+        ${avg ? `<div class="card-rating">★ ${avg} <span>(${revs.length})</span></div>` : ''}
+        ${sz.length ? `<div class="card-size-tags">${sz.map(s => `<span class="size-mini-tag">${esc(s)}</span>`).join('')}</div>` : ''}
+        <div class="product-price"><span class="current-price">৳ ${formatPrice(p.price)}</span>${p.oldPrice ? `<span class="old-price">৳ ${formatPrice(p.oldPrice)}</span>` : ''}</div>
+        <div class="card-btn-row"><button class="btn-details" onclick="openDetailsModal('${p.id}')"><i class="fa-solid fa-circle-info"></i> Details</button><button class="btn-order-now" onclick="openOrderModal('${p.id}')"><i class="fa-solid fa-bolt"></i> Order Now</button></div></div>`;
+    }).join('');
+
+    if (list.length > renderedCount) {
+      c.innerHTML += `
+        <div class="cm-auto-loader-wrap" id="cmAutoSentinel">
+          <i class="fa-solid fa-circle-notch fa-spin cm-auto-spin"></i>
+          <span class="cm-auto-txt">আরও পণ্য লোড হচ্ছে... (${displayList.length} / ${list.length})</span>
+        </div>`;
+      setupAutoScrollObserver();
+    }
+  };
+
+  function setupAutoScrollObserver() {
+    if (autoScrollObserver) autoScrollObserver.disconnect();
+    const target = document.getElementById("cmAutoSentinel");
+    if (!target) return;
+
+    autoScrollObserver = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && !isLoadingNext) {
+        isLoadingNext = true;
+        setTimeout(() => {
+          renderedCount += PAGE_SIZE;
+          renderProducts();
+          isLoadingNext = false;
+        }, 60);
+      }
+    }, { rootMargin: "450px" });
+
+    autoScrollObserver.observe(target);
+  }
+
+  const _origFilterByCat = window.filterByCategory;
+  window.filterByCategory = function(c) { renderedCount = PAGE_SIZE; _origFilterByCat(c); };
+  const _origResetFilter = window.resetFilter;
+  window.resetFilter = function() { renderedCount = PAGE_SIZE; _origResetFilter(); };
+  const _origHandleSearch = window.handleSearchInput;
+  window.handleSearchInput = function() { renderedCount = PAGE_SIZE; _origHandleSearch(); };
+
+  // ৫. আইফোন ও অ্যান্ড্রয়েডের জন্য বুলেটপ্রুফ ক্লাউড লোডার
+  window.loadStoreFromCloud = async function() {
+    let shownInitial = false;
+    try {
+      const cachedIdb = await idbGet("store_data");
+      if (cachedIdb && cachedIdb.products?.length) {
+        storeData = cachedIdb;
+        hasCloudLoaded = true;
+        hasCachedStore = true;
+        shownInitial = true;
+        applySettings(true);
+        renderAll();
+      }
+    } catch (e) {}
+
+    if (!shownInitial) {
+      try {
+        const fastRes = await fetch(`/api/store?fast=1&t=${Date.now()}`);
+        if (fastRes.ok) {
+          const fastData = await fastRes.json();
+          if (fastData && fastData.products?.length) {
+            storeData = normalizeStore(fastData);
+            hasCloudLoaded = true;
+            shownInitial = true;
+            applySettings(true);
+            renderAll();
+          }
+        }
+      } catch (e) {}
+    }
+
+    setTimeout(async () => {
+      try {
+        let fullRes = await fetch(`/api/store?t=${Date.now()}`);
+        if (!fullRes.ok) fullRes = await fetch(`${FB_URL}/store.json?t=${Date.now()}`, { cache: "no-store" });
+        if (fullRes.ok) {
+          const fullData = await fullRes.json();
+          if (fullData && typeof fullData === "object") {
+            const nextStore = normalizeStore(fullData);
+            const changed = nextStore.updatedAt !== storeData.updatedAt || nextStore.products.length !== storeData.products.length;
+            storeData = nextStore;
+            hasCloudLoaded = true;
+            await idbSet("store_data", storeData);
+            if (!shownInitial || changed) {
+              applySettings(true);
+              renderAll();
+            }
+          }
+        }
+      } catch (e) {}
+    }, shownInitial ? 500 : 10);
+  };
+
+  loadStoreFromCloud();
+})();
+</script>
+
+<script src="chatbot.js"></script>
 </body>
 </html>
