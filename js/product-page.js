@@ -78,7 +78,20 @@ async function initProductLandingPage() {
     </div>`;
     return;
   }
-
+// ০. আগের পেজ থেকে ক্লিক করা প্রোডাক্টের প্রিভিউ থাকলে মুহূর্তেই দেখানো
+  try {
+    const rawPrev = sessionStorage.getItem("cm_nav_preview");
+    if (rawPrev) {
+      const prev = JSON.parse(rawPrev);
+      const pCode = String(prev?.sku || prev?.id || "").trim().toLowerCase();
+      if (prev && (pCode === code.toLowerCase() || String(prev.id || "").toLowerCase() === code.toLowerCase())) {
+        lpProduct = prev;
+        renderLandingPageUI();
+        renderedFast = true;
+      }
+    }
+  } catch (e) {}
+   
   // ১. ডিভাইস ক্যাশ থাকলে দ্রুত চেক করা (শুধু পূর্ণ ডিটেইলস থাকলে সাথে সাথে দেখাবে)
   let renderedFast = false;
   const cached = (typeof idbGet === "function") ? await idbGet("store_data") : null;
