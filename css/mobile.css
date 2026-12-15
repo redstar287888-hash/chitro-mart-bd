@@ -1,14 +1,21 @@
 /* =========================================================
-   CHITRO MART BD — Mobile Header, Search Bar, Footer & Layout Fix (css/mobile.css)
+   CHITRO MART BD — Clean App-Style Mobile Design & Overflow Fix (css/mobile.css)
    ========================================================= */
 
-/* 1. Desktop & Global Safe Fixes */
+/* Global Safe Fixes */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
 .action-info small {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   margin-bottom: 3px;
   line-height: 1.2;
+}
+.cm-mob-menu-btn,
+.cm-mob-filter-btn {
+  display: none;
 }
 .cm-otp-signup-box {
   display: none;
@@ -51,29 +58,58 @@
   object-fit: cover;
 }
 
-/* 2. Mobile Header, Full-Width Search Bar & Footer (<= 960px) */
+/* =========================================================
+   MOBILE DESIGN (Screenshot 2 Style + Zero Overflow)
+   ========================================================= */
 @media (max-width: 960px) {
-  .top-bar {
-    padding: 5px 0 !important;
-    font-size: 11px !important;
+  html, body {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    background: #f8fafc !important;
+    background-image: none !important;
   }
-  .top-bar-flex {
-    justify-content: center !important;
-    text-align: center !important;
-  }
-  .top-left {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    gap: 4px 8px !important;
-  }
-  .top-left .divider,
-  .top-right-social {
+  body::before,
+  body::after {
     display: none !important;
   }
 
+  .container {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 12px !important;
+    margin: 0 auto !important;
+  }
+
+  /* অফ-স্ক্রিন ড্রয়ার ডান দিকে বেরিয়ে স্ক্রিন চওড়া করা বন্ধ করবে */
+  .drawer {
+    right: 0 !important;
+    transform: translateX(105%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    max-width: 100vw !important;
+  }
+  .drawer.active {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  /* টপ বার ও ডেস্কটপ ন্যাভবার মোবাইলে হাইড (ক্লিন অ্যাপ লুক) */
+  .top-bar,
+  .navbar {
+    display: none !important;
+  }
+
+  /* ১. ক্লিন হেডার (☰ + লোগো + Wishlist + Cart) */
   .main-header {
-    padding: 10px 0 !important;
+    padding: 9px 0 10px !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 90 !important;
+    width: 100% !important;
   }
   .header-flex {
     display: flex !important;
@@ -81,209 +117,463 @@
     align-items: center !important;
     justify-content: space-between !important;
     gap: 8px !important;
+    width: 100% !important;
+  }
+  .cm-mob-menu-btn {
+    order: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    border: none !important;
+    background: transparent !important;
+    color: #0f172a !important;
+    font-size: 19px !important;
+    flex-shrink: 0 !important;
+    padding: 0 !important;
   }
   .logo {
-    order: 1 !important;
+    order: 2 !important;
     flex: 1 1 auto !important;
     min-width: 0 !important;
     gap: 8px !important;
   }
   .logo-icon {
-    width: 36px !important;
-    height: 36px !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9px !important;
     flex-shrink: 0 !important;
   }
   .logo-icon svg {
-    width: 36px !important;
-    height: 36px !important;
+    width: 34px !important;
+    height: 34px !important;
   }
   .logo-text {
     min-width: 0 !important;
   }
   .logo-text h1 {
-    font-size: 16px !important;
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    color: #064e3b !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
   }
   .logo-text p {
-    font-size: 10px !important;
+    font-size: 9.5px !important;
+    color: #64748b !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
   .cm-trusted-badge {
     display: none !important;
   }
 
   .header-actions {
-    order: 2 !important;
+    order: 3 !important;
     display: flex !important;
     align-items: center !important;
-    gap: 12px !important;
+    gap: 13px !important;
     flex-shrink: 0 !important;
   }
   .header-actions .cm-hdr-home,
   .header-actions .hdr-track-pill,
+  .header-actions .cm-hdr-account,
   .header-actions .action-info {
     display: none !important;
   }
   .header-actions .action-item i {
-    font-size: 19px !important;
+    font-size: 20px !important;
+    color: #0f172a !important;
   }
 
-  /* মোবাইল সার্চ বার: কোনায় না গিয়ে পুরো স্ক্রিন জুড়ে লোগোর নিচে বসবে */
-  .search-box {
-    order: 3 !important;
+  /* ২. সার্চ বার + পাশে সবুজ ফিল্টার বাটন */
+  .cm-search-row {
+    order: 4 !important;
     flex: 0 0 100% !important;
     width: 100% !important;
-    max-width: 100% !important;
-    margin: 2px 0 0 !important;
-    padding: 3px 3px 3px 14px !important;
     display: flex !important;
     align-items: center !important;
-    box-sizing: border-box !important;
+    gap: 8px !important;
+    margin-top: 2px !important;
+  }
+  .search-box {
+    order: 4 !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 2px 4px 2px 12px !important;
+    background: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 50px !important;
+    height: 38px !important;
   }
   .search-box input {
     flex: 1 1 auto !important;
     width: 100% !important;
     min-width: 0 !important;
-    font-size: 13.5px !important;
+    font-size: 13px !important;
   }
   .search-btn {
-    width: 42px !important;
-    height: 34px !important;
+    width: 34px !important;
+    height: 32px !important;
     flex-shrink: 0 !important;
   }
-
-  .navbar {
-    padding: 8px 0 !important;
+  .cm-mob-filter-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: #0ea646 !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    flex-shrink: 0 !important;
+    box-shadow: 0 4px 10px rgba(14, 166, 70, 0.25) !important;
   }
-  .nav-flex {
+
+  /* হ্যামবার্গার ক্লিক করলে মোবাইল ক্যাটাগরি ড্রয়ার */
+  .cm-mob-cat-sheet {
+    position: fixed;
+    top: 104px;
+    left: 12px;
+    right: 12px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+    z-index: 9999;
+    display: none;
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+  .cm-mob-cat-sheet.active {
+    display: block;
+  }
+
+  /* ৩. কমপ্যাক্ট হিরো ব্যানার (২ নম্বর ছবির মতো সুন্দর পাশাপাশি) */
+  .hero-slider-wrap {
+    margin-top: 12px !important;
+    min-height: 165px !important;
+    border-radius: 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    border: 1px solid #bbf7d0 !important;
+    box-shadow: 0 6px 18px rgba(14, 166, 70, 0.1) !important;
+  }
+  .hero-slide {
+    min-height: 165px !important;
+    padding: 16px 14px 28px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    text-align: left !important;
+    gap: 10px !important;
+  }
+  .hero-brush-offer,
+  .slider-arrow,
+  .welcome-badge,
+  .hero-pod.side,
+  .hero-pod-base {
+    display: none !important;
+  }
+  .hero-content {
+    flex: 1 1 58% !important;
+    min-width: 0 !important;
+    max-width: 60% !important;
+  }
+  .hero-content h2 {
+    font-size: 18px !important;
+    line-height: 1.18 !important;
+    margin-bottom: 5px !important;
+  }
+  .hero-content p {
+    display: none !important;
+  }
+  .hero-features {
+    font-size: 9.5px !important;
+    gap: 4px !important;
+    margin: 0 0 9px !important;
+    justify-content: flex-start !important;
+    line-height: 1.3 !important;
+  }
+  .hero-features i {
+    display: none !important;
+  }
+  .shop-now-btn {
+    padding: 7px 14px !important;
+    font-size: 11.5px !important;
+    border-radius: 50px !important;
+  }
+  .hero-right {
+    flex: 0 0 38% !important;
+    padding-top: 0 !important;
+    justify-content: flex-end !important;
+  }
+  .hero-pod.main .hero-pod-img {
+    width: 112px !important;
+    height: 122px !important;
+    border-radius: 14px !important;
+    border: 2.5px solid #ffffff !important;
+  }
+  .slider-dots {
+    bottom: 8px !important;
+  }
+
+  /* ৪. Shop by Category (৪ কলাম × ২ সারি = ক্লিন কার্ড) */
+  .section-block {
+    margin-top: 18px !important;
+  }
+  .section-header {
+    margin-bottom: 10px !important;
     gap: 8px !important;
   }
-  .all-cat-btn {
-    padding: 7px 13px !important;
-    font-size: 12.5px !important;
+  .section-header h3,
+  .cm-feat-pill h3 {
+    font-size: 16px !important;
+    padding-left: 10px !important;
   }
-  .help-wa-pill {
-    padding: 6px 10px !important;
-    font-size: 11px !important;
+  .category-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .category-card {
+    padding: 9px 4px !important;
+    border-radius: 12px !important;
+    background: #f0fdf4 !important;
+    border: 1px solid #dcfce7 !important;
+    box-shadow: none !important;
+  }
+  .cat-img-circle {
+    width: 44px !important;
+    height: 44px !important;
+    margin: 0 auto 6px !important;
+    padding: 2px !important;
+  }
+  .category-card h4 {
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
-  /* মোবাইল Footer সুন্দর ২ কলাম + ফুল-উইডথ */
+  /* ৫. প্রোডাক্ট কার্ড (২ কলাম + ২ নম্বর ছবির বাটন স্টাইল) */
+  .header-tools {
+    width: 100% !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .cm-tab-pills {
+    gap: 4px !important;
+  }
+  .cm-qtab {
+    padding: 4px 10px !important;
+    font-size: 10.5px !important;
+  }
+  .sort-select {
+    font-size: 11px !important;
+    padding: 4px 8px !important;
+  }
+  .product-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 220px !important;
+  }
+  .product-card {
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 8px !important;
+    border-radius: 14px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04) !important;
+  }
+  .card-top-badges {
+    top: 10px !important;
+    left: 10px !important;
+  }
+  .badge-disc,
+  .badge-hot {
+    font-size: 9.5px !important;
+    padding: 2px 7px !important;
+  }
+  .wish-heart-btn {
+    top: 10px !important;
+    right: 10px !important;
+    width: 26px !important;
+    height: 26px !important;
+  }
+  .product-img {
+    height: 145px !important;
+    min-height: 145px !important;
+    background: #ffffff !important;
+    margin-bottom: 6px !important;
+  }
+  .product-img img {
+    object-fit: contain !important;
+  }
+  .product-title {
+    font-size: 12.5px !important;
+    margin-bottom: 2px !important;
+  }
+  .product-short {
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
+  }
+  .product-price {
+    margin-bottom: 8px !important;
+  }
+  .current-price {
+    font-size: 14.5px !important;
+  }
+  .card-btn-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 5px !important;
+  }
+  .btn-add-cart {
+    background: #ffffff !important;
+    color: #065f46 !important;
+    border: 1.2px solid #0ea646 !important;
+    border-radius: 8px !important;
+    font-size: 10px !important;
+    padding: 6px 2px !important;
+  }
+  .btn-order-now {
+    background: #0ea646 !important;
+    color: #ffffff !important;
+    border: 1.2px solid #0ea646 !important;
+    border-radius: 8px !important;
+    font-size: 10px !important;
+    padding: 6px 2px !important;
+  }
+
+  /* ৬. ট্রাস্ট স্ট্রিপ (৪ কলাম এক লাইনে, ২ নম্বর ছবির মতো) */
+  .flash-bar {
+    padding: 10px 12px !important;
+    font-size: 12px !important;
+    justify-content: center !important;
+    text-align: center !important;
+    border-radius: 12px !important;
+  }
+  .promo-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+    margin: 18px 0 !important;
+  }
+  .trust-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    background: #f0fdf4 !important;
+    border: 1px solid #dcfce7 !important;
+    border-radius: 14px !important;
+    padding: 10px 6px !important;
+  }
+  .trust-card {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2px !important;
+  }
+  .trust-card i {
+    font-size: 18px !important;
+    margin-bottom: 3px !important;
+  }
+  .trust-card h4 {
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+  }
+  .trust-card p {
+    display: none !important;
+  }
+
+  /* ৭. ফুটার (একদম পরিষ্কার, কোনো লেখা কাটবে না) */
   .footer {
-    padding-top: 28px !important;
+    padding-top: 26px !important;
+    width: 100% !important;
+    overflow: hidden !important;
   }
   .footer-grid {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 18px 14px !important;
-    padding-bottom: 22px !important;
+    gap: 18px 12px !important;
+    padding-bottom: 20px !important;
   }
   .footer-grid .footer-col:first-child,
   .footer-grid .footer-col:nth-child(4),
   .footer-grid .footer-col:last-child {
     grid-column: 1 / -1 !important;
   }
-  .footer-col h4 {
-    font-size: 14px !important;
-    margin-bottom: 8px !important;
-  }
-  .footer-col ul li {
-    margin-bottom: 6px !important;
-  }
-  .footer-col ul li a {
-    font-size: 12.5px !important;
-  }
-  .footer-help-btn,
-  .fb-page-btn {
-    padding: 8px 14px !important;
-    font-size: 12px !important;
-    white-space: nowrap !important;
+  .footer-bottom {
+    flex-direction: column !important;
+    text-align: center !important;
+    gap: 4px !important;
+    padding: 12px 0 78px !important;
   }
   .partners-bar {
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: 10px !important;
   }
-  .footer-bottom {
-    flex-direction: column !important;
-    text-align: center !important;
-    gap: 4px !important;
-    padding: 14px 0 78px !important;
-  }
-}
 
-/* 3. Small Mobile Grid & Floating Buttons (<= 768px) */
-@media (max-width: 768px) {
-  body {
-    padding-bottom: 64px !important;
+  /* ৮. ফ্লোটিং বাটন ও বটম ন্যাভবার (ওভারল্যাপ হবে না) */
+  .cm-discount-float,
+  #cmScrollTopBtn {
+    display: none !important;
   }
-  .container {
-    padding: 0 12px !important;
-  }
-  .promo-grid {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-    margin: 22px 0 !important;
-  }
-  .trust-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-  }
-  .trust-card {
-    padding: 12px 10px !important;
-  }
-  .flash-bar {
-    padding: 11px 14px !important;
-    justify-content: center !important;
-    text-align: center !important;
-  }
-  .section-header {
-    gap: 8px !important;
-  }
-  .header-tools {
-    width: 100% !important;
-    justify-content: space-between !important;
-    flex-wrap: wrap !important;
-    gap: 8px !important;
-  }
-
-  .card-btn-row {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 5px !important;
-  }
-  .btn-add-cart,
-  .btn-order-now,
-  .btn-details {
-    font-size: 10.5px !important;
-    padding: 7px 3px !important;
-  }
-
-  .float-wa {
+  .float-chat {
     bottom: 70px !important;
     right: 12px !important;
     width: 44px !important;
     height: 44px !important;
-    font-size: 22px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    justify-content: center !important;
+    font-size: 19px !important;
   }
-  .float-chat {
+  .float-chat span {
+    display: none !important;
+  }
+  .float-wa {
     bottom: 120px !important;
     right: 12px !important;
-    padding: 7px 11px !important;
-    font-size: 11px !important;
-  }
-  #cmScrollTopBtn {
-    bottom: 162px !important;
-    right: 14px !important;
-    width: 36px !important;
-    height: 36px !important;
-    font-size: 13px !important;
+    width: 42px !important;
+    height: 42px !important;
+    font-size: 21px !important;
   }
 
-  .modal {
-    width: 95% !important;
+  .cm-mobile-nav {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 60px !important;
+    background: #ffffff !important;
+    border-top: 1px solid #e2e8f0 !important;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.05) !important;
   }
-  .drawer {
-    max-width: 100% !important;
+  .cm-mob-item span {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 64px !important;
+  }
+  body {
+    padding-bottom: 64px !important;
   }
 }
