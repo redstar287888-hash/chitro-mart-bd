@@ -34,9 +34,12 @@ export async function onRequestGet(context) {
     let product = null;
     let brand = "Chitro Mart bd";
 
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 1200);
     const apiRes = await fetch(`${url.origin}/api/store?sku=${encodeURIComponent(rawCode)}`, {
-      cf: { cacheTtl: 120 }
-    }).catch(() => null);
+      cf: { cacheTtl: 120 },
+      signal: ac.signal
+    }).catch(() => null).finally(() => clearTimeout(timer));
 
     if (apiRes && apiRes.ok) {
       const apiData = await apiRes.json();
