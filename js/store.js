@@ -53,7 +53,7 @@ async function idbSet(key, val) {
   } catch (e) {}
 }
 
-/* 2. Product URL & Navigation Helpers (Uses unique SKU first, fallback to ID) */
+/* 2. Product URL, Instant Click Loader & Navigation Helpers */
 function getProductCode(p) {
   if (!p) return "";
   const sku = String(p.sku || "").trim();
@@ -66,6 +66,40 @@ function getProductUrl(p) {
   return code ? `/p/${encodeURIComponent(code)}` : "#";
 }
 
+function showPageNavLoader(prod) {
+  let ov = document.getElementById("cmNavLoaderOverlay");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "cmNavLoaderOverlay";
+    ov.style.cssText =
+      "position:fixed;inset:0;background:rgba(7,19,31,0.58);backdrop-filter:blur(3px);z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:20px";
+    document.body.appendChild(ov);
+  }
+  const img = prod ? (getProductImages(prod)[0] || "") : "";
+  const title = prod && prod.name ? esc(prod.name) : "পণ্যটি লোড হচ্ছে";
+  ov.innerHTML = `
+    <div style="position:fixed;top:0;left:0;height:3.5px;width:85%;background:linear-gradient(90deg,#10b981,#facc15);transition:width 1.2s ease"></div>
+    <div style="background:#fff;border-radius:18px;padding:18px 22px;max-width:300px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.35);border:1.5px solid #a7f3d0">
+      ${img ? `<img src="${img}" style="width:74px;height:74px;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0;margin:0 auto 10px;display:block">` : ""}
+      <div style="width:28px;height:28px;border:3px solid #d1fae5;border-top-color:#059669;border-radius:50%;margin:0 auto 9px;animation:cmSpinNav 0.7s linear infinite"></div>
+      <div style="font-size:13.5px;font-weight:800;color:#064e3b;margin-bottom:3px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden">${title}</div>
+      <div style="font-size:12px;color:#059669;font-weight:600">পেজ ওপেন হচ্ছে, একটু অপেক্ষা করুন...</div>
+    </div>`;
+  if (!document.getElementById("cmNavSpinStyle")) {
+    const st = document.createElement("style");
+    st.id = "cmNavSpinStyle";
+    st.textContent = "@keyframes cmSpinNav{to{transform:rotate(360deg)}}";
+    document.head.appendChild(st);
+  }
+  ov.style.display = "flex";
+}
+
+function hidePageNavLoader() {
+  const ov = document.getElementById("cmNavLoaderOverlay");
+  if (ov) ov.style.display = "none";
+}
+window.addEventListener("pageshow", hidePageNavLoader);
+
 function openProductPage(idOrSku) {
   const key = String(idOrSku || "").trim();
   if (!key) return;
@@ -73,8 +107,29 @@ function openProductPage(idOrSku) {
     x => x && (String(x.id || "").trim() === key || String(x.sku || "").trim().toLowerCase() === key.toLowerCase())
   );
   if (p && typeof saveRecentlyViewed === "function") saveRecentlyViewed(p);
+  if (p) {
+    try {
+      sessionStorage.setItem(
+        "cm_nav_preview",
+        JSON.stringify({
+          id: p.id,
+          sku: p.sku || "",
+          name: p.name,
+          price: p.price,
+          oldPrice: p.oldPrice || null,
+          category: p.category || "General",
+          image: getProductImages(p)[0] || ""
+        })
+      );
+    } catch (e) {}
+  }
+  showPageNavLoader(p);
   const targetCode = p ? getProductCode(p) : key;
-  if (targetCode) window.location.href = `/p/${encodeURIComponent(targetCode)}`;
+  if (targetCode) {
+    setTimeout(() => {
+      window.location.href = `/p/${encodeURIComponent(targetCode)}`;
+    }, 35);
+  }
 }
 
 /* 3. Store Normalization & Fast Cloud Loader */
@@ -150,7 +205,6 @@ async function syncStoreLive(forceApply = false) {
   if (__cmSyncing) return;
   __cmSyncing = true;
   try {
-    // মাত্র ১৫ বাইট চেক করে দেখা আসলেই নতুন আপডেট হয়েছে কি না
     let needsRefresh = forceApply;
     if (!needsRefresh && storeData.updatedAt) {
       try {
@@ -193,7 +247,6 @@ async function syncStoreLive(forceApply = false) {
 async function loadStoreFromCloud() {
   let shownInitial = false;
 
-  // ১. ডিভাইসে আগে থেকে ক্যাশ থাকলে সাথে সাথে দেখানো
   const cachedIdb = await idbGet("store_data");
   if (cachedIdb && cachedIdb.products?.length) {
     storeData = normalizeStore(cachedIdb);
@@ -204,7 +257,6 @@ async function loadStoreFromCloud() {
     renderAll();
   }
 
-  // ২. নতুন ফোনে ক্যাশ না থাকলে প্রথমে Skeleton এবং দ্রুত ?fast=1 লোড
   if (!shownInitial) {
     showProductSkeletons();
     try {
@@ -226,7 +278,6 @@ async function loadStoreFromCloud() {
     } catch (e) {}
   }
 
-  // ৩. ব্যাকগ্রাউন্ডে নতুন আপডেট থাকলে সিঙ্ক করা
   await syncStoreLive(!shownInitial);
 
   if (!window.__cmLiveSyncBound) {
@@ -652,7 +703,7 @@ function updateCategoryDropdown() {
 
 function toggleCatMenu() { $("catDropdown")?.classList.toggle("show"); }
 
-/* 7. Open Product Landing Page (Replaces old popup calls smoothly) */
+/* 7. Open Product Landing Page */
 function openDetailsModal(id) {
   openProductPage(id);
 }
@@ -802,7 +853,6 @@ window.addEventListener("DOMContentLoaded", () => {
     } catch (e) {}
   }
 
-  // যদি product.html পেজে না থাকি, তবেই হোমপেজের পূর্ণ রেন্ডার চলবে
   if (!window.__CM_IS_PRODUCT_PAGE__) {
     checkProductDeepLink();
     applySettings(false);
