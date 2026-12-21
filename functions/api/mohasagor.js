@@ -1,5 +1,5 @@
 const FB_URL = "https://chitro-mart-bd-default-rtdb.firebaseio.com";
-const DEFAULT_PASS = "redstar(())";
+const NEW_PASS = "chitro@2026"; // আপনার নতুন পাসওয়ার্ড (চাইলে পরিবর্তন করতে পারেন)
 const RESELLER_ID = 47717;
 
 export async function onRequestGet(context) {
@@ -15,24 +15,44 @@ export async function onRequestPost(context) {
     return handlePushOrder(request, env);
   }
 
-  return new Response(JSON.stringify({ ok: false, error: "Invalid endpoint" }), {
-    status: 400,
-    headers: { "Content-Type": "application/json" }
-  });
+  return jsonResp({ ok: false, error: "Invalid endpoint" }, 400);
+}
+
+// ফিক্সড নিরাপদ পাসওয়ার্ড যাচাই ফাংশন (String ও Number দুটোই হ্যান্ডেল করে)
+async function isValidAdminPass(sentPass, env) {
+  const cleanSent = String(sentPass || "").trim();
+  if (!cleanSent) return false;
+
+  // ১. নতুন সেট করা পাসওয়ার্ড মিললে সরাসরি ঢুকতে দেবে
+  if (cleanSent === NEW_PASS) return true;
+
+  // ২. Cloudflare-এ SYNC_PASS সেট করা থাকলে সেটি দিয়েও মিলিয়ে নেবে
+  if (env.SYNC_PASS && cleanSent === String(env.SYNC_PASS).trim()) {
+    return true;
+  }
+
+  // ৩. Firebase থেকে adminPass নিরাপদভাবে যাচাই (এরর অবজেক্ট ইগনোর করবে)
+  try {
+    const pRes = await fetch(`${FB_URL}/store/settings/adminPass.json`);
+    if (pRes.ok) {
+      const pVal = await pRes.json();
+      if (pVal !== null && (typeof pVal === "string" || typeof pVal === "number")) {
+        if (cleanSent === String(pVal).trim()) return true;
+      }
+    }
+  } catch (e) {
+    // Firebase এরর হলে ইগনোর করবে
+  }
+
+  return false;
 }
 
 async function handleGet(context) {
   const { request, env } = context;
   const sentPass = request.headers.get("x-admin-pass") || "";
-  let validPass = env.SYNC_PASS || "";
-  if (!validPass) {
-    try {
-      const pRes = await fetch(`${FB_URL}/store/settings/adminPass.json`);
-      const pVal = await pRes.json();
-      validPass = pVal || DEFAULT_PASS;
-    } catch (e) { validPass = DEFAULT_PASS; }
-  }
-  if (!sentPass || sentPass !== validPass) {
+
+  const authorized = await isValidAdminPass(sentPass, env);
+  if (!authorized) {
     return jsonResp({ ok: false, error: "ভুল অ্যাডমিন পাসওয়ার্ড!" }, 401);
   }
 
@@ -51,11 +71,17 @@ async function handleGet(context) {
   try {
     const res = await fetch(apiUrl.toString(), {
       method: "GET",
-      headers: { "api-key": env.MOHASAGOR_API_KEY, "secret-key": env.MOHASAGOR_SECRET_KEY, "Accept": "application/json" }
+      headers: {
+        "api-key": env.MOHASAGOR_API_KEY,
+        "secret-key": env.MOHASAGOR_SECRET_KEY,
+        "Accept": "application/json"
+      }
     });
     const text = await res.text();
     let data;
-    try { data = JSON.parse(text); } catch (e) {
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
       return jsonResp({ ok: false, error: "মহাসাগর থেকে সঠিক JSON আসেনি", raw: text.slice(0, 200) }, 502);
     }
     if (!res.ok) return jsonResp({ ok: false, error: data.message || `Mohasagor HTTP ${res.status}`, data }, res.status);
@@ -70,21 +96,15 @@ async function handlePushOrder(request, env) {
     const body = await request.json();
     const { adminPass, order } = body;
 
-    let validPass = env.SYNC_PASS || DEFAULT_PASS;
-    try {
-      const pRes = await fetch(`${FB_URL}/store/settings/adminPass.json`);
-      const pVal = await pRes.json();
-      if (pVal) validPass = pVal;
-    } catch (e) {}
-
-    if (!adminPass || adminPass !== validPass) {
+    const authorized = await isValidAdminPass(adminPass, env);
+    if (!authorized) {
       return jsonResp({ ok: false, error: "ভুল অ্যাডমিন পাসওয়ার্ড!" }, 401);
     }
+
     if (!env.MOHASAGOR_API_KEY) {
       return jsonResp({ ok: false, error: "API Key নেই!" }, 500);
     }
 
-    // মহাসাগরের রিকোয়ারমেন্ট অনুযায়ী বডি তৈরি
     const mohasagorBody = {
       orders: [
         {
@@ -93,8 +113,7 @@ async function handlePushOrder(request, env) {
           customer_phone: String(order.customerPhone),
           customer_name: String(order.customerName),
           customer_address: String(order.address || order.district || "Bangladesh"),
-          // যদি আপনার অর্ডারে city_id বা area থাকে, সেগুলোর ডিফল্ট মান এখানে দিতে পারেন
-          city_id: 1, 
+          city_id: 1,
           area_id: 1,
           items: [
             {
@@ -119,13 +138,16 @@ async function handlePushOrder(request, env) {
 
     const mText = await mRes.text();
     let mJson;
-    try { mJson = JSON.parse(mText); } catch (e) { mJson = { raw: mText }; }
+    try {
+      mJson = JSON.parse(mText);
+    } catch (e) {
+      mJson = { raw: mText };
+    }
 
     if (!mRes.ok) {
       return jsonResp({ ok: false, error: mJson.message || `Mohasagor API Error ${mRes.status}`, details: mJson }, mRes.status);
     }
 
-    // মহাসাগরে সফলভাবে অর্ডার গেলে Firebase-এ অর্ডারের স্ট্যাটাস Confirmed ও কুরিয়ার আপডেট করে দেওয়া
     await fetch(`${FB_URL}/orders/${encodeURIComponent(order.orderId)}.json`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
