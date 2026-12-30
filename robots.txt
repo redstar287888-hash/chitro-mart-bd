@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pages.dev
+Sitemap: https://chitro-mart-bd.pages.dev/sitemap.xml
